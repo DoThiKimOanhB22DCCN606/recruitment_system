@@ -2,26 +2,22 @@ package com.rms.offer.interceptor;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class IdempotencyInterceptor implements HandlerInterceptor {
 
-    private final StringRedisTemplate redisTemplate;
-
-    public IdempotencyInterceptor(StringRedisTemplate redisTemplate) {
-        this.redisTemplate = redisTemplate;
-    }
+    private static final long TTL_MILLIS = Duration.ofHours(24).toMillis();
+    private final ConcurrentHashMap<String, Long> seenKeys = new ConcurrentHashMap<>();
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
-        if (!"POST".equalsIgnoreCase(request.getMethod())) {
-            return true;
-        }
+        if (!"POST".equalsIgnoreCase(request.getMethod())) return true;
 
         String idempotencyKey = request.getHeader("Idempotency-Key");
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
@@ -31,14 +27,23 @@ public class IdempotencyInterceptor implements HandlerInterceptor {
 
         String tenantId = request.getHeader("X-Tenant-Id");
         String userId = request.getHeader("X-User-Id");
-        String redisKey = "idempotency:" + (tenantId != null ? tenantId : "global") + ":" + (userId != null ? userId : "anon") + ":" + idempotencyKey;
-
-        Boolean isNew = redisTemplate.opsForValue().setIfAbsent(redisKey, "processed", Duration.ofHours(24));
-        if (Boolean.FALSE.equals(isNew)) {
+        String key = (tenantId != null ? tenantId : "global") + ":"
+                + (userId != null ? userId : "anon") + ":" + idempotencyKey;
+        long now = Instant.now().toEpochMilli();
+        long expiresAt = now + TTL_MILLIS;
+        boolean[] accepted = {false};
+        seenKeys.compute(key, (ignored, previous) -> {
+            if (previous == null || previous <= now) {
+                accepted[0] = true;
+                return expiresAt;
+            }
+            return previous;
+        });
+        if (!accepted[0]) {
             response.sendError(HttpServletResponse.SC_CONFLICT, "Duplicate request");
             return false;
         }
-
+        if (seenKeys.size() > 10000) seenKeys.entrySet().removeIf(entry -> entry.getValue() <= now);
         return true;
     }
 }

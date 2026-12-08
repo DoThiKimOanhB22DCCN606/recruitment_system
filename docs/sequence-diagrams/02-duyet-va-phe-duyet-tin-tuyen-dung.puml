@@ -1,0 +1,180 @@
+@startuml 02-duyet-va-phe-duyet-tin-tuyen-dung
+title Biểu đồ tuần tự - Gửi duyệt và phê duyệt tin tuyển dụng
+autonumber "0:"
+hide footbox
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 6
+skinparam BoxPadding 6
+skinparam sequence {
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #8FD3F4
+  ParticipantBackgroundColor #8FD3F4
+  ParticipantBorderColor #2E86C1
+  ActorBackgroundColor #8FD3F4
+  ActorBorderColor #2E86C1
+  BoxBackgroundColor #FFFFFF
+  BoxBorderColor #555555
+}
+skinparam boundary {
+  BackgroundColor #8FD3F4
+  BorderColor #2E86C1
+}
+skinparam control {
+  BackgroundColor #8FD3F4
+  BorderColor #2E86C1
+}
+skinparam entity {
+  BackgroundColor #8FD3F4
+  BorderColor #2E86C1
+}
+
+actor "Nhà tuyển dụng" as NTD
+actor "Quản trị nhân sự" as QTNS
+
+box "frontend"
+  boundary "EmployerJobListPage.jsx" as ListPage
+  boundary "JobApprovalPage.jsx" as ApprovalPage
+end box
+
+box "gateway"
+  control "gateway" as GW
+end box
+
+box "job-service"
+  control "EmployerJobController" as EJC
+  control "JobController" as JC
+  control "JobServiceImpl" as JS
+  control "JobRepository" as JR
+  entity "Job" as J
+  control "JobSearchRepository" as JSR
+  entity "JobDocument" as JD
+  control "JobStatusHistoryRepository" as JHR
+  entity "JobStatusHistory" as JH
+  control "JobEventPublisher" as JEP
+end box
+
+== Nhà tuyển dụng gửi duyệt tin (Nháp -> Chờ duyệt) ==
+NTD -> ListPage : Chọn "Quản lý tin tuyển dụng"
+ListPage -> GW ++ : Gọi
+GW -> GW : routing()
+GW -> EJC ++ : Gọi
+EJC -> EJC : listForTenant()
+EJC -> JS ++ : Gọi
+JS -> JS : listJobs()
+JS -> JR ++ : Gọi
+JR -> JR : findByTenantId()
+JR -> J ++ : Gọi
+J -> J : Khởi tạo
+J --> JR -- : trả về
+JR --> JS -- : trả về
+JS --> EJC -- : trả về
+EJC --> GW -- : trả về
+GW --> ListPage -- : trả về
+ListPage --> NTD : Hiển thị giao diện
+
+NTD -> ListPage : Chọn "Gửi duyệt" tại tin ở trạng thái Nháp
+ListPage -> GW ++ : Gọi
+GW -> GW : routing()
+GW -> JC ++ : Gọi
+JC -> JC : changeStatus()
+JC -> JS ++ : Gọi
+JS -> JS : changeStatus()
+JS -> JR ++ : Gọi
+JR -> JR : findByIdAndTenantId()
+JR -> J ++ : Gọi
+J -> J : Khởi tạo
+J --> JR -- : trả về
+JR --> JS -- : trả về
+JS -> JR ++ : Gọi
+JR -> JR : save()
+JR -> J ++ : Gọi
+J -> J : Khởi tạo
+J --> JR -- : trả về
+JR --> JS -- : trả về
+JS -> JSR ++ : Gọi
+JSR -> JSR : deleteById()
+JSR --> JS -- : trả về
+JS -> JHR ++ : Gọi
+JHR -> JHR : save()
+JHR -> JH ++ : Gọi
+JH -> JH : Khởi tạo
+JH --> JHR -- : trả về
+JHR --> JS -- : trả về
+JS --> JC -- : trả về
+JC --> GW -- : trả về
+GW --> ListPage -- : trả về
+ListPage --> NTD : Hiển thị giao diện
+note right of ListPage
+  Danh sách được tải lại (lặp lại các bước 2-16):
+  tin chuyển sang "Chờ duyệt", cột thao tác hiển thị "Khóa"
+end note
+
+== Quản trị nhân sự phê duyệt tin (Chờ duyệt -> Đã đăng) ==
+QTNS -> ApprovalPage : Chọn "Duyệt tin tuyển dụng"
+ApprovalPage -> GW ++ : Gọi
+GW -> GW : routing()
+GW -> EJC ++ : Gọi
+EJC -> EJC : listForTenant()
+EJC -> JS ++ : Gọi
+JS -> JS : listJobs()
+JS -> JR ++ : Gọi
+JR -> JR : findByTenantId()
+JR -> J ++ : Gọi
+J -> J : Khởi tạo
+J --> JR -- : trả về
+JR --> JS -- : trả về
+JS --> EJC -- : trả về
+EJC --> GW -- : trả về
+GW --> ApprovalPage -- : trả về
+ApprovalPage -> ApprovalPage : Lọc các tin có trạng thái PENDING_APPROVAL
+ApprovalPage --> QTNS : Hiển thị giao diện
+
+QTNS -> ApprovalPage : Chọn "Duyệt" tại tin "Senior Backend Engineer"
+ApprovalPage -> GW ++ : Gọi
+GW -> GW : routing()
+GW -> JC ++ : Gọi
+JC -> JC : changeStatus()
+JC -> JS ++ : Gọi
+JS -> JS : changeStatus()
+JS -> JR ++ : Gọi
+JR -> JR : findByIdAndTenantId()
+JR -> J ++ : Gọi
+J -> J : Khởi tạo
+J --> JR -- : trả về
+JR --> JS -- : trả về
+JS -> JR ++ : Gọi
+JR -> JR : save()
+JR -> J ++ : Gọi
+J -> J : Khởi tạo
+J --> JR -- : trả về
+JR --> JS -- : trả về
+JS -> JSR ++ : Gọi
+JSR -> JSR : save()
+JSR -> JD ++ : Gọi
+JD -> JD : Khởi tạo
+JD --> JSR -- : trả về
+JSR --> JS -- : trả về
+JS -> JHR ++ : Gọi
+JHR -> JHR : save()
+JHR -> JH ++ : Gọi
+JH -> JH : Khởi tạo
+JH --> JHR -- : trả về
+JHR --> JS -- : trả về
+JS ->> JEP : Gọi
+JEP -> JEP : publishApprovalOutcome()
+JS --> JC -- : trả về
+JC --> GW -- : trả về
+GW --> ApprovalPage -- : trả về
+ApprovalPage --> QTNS : Hiển thị giao diện
+note right of ApprovalPage
+  Danh sách được tải lại (lặp lại các bước 51-66):
+  tin đã chuyển sang "Đã đăng" nên không còn
+  trong danh sách chờ duyệt
+end note
+
+autonumber stop
+group Ngoại lệ 66a: Không có tin nào đang chờ duyệt
+  ApprovalPage -> ApprovalPage : Lọc các tin có trạng thái PENDING_APPROVAL (rỗng)
+  ApprovalPage --> QTNS : Hiển thị "Không có tin nào đang chờ duyệt."
+end
+@enduml

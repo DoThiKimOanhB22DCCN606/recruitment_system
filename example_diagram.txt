@@ -1,0 +1,68 @@
+Kịch bản:
+1. Nhân viên thực hiện hành động “Chọn yêu cầu tuyển dụng”.
+2. Lớp RecruitmentRequests.jsx gọi lớp gateway.
+3. Lớp gateway thực hiện định tuyến
+4. Lớp gateway gọi lớp RecruitmentRequestController.
+5. Lớp RecruitmentRequestController thực hiện hàm getAll().
+6. Lớp RecruitmentRequestController gọi lớp RecruitmentRequestService.
+7. Lớp RecruitmentRequestService thực hiện hàm getAllWithFilters().
+8. Lớp RecruitmentRequestService gọi lớp RecruitmentRequestRepository.
+9. Lớp RecruitmentRequestRepository thực hiện hàm findByFilters().
+10. Lớp RecruitmentRequestRepository gọi lớp RecruitmentRequest.
+11. Lớp RecruitmentRequest thực hiện khởi tạo đối tượng.
+12. Lớp RecruitmentRequest trả về kết quả cho lớp RecruitmentRequestRepository.
+13. Lớp RecruitmentRequestRepository trả về kết quả cho lớp RecruitmentRequestService.
+14. Lớp RecruitmentRequestService gọi lớp EmployeeController.
+15. Lớp EmployeeController thực hiện hàm findByIds().
+16. Lớp EmployeeController gọi lớp EmployeeService.
+17. Lớp EmployeeService thực hiện hàm getByIds().
+18. Lớp EmployeeService gọi lớp EmployeeRepository.
+19. Lớp EmployeeRepository thực hiện hàm findAllById().
+20. Lớp EmployeeRepository gọi lớp Employee.
+21. Lớp Employee thực hiện khởi tạo đối tượng.
+22. Lớp Employee trả về đối tượng cho lớp EmployeeRepository.
+23. Lớp EmployeeRepository trả về kết quả cho lớp EmployeeService.
+24. Lớp EmployeeService trả về kết quả cho lớp EmployeeController.
+25. Lớp EmployeeController trả về kết quả cho lớp RecruitmentRequestService.
+26. Lớp RecruitmentRequestService trả về kết quả cho lớp RecruitmentRequestController.
+27. Lớp RecruitmentRequestController trả về kết quả cho lớp gateway.
+28. Lớp gateway trả về kết quả cho lớp RecruitmentRequests.jsx.
+29. Lớp RecruitmentRequests.jsx hiển thị giao diện cho nhân viên.
+30. Nhân viên thực hiện hành động "Chọn tạo mới".
+31. Lớp RecruitmentRequests.jsx gọi lớp NewRecruitmentRequests.jsx.
+32. Lớp NewRecruitmentRequests.jsx gọi lớp gateway.
+33. Lớp gateway thực hiện định tuyến.
+34. Lớp gateway gọi lớp WorkflowController.
+35. Lớp WorkflowController thực hiện hàm getAll().
+36. Lớp WorkflowController gọi lớp WorkflowService.
+37. Lớp WorkflowService thực hiện hàm getAll().
+38. Lớp WorkflowService gọi lớp WorkflowRepository.
+39. Lớp WorkflowRepository thực hiện hàm findByFilters().
+40. Lớp WorkflowRepository gọi lớp Workflow.
+41. Lớp Workflow thực hiện khởi tạo đối tượng.
+42. Lớp WorkflowRepository gọi lớp WorkflowStep.
+43. Lớp WorkflowStep thực hiện khởi tạo đối tượng.
+44. Lớp WorkflowStep trả về kết quả cho lớp Workflow.
+45. Lớp Workflow trả về kết quả cho lớp WorkflowRespository.
+46. Lớp WorkflowRespository trả về kết quả cho lớp WorkflowService.
+47. Lớp WorkflowService trả về kết quả cho lớp WorkflowController.
+48. Lớp WorkflowController trả về kết quả cho lớp Gateway.
+49. Lớp Gateway trả về kết quả cho lớp NewRecruitmentRequests.jsx
+50. Lớp NewRecruitmentRequests.jsx thực hiện hiển thị giao diện.
+51. Nhân viên Điền đầy đủ thông tin và bấm tạo.
+52. Lớp NewRecruitmentRequests.jsx gọi lớp gateway.
+53. Lớp gateway thực hiện định tuyến.
+54. Lớp gateway gọi lớp RecruitmentRequestController.
+55. Lớp RecruitmentRequestController thực hiện hàm create().
+56. Lớp RecruitmentRequestController gọi lớp RecruitmentRequestService.
+57. Lớp RecruitmentRequestService thực hiện hàm create().
+58. Lớp RecruitmentRequestService gọi lớp RecruitmentRequestRepository.
+59. Lớp RecruitmentRequestRepository thực hiện hàm save().
+60. Lớp RecruitmentRequestRepository gọi lớp RecruitmentRequest.
+61. Lớp RecruitmentRequest thực hiện khởi tạo đối tượng.
+62. Lớp RecruitmentRequest trả về kết quả cho lớp RecruitmentRequestRepository.
+63. Lớp RecruitmentRequestRepository trả về kết quả cho lớp RecruitmentRequestService.
+64. Lớp RecruitmentRequestService trả về kết quả cho lớp RecruitmentRequestController.
+65. Lớp RecruitmentRequestController trả về kết quả cho lớp gateway.
+66. Lớp gateway trả về kết quả cho lớp NewRecruitmentRequests.jsx.
+67. Lớp NewRecruitmentRequests.jsx hiển thị kết quả cho người dùng.

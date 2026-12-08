@@ -184,6 +184,43 @@ class OfferServiceTest {
         verify(auditLogRepository).save(any());
         verify(offerEventPublisher, never()).publishOfferAcceptanceRetryEvent(any(), any(), any());
     }
+
+    @Test
+    void acceptOfferForCandidate_DerivesTenantAfterCheckingOwnership() {
+        Offer offer = new Offer();
+        offer.setId(offerId);
+        offer.setTenantId(tenantId);
+        offer.setCandidateId(candidateId);
+        offer.setStatus(OfferStatus.SENT);
+        offer.setApplicationId(applicationId);
+        offer.setCreatedBy(userId);
+
+        when(offerRepository.findById(offerId)).thenReturn(Optional.of(offer));
+        when(offerRepository.findByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
+        doNothing().when(atsServiceClient).hireApplication(applicationId, tenantId, userId);
+
+        assertTrue(offerService.acceptOfferForCandidate(offerId, candidateId));
+
+        assertEquals(OfferStatus.ACCEPTED, offer.getStatus());
+        verify(offerRepository).findById(offerId);
+        verify(atsServiceClient).hireApplication(applicationId, tenantId, userId);
+    }
+
+    @Test
+    void acceptOfferForCandidate_RejectsOfferOwnedByAnotherCandidate() {
+        Offer offer = new Offer();
+        offer.setId(offerId);
+        offer.setTenantId(tenantId);
+        offer.setCandidateId(candidateId);
+
+        when(offerRepository.findById(offerId)).thenReturn(Optional.of(offer));
+
+        assertThatThrownBy(() -> offerService.acceptOfferForCandidate(offerId, UUID.randomUUID()))
+                .isInstanceOf(OfferException.class)
+                .hasMessage("Offer not found.");
+
+        verify(offerRepository, never()).findByIdAndTenantId(any(), any());
+    }
     
     @Test
     void acceptOffer_AtsFailure_TriggersRetry() {
@@ -216,5 +253,25 @@ class OfferServiceTest {
         assertThrows(OfferException.class, () -> {
             offerService.declineOffer(offerId, tenantId, candidateId);
         });
+    }
+
+    @Test
+    void declineOfferForCandidate_DerivesTenantAfterCheckingOwnership() {
+        Offer offer = new Offer();
+        offer.setId(offerId);
+        offer.setTenantId(tenantId);
+        offer.setCandidateId(candidateId);
+        offer.setStatus(OfferStatus.SENT);
+        offer.setApplicationId(applicationId);
+
+        when(offerRepository.findById(offerId)).thenReturn(Optional.of(offer));
+        when(offerRepository.findByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
+
+        offerService.declineOfferForCandidate(offerId, candidateId);
+
+        assertEquals(OfferStatus.DECLINED, offer.getStatus());
+        verify(offerRepository).findById(offerId);
+        verify(offerEventPublisher).publishOfferStatusChangedEvent(
+                offerId, applicationId, tenantId, "SENT", "DECLINED");
     }
 }

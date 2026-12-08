@@ -27,6 +27,8 @@ public interface JobService {
     List<JobStatusHistoryResponse> getStatusHistory(Long jobId);
 
     JobInternalStatusResponse getInternalStatus(Long jobId);
+    com.rms.job.controller.InternalJobController.MatchingDetails getMatchingDetails(Long jobId);
+    java.util.List<com.rms.job.controller.InternalJobController.MatchingJob> publishedJobsForMatching();
 
     /** Invoked by scheduled task; closes every PUBLISHED job whose expiresAt has passed. */
     int closeExpiredJobs();

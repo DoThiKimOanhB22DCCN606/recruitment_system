@@ -1,0 +1,11 @@
+**/.git
+**/node_modules
+**/target
+**/dist
+**/__pycache__
+**/.pytest_cache
+E9_biencoder_combined
+.env
+.env.local
+logs/
+*.log

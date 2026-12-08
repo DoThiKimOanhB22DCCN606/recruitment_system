@@ -33,6 +33,8 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { atsApi } from '../../api/atsApi';
 import { jobApi } from '../../api/jobApi';
 import AppSnackbar from '../../components/common/AppSnackbar';
+import AiRankingPanel from '../../components/ats/AiRankingPanel';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 
 export default function AtsBoardPage() {
   const { jobId } = useParams();
@@ -43,6 +45,7 @@ export default function AtsBoardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [visibleCountMap, setVisibleCountMap] = useState({});
+  const [showRanking, setShowRanking] = useState(false);
 
   const getVisibleLimit = (stageId) => visibleCountMap[stageId] || 10;
 
@@ -196,14 +199,27 @@ export default function AtsBoardPage() {
             Hồ sơ ứng tuyển: {job?.title || `Tin tuyển dụng #${jobId}`}
           </Typography>
         </Box>
-        <Button
-          variant="outlined"
-          startIcon={<RefreshIcon />}
-          onClick={fetchBoard}
-        >
-          Làm mới
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button
+            variant={showRanking ? 'contained' : 'outlined'}
+            color="secondary"
+            startIcon={<AutoAwesomeIcon />}
+            onClick={() => setShowRanking((current) => !current)}
+            disabled={!hasApplications}
+          >
+            {showRanking ? 'Ẩn xếp hạng AI' : 'Xếp hạng AI'}
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<RefreshIcon />}
+            onClick={fetchBoard}
+          >
+            Làm mới
+          </Button>
+        </Stack>
       </Stack>
+
+      {showRanking && hasApplications && <AiRankingPanel jobId={jobId} stages={stages} />}
 
       {error && (
         <Alert severity="error" sx={{ mb: 3 }}>

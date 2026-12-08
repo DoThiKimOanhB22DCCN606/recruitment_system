@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 set -e
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
@@ -23,11 +23,11 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
 
     GRANT CONNECT, CREATE ON DATABASE rms TO rms_app;
     GRANT ALL PRIVILEGES ON SCHEMA iam_db, offer_db, profile_db, candidate_db, company_db, job_db, ats_db, interview_db TO rms_app;
-    
+
     -- Grant on existing and future tables/sequences
     GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA iam_db, offer_db, profile_db, candidate_db, company_db, job_db, ats_db, interview_db TO rms_app;
     GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA iam_db, offer_db, profile_db, candidate_db, company_db, job_db, ats_db, interview_db TO rms_app;
-    
+
     ALTER DEFAULT PRIVILEGES IN SCHEMA iam_db GRANT ALL ON TABLES TO rms_app;
     ALTER DEFAULT PRIVILEGES IN SCHEMA offer_db GRANT ALL ON TABLES TO rms_app;
     ALTER DEFAULT PRIVILEGES IN SCHEMA profile_db GRANT ALL ON TABLES TO rms_app;

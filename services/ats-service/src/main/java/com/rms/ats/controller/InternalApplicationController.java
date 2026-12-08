@@ -35,6 +35,11 @@ public class InternalApplicationController {
         return service.candidateApplicationIds(candidateId);
     }
 
+    @GetMapping({"/internal/candidates/{candidateId}/applied-job-ids", "/api/v1/internal/candidates/{candidateId}/applied-job-ids"})
+    public List<Long> candidateAppliedJobIds(@PathVariable UUID candidateId) {
+        return service.candidateAppliedJobIds(candidateId);
+    }
+
     @PostMapping({"/internal/applications/{id}/hire", "/api/v1/internal/applications/{id}/hire"})
     public ResponseEntity<Void> hire(
             @PathVariable UUID id,

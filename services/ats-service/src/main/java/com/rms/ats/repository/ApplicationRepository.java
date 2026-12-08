@@ -27,8 +27,14 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
             UUID jobId, UUID tenantId, UUID currentStageId, Pageable pageable);
 
     @EntityGraph(attributePaths = "currentStage")
+    java.util.List<Application> findByJobIdAndTenantId(UUID jobId, UUID tenantId);
+
+    @EntityGraph(attributePaths = "currentStage")
     Page<Application> findByCandidateIdOrderByAppliedAtDesc(UUID candidateId, Pageable pageable);
 
     @Query("select a.id from Application a where a.candidateId = :candidateId")
     java.util.List<UUID> findApplicationIdsByCandidateId(@Param("candidateId") UUID candidateId);
+
+    @Query("select distinct a.jobId from Application a where a.candidateId = :candidateId")
+    java.util.List<UUID> findJobIdsByCandidateId(@Param("candidateId") UUID candidateId);
 }

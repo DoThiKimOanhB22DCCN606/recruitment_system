@@ -357,6 +357,43 @@ public class JobServiceImpl implements JobService {
                 .toList();
     }
 
+    static final int MATCHING_PAGE_SIZE = 500;
+    static final int MAX_MATCHING_JOBS = 10_000;
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<com.rms.job.controller.InternalJobController.MatchingJob> publishedJobsForMatching() {
+        // Every published job, newest first. Paged reads keep each query bounded; MAX_MATCHING_JOBS is a
+        // safety cap far above any realistic catalogue for this system.
+        List<com.rms.job.controller.InternalJobController.MatchingJob> result = new java.util.ArrayList<>();
+        org.springframework.data.domain.Sort order = org.springframework.data.domain.Sort.by(
+                org.springframework.data.domain.Sort.Order.desc("publishedAt"),
+                org.springframework.data.domain.Sort.Order.desc("id"));
+        org.springframework.data.domain.Page<Job> page;
+        int pageNumber = 0;
+        do {
+            page = jobRepository.findByStatusIn(List.of(JobStatus.PUBLISHED),
+                    org.springframework.data.domain.PageRequest.of(pageNumber++, MATCHING_PAGE_SIZE, order));
+            page.forEach(job -> result.add(new com.rms.job.controller.InternalJobController.MatchingJob(
+                    jobMapper.toSummary(job), com.rms.job.service.JobMatchingText.build(job))));
+        } while (page.hasNext() && result.size() < MAX_MATCHING_JOBS);
+        return result;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public com.rms.job.controller.InternalJobController.MatchingDetails getMatchingDetails(Long jobId) {
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new ResourceNotFoundException("Job not found: " + jobId));
+        List<String> skills = job.getSkills() == null ? List.of() : job.getSkills().stream()
+                .map(JobSkill::getSkill).filter(java.util.Objects::nonNull).toList();
+        return new com.rms.job.controller.InternalJobController.MatchingDetails(
+                job.getId(), job.getTenantId(), job.getTitle(), job.getDescription(), job.getRequirements(), skills,
+                com.rms.job.service.JobMatchingText.build(job),
+                job.getExperienceLevel() == null ? null : job.getExperienceLevel().name(),
+                job.getStatus() == null ? null : job.getStatus().name());
+    }
+
     @Override
     @Transactional(readOnly = true)
     public JobInternalStatusResponse getInternalStatus(Long jobId) {

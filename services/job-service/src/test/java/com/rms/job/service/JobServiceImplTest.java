@@ -64,6 +64,27 @@ class JobServiceImplTest {
     }
 
     @Test
+    void publishedJobsForMatchingReadsEveryPageNewestFirst() {
+        var firstPage = new org.springframework.data.domain.PageImpl<>(
+                java.util.List.of(Job.builder().id(2L).title("Newer").status(JobStatus.PUBLISHED).build()),
+                org.springframework.data.domain.PageRequest.of(0, 1), 2);
+        var secondPage = new org.springframework.data.domain.PageImpl<>(
+                java.util.List.of(Job.builder().id(1L).title("Older").status(JobStatus.PUBLISHED).build()),
+                org.springframework.data.domain.PageRequest.of(1, 1), 2);
+        when(jobRepository.findByStatusIn(eq(java.util.List.of(JobStatus.PUBLISHED)), any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(firstPage, secondPage);
+
+        var jobs = jobService.publishedJobsForMatching();
+
+        assertThat(jobs).extracting(item -> item.job().getId()).containsExactly(2L, 1L);
+        assertThat(jobs.get(0).matchingText()).isEqualTo("Newer");
+        verify(jobRepository).findByStatusIn(eq(java.util.List.of(JobStatus.PUBLISHED)), argThat(pageable ->
+                pageable.getPageNumber() == 0
+                        && pageable.getSort().getOrderFor("publishedAt") != null
+                        && pageable.getSort().getOrderFor("publishedAt").isDescending()));
+    }
+
+    @Test
     void hrAdminCreatesJobAsDraft() {
         JobCreateRequest request = new JobCreateRequest();
         request.setTitle("Senior Java Engineer");

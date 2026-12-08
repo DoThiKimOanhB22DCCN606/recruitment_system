@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Box, Container, Grid, TextField, MenuItem, Card, Typography,
-  Pagination, Chip, Stack, Button,
+  Pagination, Chip, Stack, Button, Tabs, Tab,
 } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { jobApi } from '../../api/jobApi';
+import { useAuth } from '../../context/AuthContext';
+import JobRecommendations from '../../components/job/JobRecommendations';
 import { LoadingState, ErrorState } from '../../components/common/LoadingState';
 import { formatMoney } from '../../utils/money';
 import JobCompanyHeader from '../../components/job/JobCompanyHeader';
@@ -23,7 +26,39 @@ const EMPLOYMENT_LABELS = {
   INTERNSHIP: 'Thực tập',
 };
 
+const RECOMMENDED_TAB = 'goi-y';
+
+/** Candidates get a second tab with AI recommendations (?tab=goi-y); everyone else sees only the search. */
 export default function JobSearchPage() {
+  const { role } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isCandidate = role === 'CANDIDATE';
+  const tab = isCandidate && searchParams.get('tab') === RECOMMENDED_TAB ? RECOMMENDED_TAB : 'all';
+  const changeTab = (_, value) => setSearchParams(value === RECOMMENDED_TAB ? { tab: RECOMMENDED_TAB } : {}, { replace: true });
+
+  return (
+    <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 }, pb: 3 }}>
+      <Typography variant="h5" fontWeight={700} sx={{ mb: isCandidate ? 1 : 2.5 }}>
+        Việc làm
+      </Typography>
+      {isCandidate && (
+        <Tabs value={tab} onChange={changeTab} sx={{ mb: 2.5, borderBottom: 1, borderColor: 'divider' }}>
+          <Tab value="all" label="Tìm kiếm việc làm" sx={{ textTransform: 'none', fontWeight: 600 }} />
+          <Tab
+            value={RECOMMENDED_TAB}
+            label="Phù hợp với bạn"
+            icon={<AutoAwesomeIcon fontSize="small" />}
+            iconPosition="start"
+            sx={{ textTransform: 'none', fontWeight: 600, minHeight: 48 }}
+          />
+        </Tabs>
+      )}
+      {tab === RECOMMENDED_TAB ? <JobRecommendations /> : <JobSearch />}
+    </Container>
+  );
+}
+
+function JobSearch() {
   const [filters, setFilters] = useState({
     keyword: '', location: '', employmentType: '', workType: '', skill: '', sortBy: 'publishedAt', sortOrder: 'desc', page: 0, size: 10,
   });
@@ -55,11 +90,7 @@ export default function JobSearchPage() {
   };
 
   return (
-    <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 }, pb: 3 }}>
-      <Typography variant="h5" fontWeight={700} sx={{ mb: 2.5 }}>
-        Tìm kiếm việc làm
-      </Typography>
-
+    <>
       <Card component="form" onSubmit={submitSearch} sx={{ p: { xs: 2, sm: 3 }, mb: 3, borderRadius: 3 }}>
         <Grid container spacing={2}>
           <Grid item xs={12} sm={6} md={4}>
@@ -166,6 +197,6 @@ export default function JobSearchPage() {
           </Box>
         </>
       )}
-    </Container>
+    </>
   );
 }

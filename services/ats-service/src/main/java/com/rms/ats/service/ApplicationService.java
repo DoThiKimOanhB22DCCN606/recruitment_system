@@ -2,6 +2,7 @@ package com.rms.ats.service;
 
 import static com.rms.ats.exception.ApiExceptionHandler.ApiException;
 
+import com.rms.common.matching.MatchExplanationRules;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -147,6 +148,92 @@ public class ApplicationService {
                             + " đã ứng tuyển vào vị trí " + jobName(job.title(), request.jobId()) + "."));
         }
         return ApplicationResponse.from(application);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RankedApplication> rankedApplications(UUID jobId) {
+        UUID tenantId = requireEmployerTenant();
+        List<Application> jobApplications = applications.findByJobIdAndTenantId(jobId, tenantId);
+        InternalServiceClient.JobDetails job = requireTenantJob(jobId, tenantId);
+        final String scoredJobText = matchingText(job);
+        return jobApplications.stream()
+                .map(application -> {
+                    String candidateText = internalClient.getCandidateText(application.getCandidateId());
+                    var match = internalClient.match(candidateText, scoredJobText);
+                    var response = employerApplicationResponse(application);
+                    return new RankedApplication(response, match.score(), match.percentage(), match.level(), match.label());
+                })
+                .sorted(java.util.Comparator.comparingDouble(RankedApplication::score).reversed())
+                .toList();
+    }
+
+    public record RankedApplication(ApplicationResponse application, double score, double percentage,
+            int level, String label) {}
+
+    /**
+     * Explains one applicant's AI score: per-section contributions from the model (leave-one-out), plus
+     * rule-based skill overlap and seniority fit. The score equals the one shown in the ranking.
+     */
+    @Transactional(readOnly = true)
+    public MatchExplanation explainMatch(UUID jobId, UUID applicationId) {
+        UUID tenantId = requireEmployerTenant();
+        Application application = applications.findByIdAndTenantId(applicationId, tenantId)
+                .filter(found -> jobId.equals(found.getJobId()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_APPLICATION_NOT_FOUND",
+                        "Application was not found for this job"));
+        InternalServiceClient.JobDetails job = requireTenantJob(jobId, tenantId);
+        var profile = internalClient.getCandidateMatchingProfile(application.getCandidateId());
+        List<InternalServiceClient.ProfileSection> sections = profile == null || profile.sections() == null
+                ? List.of() : profile.sections();
+        if (sections.isEmpty()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ERR_PROFILE_EMPTY",
+                    "The candidate profile has no content to explain");
+        }
+        var explained = internalClient.explain(matchingText(job), sections, jobParts(job));
+        return new MatchExplanation(application.getId(), explained.score(), explained.percentage(),
+                explained.level(), explained.label(), explained.sections(),
+                MatchExplanationRules.skillOverlap(job.skills(), profile.skills()),
+                MatchExplanationRules.seniorityFit(job.experienceLevel(), profile.experienceYears()));
+    }
+
+    public record MatchExplanation(UUID applicationId, double score, double percentage, int level, String label,
+            List<InternalServiceClient.SectionContribution> sections,
+            MatchExplanationRules.SkillOverlap skills,
+            MatchExplanationRules.SeniorityFit seniority) {}
+
+    private InternalServiceClient.JobDetails requireTenantJob(UUID jobId, UUID tenantId) {
+        InternalServiceClient.JobDetails job = internalClient.getJobDetails(jobId.getLeastSignificantBits());
+        if (job == null || job.id() == null || job.tenantId() == null || !tenantId.equals(job.tenantId())) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "ERR_JOB_NOT_FOUND", "Job was not found");
+        }
+        return job;
+    }
+
+    /** Job fields in the same priority order as the matching text, for the "closest JD piece" lookup. */
+    private static List<InternalServiceClient.ProfileSection> jobParts(InternalServiceClient.JobDetails job) {
+        List<InternalServiceClient.ProfileSection> parts = new java.util.ArrayList<>();
+        addJobPart(parts, "title", "Chức danh", job.title());
+        addJobPart(parts, "skills", "Kỹ năng yêu cầu", job.skills() == null ? null : String.join(", ", job.skills()));
+        addJobPart(parts, "requirements", "Yêu cầu", job.requirements());
+        addJobPart(parts, "description", "Mô tả công việc", job.description());
+        return parts;
+    }
+
+    private static void addJobPart(List<InternalServiceClient.ProfileSection> parts, String key, String label, String text) {
+        if (text != null && !text.isBlank()) {
+            parts.add(new InternalServiceClient.ProfileSection(key, label, text));
+        }
+    }
+
+    private static String matchingText(InternalServiceClient.JobDetails job) {
+        if (job.matchingText() != null && !job.matchingText().isBlank()) {
+            return job.matchingText();
+        }
+        // Older Job Service without matchingText: same priority order (title, skills, requirements, description).
+        return String.join(". ", java.util.stream.Stream.of(job.title(),
+                        job.skills() == null ? null : String.join(", ", job.skills()),
+                        job.requirements(), job.description())
+                .filter(value -> value != null && !value.isBlank()).toList());
     }
 
     @Transactional(readOnly = true)
@@ -324,6 +411,18 @@ public class ApplicationService {
     @Transactional(readOnly = true)
     public List<UUID> candidateApplicationIds(UUID candidateId) {
         return applications.findApplicationIdsByCandidateId(candidateId);
+    }
+
+    /**
+     * Numeric job ids the candidate has ever applied to, in any status. A candidate can apply to a job only
+     * once (uk_application_job_candidate), so these jobs are excluded from recommendations.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> candidateAppliedJobIds(UUID candidateId) {
+        return applications.findJobIdsByCandidateId(candidateId).stream()
+                .map(UUID::getLeastSignificantBits)
+                .sorted()
+                .toList();
     }
 
     @Transactional(readOnly = true)

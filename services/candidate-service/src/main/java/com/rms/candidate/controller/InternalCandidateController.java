@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.MediaType;
@@ -20,6 +21,19 @@ import org.springframework.http.ResponseEntity;
 public class InternalCandidateController {
 
     private final CandidateService candidateService;
+
+    @GetMapping({"/internal/candidates/{candidateId}/matching-text", "/api/v1/internal/candidates/{candidateId}/matching-text"})
+    public String matchingText(@PathVariable java.util.UUID candidateId,
+            @RequestHeader("X-Internal-Secret") String internalSecret) {
+        return candidateService.getMatchingText(candidateId);
+    }
+
+    @GetMapping({"/internal/candidates/{candidateId}/matching-profile", "/api/v1/internal/candidates/{candidateId}/matching-profile"})
+    @Operation(summary = "Matching text split into sections, with skills and years of experience (used to explain AI ranking)")
+    public com.rms.candidate.dto.response.MatchingProfileResponse matchingProfile(@PathVariable java.util.UUID candidateId,
+            @RequestHeader("X-Internal-Secret") String internalSecret) {
+        return candidateService.getMatchingProfile(candidateId);
+    }
 
     @GetMapping({"/internal/cvs/{cvId}", "/api/v1/internal/cvs/{cvId}"})
     @Operation(summary = "Verify a CV and get a temporary download link (used by ATS Service)")

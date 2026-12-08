@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "rms-local",
+      "credentials": [
+        {
+          "accessKey": "${MINIO_ROOT_USER}",
+          "secretKey": "${MINIO_ROOT_PASSWORD}",
+          "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+        }
+      ]
+    }
+  ]
+}

@@ -12,7 +12,10 @@ function createClient(baseURL = '') {
 
   client.interceptors.request.use((config) => {
     const token = localStorage.getItem('accessToken');
-    if (token) {
+    const requestPath = config.url?.split('?')[0];
+    const isPublicAuthRequest =
+      requestPath === '/api/v1/auth/login' || requestPath === '/api/v1/auth/refresh';
+    if (token && !isPublicAuthRequest) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;

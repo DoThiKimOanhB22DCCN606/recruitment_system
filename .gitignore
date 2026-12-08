@@ -34,3 +34,16 @@ frontend/dist/
 .DS_Store
 Thumbs.db
 
+# Python
+__pycache__/
+*.pyc
+
+# ML model weights (too large for GitHub)
+E9_biencoder_combined/
+
+# Personal / thesis docs
+cv - dev.pdf
+DATN_*.md
+Báo cáo*.md
+chạy deadline*.md
+đồ án miêu tả.md

@@ -28,6 +28,25 @@ public class CandidateController {
 
     private final CandidateService candidateService;
 
+    @GetMapping("/recommendations")
+    @Operation(summary = "Get AI-ranked job recommendations based on the candidate profile")
+    @PreAuthorize("hasAuthority('CANDIDATE')")
+    public ResponseEntity<List<com.rms.candidate.service.impl.CandidateServiceImpl.JobRecommendation>> recommendations(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId) {
+        return ResponseEntity.ok(candidateService.recommendations(resolveUserId(principal, headerUserId)));
+    }
+
+    @GetMapping("/recommendations/{jobId}/explanation")
+    @Operation(summary = "Explain why a job is recommended: profile sections, closest JD pieces, missing skills, seniority")
+    @PreAuthorize("hasAuthority('CANDIDATE')")
+    public ResponseEntity<com.rms.candidate.service.impl.CandidateServiceImpl.RecommendationExplanation> explainRecommendation(
+            @PathVariable("jobId") Long jobId,
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestHeader(value = "X-User-Id", required = false) UUID headerUserId) {
+        return ResponseEntity.ok(candidateService.explainRecommendation(resolveUserId(principal, headerUserId), jobId));
+    }
+
     @GetMapping("/profile")
     @Operation(summary = "Get the authenticated candidate's profile")
     public ResponseEntity<CandidateProfileResponse> getProfile(

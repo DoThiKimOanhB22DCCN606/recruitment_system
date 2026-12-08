@@ -1,0 +1,9 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.0
+# The bundled E9_biencoder_combined model was exported with sentence-transformers 5.7.0
+# and transformers 5.22.0. Older releases place modules at different import paths
+# (sentence_transformers.base / sentence_transformers.sentence_transformer), so the
+# model fails to load with "No module named 'sentence_transformers.base'" or
+# "Unrecognized processing class". Keep both pins aligned with the model.
+sentence-transformers==5.7.0
+transformers==5.22.0

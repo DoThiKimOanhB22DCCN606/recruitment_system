@@ -29,11 +29,6 @@ spring:
     port: 5672
     username: ${RABBITMQ_USER:rms_rabbit}
     password: ${RABBITMQ_PASSWORD:CHANGE_ME}
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
-      password: ${REDIS_PASSWORD:CHANGE_ME}
   mail:
     host: ${SMTP_HOST:smtp.sendgrid.net}
     port: ${SMTP_PORT:587}

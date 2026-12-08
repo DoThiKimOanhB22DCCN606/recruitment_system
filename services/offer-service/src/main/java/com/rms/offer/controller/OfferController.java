@@ -98,9 +98,8 @@ public class OfferController {
     @PreAuthorize("hasAuthority('CANDIDATE')")
     public ResponseEntity<Void> acceptOffer(
             @PathVariable UUID offerId,
-            @RequestHeader("X-Tenant-Id") UUID tenantId,
             @RequestHeader("X-User-Id") UUID userId) {
-        boolean success = offerService.acceptOffer(offerId, tenantId, userId);
+        boolean success = offerService.acceptOfferForCandidate(offerId, userId);
         if (success) {
             return ResponseEntity.ok().build();
         } else {
@@ -113,9 +112,8 @@ public class OfferController {
     @PreAuthorize("hasAuthority('CANDIDATE')")
     public void declineOffer(
             @PathVariable UUID offerId,
-            @RequestHeader("X-Tenant-Id") UUID tenantId,
             @RequestHeader("X-User-Id") UUID userId) {
-        offerService.declineOffer(offerId, tenantId, userId);
+        offerService.declineOfferForCandidate(offerId, userId);
     }
 
     @GetMapping("/{offerId}/audit-logs")

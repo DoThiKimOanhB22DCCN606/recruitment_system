@@ -50,6 +50,8 @@ app:
     job-service-url: ${JOB_SERVICE_URL:http://localhost:8083}
     profile-service-url: ${PROFILE_SERVICE_URL:http://localhost:8082}
     iam-service-url: ${IAM_SERVICE_URL:http://localhost:8081}
+    matching-service-url: ${MATCHING_SERVICE_URL:http://localhost:8090}
+    secret: ${INTERNAL_SECRET:uuid-internal-secret-12345}
   kafka:
     notification-topic: recruitment.notifications.v1
 

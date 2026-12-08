@@ -2,6 +2,10 @@ import { apiClient } from './axiosClient';
 
 export const candidateApi = {
   getProfile: () => apiClient.get('/api/v1/candidate/profile'),
+  getRecommendations: () => apiClient.get('/api/v1/candidate/recommendations'),
+  // Runs the AI model once per profile section, so allow longer than the default timeout.
+  getRecommendationExplanation: (jobId) =>
+    apiClient.get(`/api/v1/candidate/recommendations/${jobId}/explanation`, { timeout: 60000 }),
   getAvatar: () => apiClient.get('/api/v1/candidate/avatar', { responseType: 'blob' }),
   deleteAvatar: () => apiClient.delete('/api/v1/candidate/avatar'),
   uploadAvatar: (file) => {

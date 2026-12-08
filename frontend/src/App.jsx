@@ -211,6 +211,10 @@ export default function App() {
               }
             />
             <Route
+              path="/candidate/recommendations"
+              element={<Navigate to="/?tab=goi-y" replace />}
+            />
+            <Route
               path="/candidate/applications"
               element={
                 <ProtectedRoute roles={['CANDIDATE']}>

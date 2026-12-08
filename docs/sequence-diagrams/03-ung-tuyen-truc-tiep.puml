@@ -1,0 +1,285 @@
+@startuml 03-ung-tuyen-truc-tiep
+title Biểu đồ tuần tự - Ứng tuyển trực tiếp vào vị trí
+autonumber "0:"
+hide footbox
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 4
+skinparam BoxPadding 4
+skinparam sequence {
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #8FD3F4
+  ParticipantBackgroundColor #8FD3F4
+  ParticipantBorderColor #2E86C1
+  ActorBackgroundColor #8FD3F4
+  ActorBorderColor #2E86C1
+  BoxBackgroundColor #FFFFFF
+  BoxBorderColor #555555
+}
+skinparam boundary {
+  BackgroundColor #8FD3F4
+  BorderColor #2E86C1
+}
+skinparam control {
+  BackgroundColor #8FD3F4
+  BorderColor #2E86C1
+}
+skinparam entity {
+  BackgroundColor #8FD3F4
+  BorderColor #2E86C1
+}
+
+actor "Ứng viên" as UV
+
+box "frontend"
+  boundary "JobSearchPage.jsx" as SearchPage
+  boundary "JobDetailPage.jsx" as DetailPage
+  boundary "ApplyModal.jsx" as Modal
+end box
+
+box "gateway"
+  control "gateway" as GW
+end box
+
+box "job-service"
+  control "JobController" as JC
+  control "InternalJobController" as IJC
+  control "JobServiceImpl" as JS
+  control "JobSearchRepository" as JSR
+  entity "JobDocument" as JD
+  control "JobRepository" as JR
+  entity "Job" as J
+end box
+
+box "candidate-service"
+  control "CandidateController" as CC
+  control "InternalCandidateController" as ICC
+  control "CandidateServiceImpl" as CSI
+  control "CandidateRepository" as CRp
+  entity "Candidate" as Cand
+  control "CandidateCvRepository" as CVR
+  entity "CandidateCv" as CV
+  control "MinioStorageService" as MSS
+end box
+
+box "ats-service"
+  control "ApplicationController" as AC
+  control "ApplicationService" as AS
+  control "IdempotencyKeyRepository" as IKR
+  entity "IdempotencyKey" as IK
+  control "ApplicationRepository" as AR
+  entity "Application" as A
+  control "PipelineStageRepository" as PSR
+  entity "PipelineStage" as PS
+  control "ApplicationStageHistoryRepository" as HR
+  entity "ApplicationStageHistory" as H
+  control "NotificationPublisher" as NP
+end box
+
+box "iam-service"
+  control "InternalUserController" as IUC
+  control "UserRepository" as UR
+  entity "User" as U
+end box
+
+== Tìm kiếm việc làm ==
+UV -> SearchPage : Chọn "Việc làm"
+SearchPage -> GW ++ : Gọi
+GW -> GW : routing()
+GW -> JC ++ : Gọi
+JC -> JC : search()
+JC -> JS ++ : Gọi
+JS -> JS : search()
+JS -> JSR ++ : Gọi
+JSR -> JSR : search()
+JSR -> JD ++ : Gọi
+JD -> JD : Khởi tạo
+JD --> JSR -- : trả về
+JSR --> JS -- : trả về
+JS --> JC -- : trả về
+JC --> GW -- : trả về
+GW --> SearchPage -- : trả về
+SearchPage --> UV : Hiển thị giao diện
+
+== Xem chi tiết tin tuyển dụng ==
+UV -> SearchPage : Chọn tin "Product Analyst Intern"
+SearchPage -> DetailPage : Gọi
+DetailPage -> GW ++ : Gọi
+GW -> GW : routing()
+GW -> JC ++ : Gọi
+JC -> JC : getById()
+JC -> JS ++ : Gọi
+JS -> JS : getJobById()
+JS -> JR ++ : Gọi
+JR -> JR : findById()
+JR -> J ++ : Gọi
+J -> J : Khởi tạo
+J --> JR -- : trả về
+JR --> JS -- : trả về
+JS --> JC -- : trả về
+JC --> GW -- : trả về
+GW --> DetailPage -- : trả về
+DetailPage --> UV : Hiển thị giao diện
+
+== Mở hộp thoại ứng tuyển ==
+UV -> DetailPage : Chọn "Ứng tuyển ngay"
+DetailPage -> Modal : Gọi
+Modal -> GW ++ : Gọi
+GW -> GW : routing()
+GW -> CC ++ : Gọi
+CC -> CC : listCvs()
+CC -> CSI ++ : Gọi
+CSI -> CSI : listCvs()
+CSI -> CRp ++ : Gọi
+CRp -> CRp : findByUserUuid()
+CRp -> Cand ++ : Gọi
+Cand -> Cand : Khởi tạo
+Cand --> CRp -- : trả về
+CRp --> CSI -- : trả về
+CSI -> CVR ++ : Gọi
+CVR -> CVR : findByCandidateId()
+CVR -> CV ++ : Gọi
+CV -> CV : Khởi tạo
+CV --> CVR -- : trả về
+CVR --> CSI -- : trả về
+CSI --> CC -- : trả về
+CC --> GW -- : trả về
+GW --> Modal -- : trả về
+Modal --> UV : Hiển thị giao diện
+
+== Tải lên CV mới ==
+UV -> Modal : Chọn "Tải lên CV mới" và chọn tệp CV
+Modal -> GW ++ : Gọi
+GW -> GW : routing()
+GW -> CC ++ : Gọi
+CC -> CC : uploadCv()
+CC -> CSI ++ : Gọi
+CSI -> CSI : uploadCv()
+CSI -> CRp ++ : Gọi
+CRp -> CRp : findByUserUuid()
+CRp -> Cand ++ : Gọi
+Cand -> Cand : Khởi tạo
+Cand --> CRp -- : trả về
+CRp --> CSI -- : trả về
+CSI -> CVR ++ : Gọi
+CVR -> CVR : countByCandidateId()
+CVR --> CSI -- : trả về
+CSI -> CVR ++ : Gọi
+CVR -> CVR : findByCandidateIdAndIsDefaultTrue()
+CVR --> CSI -- : trả về
+CSI -> MSS ++ : Gọi
+MSS -> MSS : uploadCv()
+MSS --> CSI -- : trả về
+CSI -> CVR ++ : Gọi
+CVR -> CVR : save()
+CVR -> CV ++ : Gọi
+CV -> CV : Khởi tạo
+CV --> CVR -- : trả về
+CVR --> CSI -- : trả về
+CSI --> CC -- : trả về
+CC --> GW -- : trả về
+GW --> Modal -- : trả về
+Modal -> Modal : loadCvs()
+note right of Modal : Tải lại danh sách CV\n(lặp lại các bước 38-58)
+Modal --> UV : Hiển thị giao diện
+
+== Nộp hồ sơ ứng tuyển ==
+UV -> Modal : Chọn "Nộp hồ sơ"
+Modal -> GW ++ : Gọi
+GW -> GW : routing()
+GW -> AC ++ : Gọi
+AC -> AC : submit()
+AC -> AS ++ : Gọi
+AS -> AS : submit()
+AS -> IKR ++ : Gọi
+IKR -> IKR : findById()
+IKR --> AS -- : trả về
+
+AS -> IJC ++ : Gọi
+IJC -> IJC : getStatus()
+IJC -> JS ++ : Gọi
+JS -> JS : getInternalStatus()
+JS -> JR ++ : Gọi
+JR -> JR : findById()
+JR -> J ++ : Gọi
+J -> J : Khởi tạo
+J --> JR -- : trả về
+JR --> JS -- : trả về
+JS --> IJC -- : trả về
+IJC --> AS -- : trả về
+
+AS -> ICC ++ : Gọi
+ICC -> ICC : getCv()
+ICC -> CSI ++ : Gọi
+CSI -> CSI : getCvForInternalVerification()
+CSI -> CVR ++ : Gọi
+CVR -> CVR : findById()
+CVR -> CV ++ : Gọi
+CV -> CV : Khởi tạo
+CV --> CVR -- : trả về
+CVR --> CSI -- : trả về
+CSI --> ICC -- : trả về
+ICC --> AS -- : trả về
+
+AS -> AR ++ : Gọi
+AR -> AR : existsByJobIdAndCandidateId()
+AR --> AS -- : trả về
+AS -> PSR ++ : Gọi
+PSR -> PSR : findFirstByJobIdAndTenantIdOrderBySequenceOrder()
+PSR -> PS ++ : Gọi
+PS -> PS : Khởi tạo
+PS --> PSR -- : trả về
+PSR --> AS -- : trả về
+AS -> AR ++ : Gọi
+AR -> AR : saveAndFlush()
+AR -> A ++ : Gọi
+A -> A : Khởi tạo
+A --> AR -- : trả về
+AR --> AS -- : trả về
+AS -> HR ++ : Gọi
+HR -> HR : save()
+HR -> H ++ : Gọi
+H -> H : Khởi tạo
+H --> HR -- : trả về
+HR --> AS -- : trả về
+AS -> IKR ++ : Gọi
+IKR -> IKR : save()
+IKR -> IK ++ : Gọi
+IK -> IK : Khởi tạo
+IK --> IKR -- : trả về
+IKR --> AS -- : trả về
+
+AS -> IUC ++ : Gọi
+IUC -> IUC : getTenantRecruiters()
+IUC -> UR ++ : Gọi
+UR -> UR : findByTenantIdAndStatus()
+UR -> U ++ : Gọi
+U -> U : Khởi tạo
+U --> UR -- : trả về
+UR --> IUC -- : trả về
+IUC --> AS -- : trả về
+
+AS ->> NP : Gọi
+NP -> NP : publish()
+
+AS --> AC -- : trả về
+AC --> GW -- : trả về
+GW --> Modal -- : trả về
+Modal --> UV : Hiển thị giao diện
+note right of Modal
+  "Nộp hồ sơ thành công!"
+  "Nhà tuyển dụng sẽ xem xét hồ sơ và liên hệ
+  với bạn trong thời gian sớm nhất."
+end note
+
+autonumber stop
+group Ngoại lệ 66a: Tệp CV vượt quá 5MB
+  CSI -> CSI : uploadCv() kiểm tra dung lượng > 5MB
+  CSI --> Modal : Lỗi ERR_FILE_TOO_LARGE
+  Modal --> UV : Hiển thị "File size exceeds 5MB limit"
+end
+group Ngoại lệ 129a: Ứng viên đã ứng tuyển vị trí này trước đó
+  AR --> AS : trả về true (đã tồn tại hồ sơ)
+  AS --> Modal : Lỗi 409 ERR_DUPLICATE_APPLICATION\n"Candidate has already applied to this job"
+  Modal --> UV : Hiển thị "Bạn đã nộp hồ sơ ứng tuyển vào vị trí này trước đó."
+end
+@enduml

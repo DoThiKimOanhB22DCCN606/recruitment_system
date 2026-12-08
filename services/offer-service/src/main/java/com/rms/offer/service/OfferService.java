@@ -140,6 +140,12 @@ public class OfferService {
     }
 
     @Transactional
+    public boolean acceptOfferForCandidate(UUID offerId, UUID candidateId) {
+        Offer offer = getOfferForCandidate(offerId, candidateId);
+        return acceptOffer(offerId, offer.getTenantId(), candidateId);
+    }
+
+    @Transactional
     public void declineOffer(UUID offerId, UUID tenantId, UUID userId) {
         Offer offer = getOfferForTenant(offerId, tenantId);
         if (!offer.getCandidateId().equals(userId)) {
@@ -154,6 +160,12 @@ public class OfferService {
         offerRepository.save(offer);
         logAudit(offerId, tenantId, userId, "DECLINE_OFFER", oldStatus, OfferStatus.DECLINED.name(), "Offer declined by candidate");
         offerEventPublisher.publishOfferStatusChangedEvent(offerId, offer.getApplicationId(), tenantId, oldStatus, OfferStatus.DECLINED.name());
+    }
+
+    @Transactional
+    public void declineOfferForCandidate(UUID offerId, UUID candidateId) {
+        Offer offer = getOfferForCandidate(offerId, candidateId);
+        declineOffer(offerId, offer.getTenantId(), candidateId);
     }
 
     public List<Offer> getOffers(UUID tenantId, UUID candidateId, UUID applicationId) {
@@ -220,6 +232,15 @@ public class OfferService {
     private Offer getOfferForTenant(UUID offerId, UUID tenantId) {
         return offerRepository.findByIdAndTenantId(offerId, tenantId)
                 .orElseThrow(() -> new OfferException("Offer not found."));
+    }
+
+    private Offer getOfferForCandidate(UUID offerId, UUID candidateId) {
+        Offer offer = offerRepository.findById(offerId)
+                .orElseThrow(() -> new OfferException("Offer not found."));
+        if (!candidateId.equals(offer.getCandidateId())) {
+            throw new OfferException("Offer not found.");
+        }
+        return offer;
     }
 
     private void logAudit(UUID offerId, UUID tenantId, UUID actorId, String action, String oldStatus, String newStatus, String notes) {

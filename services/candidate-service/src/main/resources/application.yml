@@ -42,6 +42,9 @@ minio:
 app:
   internal:
     ats-service-url: ${ATS_SERVICE_URL:http://localhost:8084}
+    job-service-url: ${JOB_SERVICE_URL:http://localhost:8083}
+    matching-service-url: ${MATCHING_SERVICE_URL:http://localhost:8090}
+    secret: ${INTERNAL_SECRET:uuid-internal-secret-12345}
   open-to-work:
     scheduler:
       cron: "0 0 0 * * *"

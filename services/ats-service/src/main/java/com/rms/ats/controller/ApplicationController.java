@@ -52,6 +52,16 @@ public class ApplicationController {
         return service.get(id);
     }
 
+    @GetMapping("/employer/jobs/{jobId}/ats/matches")
+    List<ApplicationService.RankedApplication> rankedApplications(@PathVariable UUID jobId) {
+        return service.rankedApplications(jobId);
+    }
+
+    @GetMapping("/employer/jobs/{jobId}/ats/matches/{applicationId}/explanation")
+    ApplicationService.MatchExplanation explainMatch(@PathVariable UUID jobId, @PathVariable UUID applicationId) {
+        return service.explainMatch(jobId, applicationId);
+    }
+
     @GetMapping("/employer/jobs/{jobId}/ats")
     List<StageColumn> kanban(@PathVariable UUID jobId) {
         return service.kanban(jobId);

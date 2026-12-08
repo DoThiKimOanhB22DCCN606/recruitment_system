@@ -1,0 +1,194 @@
+@startuml 01-khoi-tao-tin-tuyen-dung
+title Biểu đồ tuần tự - Khởi tạo tin tuyển dụng
+autonumber "0:"
+hide footbox
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 6
+skinparam BoxPadding 6
+skinparam sequence {
+  LifeLineBorderColor #555555
+  LifeLineBackgroundColor #8FD3F4
+  ParticipantBackgroundColor #8FD3F4
+  ParticipantBorderColor #2E86C1
+  ActorBackgroundColor #8FD3F4
+  ActorBorderColor #2E86C1
+  BoxBackgroundColor #FFFFFF
+  BoxBorderColor #555555
+}
+skinparam boundary {
+  BackgroundColor #8FD3F4
+  BorderColor #2E86C1
+}
+skinparam control {
+  BackgroundColor #8FD3F4
+  BorderColor #2E86C1
+}
+skinparam entity {
+  BackgroundColor #8FD3F4
+  BorderColor #2E86C1
+}
+
+actor "Nhà tuyển dụng" as NTD
+
+box "frontend"
+  boundary "EmployerJobListPage.jsx" as ListPage
+  boundary "JobFormPage.jsx" as FormPage
+end box
+
+box "gateway"
+  control "gateway" as GW
+end box
+
+box "job-service"
+  control "EmployerJobController" as EJC
+  control "JobController" as JC
+  control "JobServiceImpl" as JS
+  control "JobRepository" as JR
+  entity "Job" as J
+  control "JobSearchRepository" as JSR
+  control "JobStatusHistoryRepository" as JHR
+  entity "JobStatusHistory" as JH
+  control "JobEventPublisher" as JEP
+end box
+
+box "company-service"
+  control "InternalCompanyController" as ICC
+  control "CompanyServiceImpl" as CS
+  control "CompanyRepository" as CR
+  entity "Company" as C
+end box
+
+box "iam-service"
+  control "InternalTenantController" as ITC
+  control "TenantService" as TS
+  control "TenantRepository" as TR
+  entity "Tenant" as T
+end box
+
+box "ats-service"
+  control "InternalApplicationController" as IAC
+  control "ApplicationService" as AS
+  control "PipelineStageRepository" as PSR
+  entity "PipelineStage" as PS
+end box
+
+== Xem danh sách tin tuyển dụng của doanh nghiệp ==
+NTD -> ListPage : Chọn "Quản lý tin tuyển dụng"
+ListPage -> GW ++ : Gọi
+GW -> GW : routing()
+GW -> EJC ++ : Gọi
+EJC -> EJC : listForTenant()
+EJC -> JS ++ : Gọi
+JS -> JS : listJobs()
+JS -> JR ++ : Gọi
+JR -> JR : findByTenantId()
+JR -> J ++ : Gọi
+J -> J : Khởi tạo
+J --> JR -- : trả về
+JR --> JS -- : trả về
+JS --> EJC -- : trả về
+EJC --> GW -- : trả về
+GW --> ListPage -- : trả về
+ListPage --> NTD : Hiển thị giao diện
+
+== Mở form tạo tin ==
+NTD -> ListPage : Chọn "Tạo tin mới"
+ListPage -> FormPage : Gọi
+FormPage --> NTD : Hiển thị giao diện
+
+== Tạo tin tuyển dụng (trạng thái Nháp) ==
+NTD -> FormPage : Điền đầy đủ thông tin và bấm "Tạo tin (Nháp)"
+FormPage -> GW ++ : Gọi
+GW -> GW : routing()
+GW -> JC ++ : Gọi
+JC -> JC : create()
+JC -> JS ++ : Gọi
+JS -> JS : createJob()
+
+JS -> ICC ++ : Gọi
+ICC -> ICC : getCompanyByTenant()
+ICC -> CS ++ : Gọi
+CS -> CS : getInternalCompanyByTenant()
+CS -> ITC ++ : Gọi
+ITC -> ITC : getName()
+ITC -> TS ++ : Gọi
+TS -> TS : getTenant()
+TS -> TR ++ : Gọi
+TR -> TR : findById()
+TR -> T ++ : Gọi
+T -> T : Khởi tạo
+T --> TR -- : trả về
+TR --> TS -- : trả về
+TS --> ITC -- : trả về
+ITC --> CS -- : trả về
+CS -> CR ++ : Gọi
+CR -> CR : findByTenantId()
+CR -> C ++ : Gọi
+C -> C : Khởi tạo
+C --> CR -- : trả về
+CR --> CS -- : trả về
+CS -> CR ++ : Gọi
+CR -> CR : findById()
+CR -> C ++ : Gọi
+C -> C : Khởi tạo
+C --> CR -- : trả về
+CR --> CS -- : trả về
+CS --> ICC -- : trả về
+ICC --> JS -- : trả về
+
+JS -> JR ++ : Gọi
+JR -> JR : save()
+JR -> J ++ : Gọi
+J -> J : Khởi tạo
+J --> JR -- : trả về
+JR --> JS -- : trả về
+
+JS -> JSR ++ : Gọi
+JSR -> JSR : deleteById()
+JSR --> JS -- : trả về
+
+JS -> JHR ++ : Gọi
+JHR -> JHR : save()
+JHR -> JH ++ : Gọi
+JH -> JH : Khởi tạo
+JH --> JHR -- : trả về
+JHR --> JS -- : trả về
+
+JS -> IAC ++ : Gọi
+IAC -> IAC : createDefaultStages()
+IAC -> AS ++ : Gọi
+AS -> AS : createDefaultStagesForJob()
+AS -> PSR ++ : Gọi
+PSR -> PSR : findFirstByJobIdAndTenantIdOrderBySequenceOrder()
+PSR --> AS -- : trả về
+AS -> PSR ++ : Gọi
+PSR -> PSR : saveAll()
+PSR -> PS ++ : Gọi
+PS -> PS : Khởi tạo
+PS --> PSR -- : trả về
+PSR --> AS -- : trả về
+AS --> IAC -- : trả về
+IAC --> JS -- : trả về
+
+JS ->> JEP : Gọi
+JEP -> JEP : publishJobCreated()
+
+JS --> JC -- : trả về
+JC --> GW -- : trả về
+GW --> FormPage -- : trả về
+FormPage -> ListPage : Gọi
+ListPage --> NTD : Hiển thị giao diện
+note right of ListPage
+  Danh sách được tải lại
+  (lặp lại các bước 2-16),
+  tin mới ở trạng thái "Nháp"
+end note
+
+autonumber stop
+group Ngoại lệ 21a: Bỏ trống trường bắt buộc
+  NTD -> FormPage : Bỏ trống thông tin và bấm "Tạo tin (Nháp)"
+  FormPage -> FormPage : Kiểm tra trường bắt buộc (required)
+  FormPage --> NTD : Hiển thị thông báo lỗi bỏ trống thông tin
+  note right of FormPage : Không gửi yêu cầu tới gateway;\nform tạo tin vẫn được giữ nguyên
+end
+@enduml

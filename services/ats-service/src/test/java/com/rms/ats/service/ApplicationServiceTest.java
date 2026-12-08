@@ -91,6 +91,73 @@ class ApplicationServiceTest {
     }
 
     @Test
+    void explainMatchCombinesModelSectionsWithSkillAndSeniorityRules() {
+        UUID recruiterId = UUID.randomUUID();
+        RequestContext.set(recruiterId, TENANT_ID, "RECRUITER");
+        Application application = new Application();
+        application.setId(UUID.randomUUID());
+        application.setJobId(JOB_ID);
+        application.setTenantId(TENANT_ID);
+        application.setCandidateId(CANDIDATE_ID);
+        var sections = java.util.List.of(new InternalServiceClient.ProfileSection("skills", "Kỹ năng", "Java, Kafka"));
+        when(applications.findByIdAndTenantId(application.getId(), TENANT_ID)).thenReturn(Optional.of(application));
+        when(internalClient.getJobDetails(JOB_NUMERIC_ID)).thenReturn(new InternalServiceClient.JobDetails(
+                JOB_NUMERIC_ID, TENANT_ID, "Java Dev", "", "", java.util.List.of("Java", "Spring Boot"),
+                "Java Dev. Java, Spring Boot", "JUNIOR"));
+        when(internalClient.getCandidateMatchingProfile(CANDIDATE_ID)).thenReturn(
+                new InternalServiceClient.CandidateMatchingProfile(sections, java.util.List.of("java", "Kafka"), 1.5));
+        var jdMatch = new InternalServiceClient.JdMatch("skills", "Kỹ năng yêu cầu", "Java, Spring Boot", 0.81, false);
+        when(internalClient.explain(org.mockito.ArgumentMatchers.eq("Java Dev. Java, Spring Boot"),
+                org.mockito.ArgumentMatchers.eq(sections), argThat(parts -> parts != null
+                        && parts.stream().map(InternalServiceClient.ProfileSection::key).toList()
+                                .equals(java.util.List.of("title", "skills")))))
+                .thenReturn(new InternalServiceClient.ExplainResult(0.8, 63.0, 2, "Relevant", java.util.List.of(
+                        new InternalServiceClient.SectionContribution("skills", "Kỹ năng", "Java, Kafka", 20.0, 0.7,
+                                false, false, jdMatch))));
+
+        var result = service.explainMatch(JOB_ID, application.getId());
+
+        assertThat(result.percentage()).isEqualTo(63.0);
+        assertThat(result.sections()).extracting(InternalServiceClient.SectionContribution::contribution).containsExactly(20.0);
+        assertThat(result.sections().get(0).jdMatch().text()).isEqualTo("Java, Spring Boot");
+        assertThat(result.skills().matched()).containsExactly("Java");
+        assertThat(result.skills().missing()).containsExactly("Spring Boot");
+        assertThat(result.seniority().fit()).isEqualTo("FIT");
+    }
+
+    @Test
+    void explainMatchRejectsAnApplicationFromAnotherJob() {
+        RequestContext.set(UUID.randomUUID(), TENANT_ID, "RECRUITER");
+        Application application = new Application();
+        application.setId(UUID.randomUUID());
+        application.setJobId(new UUID(0L, 99L));
+        application.setTenantId(TENANT_ID);
+        when(applications.findByIdAndTenantId(application.getId(), TENANT_ID)).thenReturn(Optional.of(application));
+
+        assertThatThrownBy(() -> service.explainMatch(JOB_ID, application.getId()))
+                .isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).status())
+                .isEqualTo(org.springframework.http.HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void candidateCannotExplainEmployerRanking() {
+        RequestContext.set(CANDIDATE_ID, null, "CANDIDATE");
+
+        assertThatThrownBy(() -> service.explainMatch(JOB_ID, UUID.randomUUID()))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("permission");
+    }
+
+    @Test
+    void appliedJobIdsDecodeTheAtsJobUuidsToNumericIds() {
+        when(applications.findJobIdsByCandidateId(CANDIDATE_ID))
+                .thenReturn(java.util.List.of(new UUID(0L, 91004L), new UUID(0L, 91001L)));
+
+        assertThat(service.candidateAppliedJobIds(CANDIDATE_ID)).containsExactly(91001L, 91004L);
+    }
+
+    @Test
     void candidateCannotOpenEmployerKanban() {
         RequestContext.set(CANDIDATE_ID, null, "CANDIDATE");
 

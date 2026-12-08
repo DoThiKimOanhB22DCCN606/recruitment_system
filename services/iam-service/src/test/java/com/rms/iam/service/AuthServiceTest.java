@@ -162,7 +162,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void testLogout_RevokesTokenAndBlacklistsUser() {
+    void testLogout_RevokesTokenWithoutDistributedBlacklist() {
         String rawToken = "raw-refresh-token";
         String hash = "hashed-token";
         UUID userId = UUID.randomUUID();
@@ -182,7 +182,6 @@ class AuthServiceTest {
 
         assertTrue(rt.isRevoked());
         verify(refreshTokenRepository).save(rt);
-        verify(tokenBlacklistService).blacklistUser(userId, 15 * 60);
     }
 
     @Test
@@ -215,6 +214,5 @@ class AuthServiceTest {
         verify(passwordResetTokenRepository).invalidateAllByUserId(userId);
         verify(emailVerificationTokenRepository).invalidateAllByUserId(userId);
         verify(refreshTokenRepository).revokeAllByUserId(userId);
-        verify(tokenBlacklistService).blacklistUser(userId, 15 * 60);
     }
 }

@@ -1,0 +1,859 @@
+{
+  "91001": {
+    "objective": "Junior Java developer with a one-year internship building REST APIs and integration tests, looking for a backend role where I can grow with Java, Spring Boot and PostgreSQL in a team that values clean code and code review.",
+    "experience": {
+      "Lotus Labs": {
+        "tech": ["Java 11", "Spring Boot", "PostgreSQL", "JUnit", "Docker"],
+        "team": "6 developers, Scrum with two-week sprints",
+        "bullets": [
+          "Implemented 18 REST endpoints for an inventory module, with request validation and consistent error responses.",
+          "Wrote integration tests with Testcontainers and PostgreSQL that caught three regressions before release.",
+          "Containerised the local development setup with Docker Compose, cutting onboarding from two days to half a day."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Library Management System (graduation project)",
+        "team": "3",
+        "tech": ["Java", "Spring Boot", "Thymeleaf", "PostgreSQL"],
+        "role": "Backend Developer",
+        "period": "01/2020 – 06/2020",
+        "bullets": [
+          "Designed the database schema for books, members and loans with 12 tables and the indexes for search.",
+          "Built borrowing and overdue-fine workflows with scheduled jobs and email reminders."
+        ]
+      }
+    ],
+    "education": {
+      "Ho Chi Minh City University of Technology": { "gpa": "3.12/4.0" }
+    },
+    "skillGroups": [
+      ["Languages", ["Java", "SQL"]],
+      ["Backend", ["Spring Boot", "REST APIs", "Spring Data JPA"]],
+      ["Databases", ["PostgreSQL"]],
+      ["Testing", ["JUnit", "Testcontainers"]],
+      ["DevOps & Tools", ["Docker", "Git", "IntelliJ IDEA"]]
+    ]
+  },
+
+  "91002": {
+    "objective": "Backend engineer experienced with APIs and relational databases. I design REST services in Java and Spring Boot, model data in PostgreSQL and care about readable, well-tested code. Looking for a backend role in Da Nang or remote.",
+    "extraExperience": [
+      {
+        "company": "Han River Solutions",
+        "title": "Backend Developer",
+        "start": "2024-03",
+        "end": null,
+        "tech": ["Java 17", "Spring Boot", "PostgreSQL", "Redis", "Docker"],
+        "bullets": [
+          "Built the booking and payment APIs of a tour-operator platform serving about 40,000 bookings a month.",
+          "Reduced the slowest search query from 1.8 s to 120 ms by adding composite indexes and rewriting a JPA query in SQL.",
+          "Added Redis caching for availability lookups, lowering database load at peak by 35%."
+        ]
+      },
+      {
+        "company": "Son Tra Software",
+        "title": "Java Intern",
+        "start": "2023-07",
+        "end": "2023-12",
+        "tech": ["Java", "Spring Boot", "MySQL"],
+        "bullets": [
+          "Developed CRUD services and unit tests for an internal HR tool.",
+          "Documented the API with OpenAPI so the frontend team could integrate without meetings."
+        ]
+      }
+    ],
+    "extraEducation": [
+      {
+        "school": "University of Science and Technology – The University of Da Nang",
+        "degree": "Bachelor",
+        "field": "Information Technology",
+        "start": "2019-09",
+        "end": "2023-06",
+        "gpa": "3.25/4.0"
+      }
+    ],
+    "skillGroups": [
+      ["Languages", ["Java", "SQL"]],
+      ["Backend", ["Spring Boot", "REST APIs", "Spring Security"]],
+      ["Databases & Caching", ["PostgreSQL", "MySQL", "Redis"]],
+      ["Testing", ["JUnit", "Mockito"]],
+      ["DevOps & Tools", ["Docker", "Git", "Postman"]]
+    ]
+  },
+
+  "91003": {
+    "objective": "React developer interested in product-focused teams. I turn designs into fast, accessible interfaces with React and TypeScript and enjoy working closely with designers and product managers on what users actually need.",
+    "extraExperience": [
+      {
+        "company": "Hanoi Commerce JSC",
+        "title": "Frontend Developer",
+        "start": "2024-08",
+        "end": null,
+        "tech": ["React 18", "TypeScript", "JavaScript", "Vite", "React Query"],
+        "bullets": [
+          "Rebuilt the checkout flow in React and TypeScript, raising mobile conversion by 9% in the first quarter.",
+          "Created 25 reusable components with Storybook documentation, shared by three product squads.",
+          "Raised the Lighthouse performance score of the landing pages from 62 to 91 with code splitting and image optimisation."
+        ]
+      }
+    ],
+    "projects": [
+      {
+        "name": "Personal Finance Tracker",
+        "team": "Solo",
+        "tech": ["React", "TypeScript", "Chart.js", "Firebase"],
+        "role": "Frontend Developer",
+        "period": "03/2024 – 06/2024",
+        "bullets": [
+          "Built budgeting dashboards with monthly charts and category filters.",
+          "Added offline support with a service worker and local storage sync."
+        ]
+      }
+    ],
+    "extraEducation": [
+      {
+        "school": "Posts and Telecommunications Institute of Technology",
+        "degree": "Bachelor",
+        "field": "Information Technology",
+        "start": "2020-09",
+        "end": "2024-06",
+        "gpa": "3.30/4.0"
+      }
+    ],
+    "skillGroups": [
+      ["Languages", ["JavaScript", "TypeScript", "HTML", "CSS"]],
+      ["Frontend", ["React", "React Query", "Vite", "Storybook"]],
+      ["Testing", ["Jest", "React Testing Library"]],
+      ["Tools", ["Git", "Figma", "Chrome DevTools"]]
+    ]
+  },
+
+  "91004": {
+    "objective": "Quality engineer with automation and testing experience. I combine exploratory testing with automated UI and API suites in Java, Selenium and Postman, and I look for teams that treat quality as part of every sprint.",
+    "extraExperience": [
+      {
+        "company": "Saigon QA Services",
+        "title": "QA Engineer",
+        "start": "2022-09",
+        "end": null,
+        "tech": ["Selenium WebDriver", "Java", "TestNG", "Postman", "Jira"],
+        "bullets": [
+          "Automated 320 regression scenarios for a logistics web app with Selenium and Java, reducing the regression cycle from 4 days to 6 hours.",
+          "Built Postman collections with 450 assertions covering the public API and ran them in the CI pipeline.",
+          "Introduced a severity-based bug triage process that cut the average time to fix critical bugs by 40%."
+        ]
+      },
+      {
+        "company": "Gia Dinh Software",
+        "title": "Manual Tester",
+        "start": "2021-03",
+        "end": "2022-08",
+        "tech": ["Jira", "TestRail", "SQL"],
+        "bullets": [
+          "Wrote and executed test cases for web and mobile releases every two weeks.",
+          "Verified data with SQL queries during user acceptance testing."
+        ]
+      }
+    ],
+    "extraEducation": [
+      {
+        "school": "Ho Chi Minh City University of Industry",
+        "degree": "Bachelor",
+        "field": "Software Engineering",
+        "start": "2017-09",
+        "end": "2021-06",
+        "gpa": "3.05/4.0"
+      }
+    ],
+    "skillGroups": [
+      ["Automation", ["Selenium", "TestNG", "Page Object Model"]],
+      ["Languages", ["Java", "SQL"]],
+      ["API Testing", ["Postman", "Newman"]],
+      ["Process & Tools", ["Jira", "TestRail", "Git", "Jenkins"]]
+    ]
+  },
+
+  "91011": {
+    "objective": "Java developer with two years of experience building REST APIs with Spring Boot and PostgreSQL. I write unit and integration tests with JUnit as part of every feature and want to keep growing toward distributed backend systems.",
+    "experience": {
+      "Saigon Software": {
+        "tech": ["Java 17", "Spring Boot 3", "PostgreSQL", "JUnit 5", "Mockito", "Docker"],
+        "team": "8 engineers, Scrum",
+        "bullets": [
+          "Delivered the order and invoice services of a B2B e-commerce platform, 35 REST endpoints in total.",
+          "Kept test coverage of the service layer above 80% with JUnit 5 and Mockito; wrote integration tests against PostgreSQL.",
+          "Introduced Flyway migrations and pagination standards adopted by the whole backend team.",
+          "Cut the p95 response time of the order search API from 900 ms to 180 ms by fixing N+1 queries."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Clinic Appointment Booking API",
+        "link": "https://github.com/example-giang/clinic-booking",
+        "team": "Solo",
+        "tech": ["Java", "Spring Boot", "PostgreSQL", "Spring Security", "JWT"],
+        "role": "Backend Developer",
+        "period": "02/2025 – 05/2025",
+        "bullets": [
+          "Built booking, doctor-schedule and reminder APIs secured with JWT and role-based access.",
+          "Documented every endpoint with OpenAPI and covered the booking rules with parameterised JUnit tests."
+        ]
+      }
+    ],
+    "education": {
+      "University of Science HCMC": { "gpa": "3.28/4.0", "notes": ["Thesis: a REST API gateway with rate limiting in Spring Cloud."] }
+    },
+    "skillGroups": [
+      ["Languages", ["Java", "SQL"]],
+      ["Backend", ["Spring Boot", "REST API", "Spring Security", "Spring Data JPA"]],
+      ["Databases", ["PostgreSQL", "Flyway"]],
+      ["Testing", ["JUnit", "Mockito"]],
+      ["DevOps & Tools", ["Docker", "Git", "GitHub Actions"]]
+    ]
+  },
+
+  "91012": {
+    "objective": "Backend developer working on Spring microservices, MySQL and message queues for payments. Three years with Kotlin and Java, comfortable owning a service from design to production monitoring.",
+    "experience": {
+      "Hanoi Fintech": {
+        "tech": ["Kotlin", "Java", "Spring Boot", "MySQL", "RabbitMQ", "Docker"],
+        "team": "Payments squad of 7",
+        "bullets": [
+          "Built the refund and settlement services in Kotlin, processing about 150,000 transactions a day.",
+          "Moved card-payment notifications to RabbitMQ with retries and dead-letter queues, eliminating lost callbacks.",
+          "Added idempotency keys to the payment API, removing duplicate charges reported by merchants.",
+          "Set up Grafana dashboards and alerts for the payments services."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Wallet Top-up Service",
+        "team": "3",
+        "tech": ["Kotlin", "Spring Boot", "MySQL", "RabbitMQ"],
+        "role": "Backend Developer",
+        "period": "03/2025 – 07/2025",
+        "bullets": [
+          "Designed the top-up state machine and reconciliation job with three partner banks.",
+          "Wrote contract tests for the bank adapters, catching two breaking partner changes early."
+        ]
+      }
+    ],
+    "extraEducation": [
+      {
+        "school": "Hanoi University of Science and Technology",
+        "degree": "Bachelor",
+        "field": "Computer Engineering",
+        "start": "2018-09",
+        "end": "2023-06",
+        "gpa": "3.20/4.0"
+      }
+    ],
+    "skillGroups": [
+      ["Languages", ["Kotlin", "Java", "SQL"]],
+      ["Backend", ["Spring", "Spring Boot", "Microservices"]],
+      ["Databases & Messaging", ["MySQL", "RabbitMQ", "Redis"]],
+      ["DevOps & Observability", ["Docker", "Grafana", "Git"]]
+    ]
+  },
+
+  "91013": {
+    "objective": "Recent computer science graduate looking for a first software engineering role. My final-year project was a Java web application with a SQL database; I learn quickly and enjoy object-oriented design and clean code.",
+    "projects": [
+      {
+        "name": "Student Course Registration Web App (final-year project)",
+        "team": "4",
+        "tech": ["Java", "Spring MVC", "MySQL", "Bootstrap"],
+        "role": "Team Leader and Backend Developer",
+        "period": "09/2023 – 06/2024",
+        "bullets": [
+          "Designed the class model with OOP principles and the relational schema for courses, sections and enrolments.",
+          "Implemented registration with seat limits and schedule-conflict checks in SQL transactions.",
+          "Managed the team's Git workflow with feature branches and pull-request reviews. Graded 9.0/10."
+        ]
+      },
+      {
+        "name": "Console Banking Simulator",
+        "team": "Solo",
+        "tech": ["Java", "JUnit"],
+        "role": "Developer",
+        "period": "02/2023 – 04/2023",
+        "bullets": [
+          "Applied inheritance and interfaces for account types, with unit tests for every transaction rule."
+        ]
+      }
+    ],
+    "education": {
+      "Ho Chi Minh City University of Technology": { "gpa": "3.35/4.0", "notes": ["Courses: Data Structures, Databases, Software Engineering, Computer Networks."] }
+    },
+    "skillGroups": [
+      ["Languages", ["Java", "SQL", "C++"]],
+      ["Concepts", ["OOP", "Data Structures", "Design Patterns"]],
+      ["Web & Databases", ["Spring MVC", "MySQL"]],
+      ["Tools", ["Git", "IntelliJ IDEA", "JUnit"]]
+    ]
+  },
+
+  "91014": {
+    "objective": "Backend developer who builds REST APIs with Node.js, Express and MongoDB. Three and a half years at an e-commerce startup, from product catalogue to order processing.",
+    "experience": {
+      "Danang Startup Hub": {
+        "tech": ["Node.js", "Express", "MongoDB", "Redis", "Docker"],
+        "team": "5 engineers",
+        "bullets": [
+          "Built the product, cart and order APIs serving 200,000 monthly users.",
+          "Designed MongoDB collections and indexes for the catalogue, keeping search under 100 ms.",
+          "Added JWT authentication, rate limiting and request validation with Joi.",
+          "Wrote Jest and Supertest suites that run on every pull request."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Food Delivery Notification Service",
+        "team": "2",
+        "tech": ["Node.js", "Express", "MongoDB", "Socket.IO"],
+        "role": "Backend Developer",
+        "period": "06/2025 – 09/2025",
+        "bullets": [
+          "Pushed real-time order status updates to customers and drivers over WebSockets."
+        ]
+      }
+    ],
+    "extraEducation": [
+      {
+        "school": "Duy Tan University",
+        "degree": "Bachelor",
+        "field": "Software Engineering",
+        "start": "2018-09",
+        "end": "2022-06",
+        "gpa": "3.10/4.0"
+      }
+    ],
+    "skillGroups": [
+      ["Languages", ["JavaScript", "TypeScript"]],
+      ["Backend", ["Node.js", "Express", "REST API"]],
+      ["Databases", ["MongoDB", "Redis"]],
+      ["Testing & Tools", ["Jest", "Supertest", "Docker", "Git"]]
+    ]
+  },
+
+  "91015": {
+    "objective": "Data engineer with five years designing batch data pipelines with Python, Airflow and Spark, and modelling data warehouses that analysts trust.",
+    "experience": {
+      "Data Insight Co": {
+        "tech": ["Python", "Apache Airflow", "Apache Spark", "SQL", "BigQuery", "dbt"],
+        "team": "Data platform team of 6",
+        "bullets": [
+          "Built and maintain 60+ Airflow DAGs loading data from 15 sources into the warehouse every night.",
+          "Rewrote the largest transformation in PySpark, cutting its run time from 3 hours to 25 minutes.",
+          "Modelled sales and customer marts with dbt in a star schema, with data-quality tests on every load.",
+          "Mentored two junior engineers on pipeline design and code review."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Clickstream Lakehouse",
+        "team": "4",
+        "tech": ["Spark", "Delta Lake", "Airflow", "Google Cloud Storage"],
+        "role": "Lead Data Engineer",
+        "period": "01/2025 – 06/2025",
+        "bullets": [
+          "Designed bronze, silver and gold layers for 2 TB of clickstream data a month.",
+          "Reduced storage cost by 30% with partitioning and compaction."
+        ]
+      }
+    ],
+    "education": {
+      "Hanoi University of Science and Technology": { "gpa": "3.40/4.0" }
+    },
+    "skillGroups": [
+      ["Languages", ["Python", "SQL"]],
+      ["Data Processing", ["Spark", "PySpark", "dbt"]],
+      ["Orchestration", ["Airflow"]],
+      ["Cloud & Warehousing", ["BigQuery", "Google Cloud Storage", "Delta Lake"]],
+      ["Tools", ["Docker", "Git"]]
+    ]
+  },
+
+  "91016": {
+    "techLabel": "Tools",
+    "objective": "Graphic designer with six years in brand identity, print layouts and social media visuals. I build consistent visual systems that make small brands look established.",
+    "experience": {
+      "Creative Studio": {
+        "tech": ["Photoshop", "Illustrator", "InDesign"],
+        "team": "Design team of 4",
+        "bullets": [
+          "Created brand identities for 30+ clients in food, retail and hospitality, from logo to brand guidelines.",
+          "Designed monthly social media campaigns; one café chain's Instagram engagement grew 2.5 times in six months.",
+          "Prepared print-ready posters, menus and packaging and worked with print houses on colour proofs."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Rebrand of a Local Coffee Chain",
+        "link": "https://www.behance.net/example-nam",
+        "team": "2",
+        "tech": ["Illustrator", "Photoshop"],
+        "role": "Lead Designer",
+        "period": "04/2025 – 07/2025",
+        "bullets": [
+          "Delivered a new logo, colour palette, cup and bag packaging and store signage for 12 outlets."
+        ]
+      }
+    ],
+    "education": {
+      "University of Fine Arts": { "gpa": "3.15/4.0" }
+    },
+    "skillGroups": [
+      ["Design Tools", ["Photoshop", "Illustrator", "InDesign", "Figma"]],
+      ["Specialties", ["Branding", "Print Layout", "Social Media Visuals", "Typography"]]
+    ]
+  },
+
+  "91017": {
+    "techLabel": "Tools",
+    "objective": "B2B sales executive with five years selling software subscriptions to SMEs. Strong at negotiation and at running a disciplined CRM pipeline from first call to renewal.",
+    "experience": {
+      "CloudSoft Vietnam": {
+        "tech": ["Salesforce CRM", "HubSpot", "Zoom"],
+        "team": "Mekong Delta sales team",
+        "bullets": [
+          "Achieved 118% of the annual quota in 2025 and was the region's top performer for two quarters.",
+          "Grew annual recurring revenue of the account portfolio by 32% through upsells to higher plans.",
+          "Kept the renewal rate at 91% with quarterly business reviews for key accounts.",
+          "Negotiated multi-year contracts with three distribution companies, the largest deals of the region."
+        ]
+      }
+    },
+    "extraExperience": [
+      {
+        "company": "Mekong Office Supplies",
+        "title": "Sales Representative",
+        "start": "2017-01",
+        "end": "2021-11",
+        "bullets": [
+          "Opened 45 new corporate accounts in Can Tho and nearby provinces.",
+          "Managed tenders and price negotiations with procurement departments."
+        ]
+      }
+    ],
+    "education": {
+      "Foreign Trade University": { "gpa": "3.20/4.0" }
+    },
+    "skillGroups": [
+      ["Sales", ["B2B Sales", "Solution Selling", "Account Management"]],
+      ["Commercial", ["Negotiation", "Pricing", "Contract Management"]],
+      ["Tools", ["CRM", "Salesforce", "HubSpot", "Excel"]]
+    ]
+  },
+
+  "91018": {
+    "objective": "Senior frontend engineer who builds responsive, accessible web apps with React, TypeScript and Redux on top of REST APIs. Six years of experience, including leading a design-system rewrite and mentoring frontend developers.",
+    "experience": {
+      "Product Labs": {
+        "tech": ["React", "TypeScript", "Redux Toolkit", "Storybook", "Jest", "Next.js"],
+        "team": "Frontend guild of 10, tech lead for the design system",
+        "bullets": [
+          "Led the design-system rewrite: 60 accessible components (WCAG 2.1 AA) adopted by four product teams.",
+          "Migrated the state layer of the main dashboard to Redux Toolkit, removing 8,000 lines of boilerplate.",
+          "Cut the initial bundle size by 45% with route-based code splitting and tree shaking.",
+          "Mentored five developers and ran weekly frontend architecture reviews."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Real-time Logistics Dashboard",
+        "link": "https://example.com/phuc",
+        "team": "5",
+        "tech": ["React", "TypeScript", "Redux", "WebSocket", "Mapbox"],
+        "role": "Frontend Lead",
+        "period": "02/2025 – 08/2025",
+        "bullets": [
+          "Built a live map of 2,000 vehicles with virtualised lists and memoised selectors that stays at 60 fps.",
+          "Designed the responsive layout for desktop, tablet and phone from one component set."
+        ]
+      }
+    ],
+    "extraEducation": [
+      {
+        "school": "University of Information Technology",
+        "degree": "Bachelor",
+        "field": "Computer Science",
+        "start": "2014-09",
+        "end": "2018-06",
+        "gpa": "3.36/4.0"
+      }
+    ],
+    "skillGroups": [
+      ["Languages", ["JavaScript", "TypeScript", "HTML", "CSS"]],
+      ["Frontend", ["React", "Redux", "Next.js", "Responsive UI", "Accessibility"]],
+      ["Testing", ["Jest", "React Testing Library", "Cypress"]],
+      ["Tools", ["Storybook", "Vite", "Webpack", "Git"]]
+    ]
+  },
+
+  "91019": {
+    "objective": "Frontend developer building single-page apps with Vue.js, JavaScript, HTML and CSS. Two and a half years at an agency delivering dashboards for clients in retail and education.",
+    "experience": {
+      "Web Agency HN": {
+        "tech": ["Vue.js 3", "Pinia", "JavaScript", "HTML", "CSS", "Tailwind CSS"],
+        "team": "Agency team of 8",
+        "bullets": [
+          "Delivered admin dashboards for six clients, each with charts, filters and role-based menus.",
+          "Built a shared Vue component library that cut new-project setup time by about a week.",
+          "Turned Figma designs into pixel-accurate, responsive pages across Chrome, Safari and Firefox."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Online Learning Portal",
+        "team": "3",
+        "tech": ["Vue.js", "Vue Router", "Chart.js"],
+        "role": "Frontend Developer",
+        "period": "01/2026 – 04/2026",
+        "bullets": [
+          "Built course pages, a quiz player and a progress dashboard for 5,000 students."
+        ]
+      }
+    ],
+    "extraEducation": [
+      {
+        "school": "Hanoi University of Industry",
+        "degree": "Bachelor",
+        "field": "Information Technology",
+        "start": "2020-09",
+        "end": "2024-06",
+        "gpa": "3.18/4.0"
+      }
+    ],
+    "skillGroups": [
+      ["Languages", ["JavaScript", "HTML", "CSS"]],
+      ["Frontend", ["Vue.js", "Pinia", "Vue Router", "Tailwind CSS"]],
+      ["Tools", ["Figma", "Vite", "Git"]]
+    ]
+  },
+
+  "91020": {
+    "objective": "Mobile developer who ships cross-platform apps with React Native and JavaScript, from first screen to App Store and Google Play release.",
+    "experience": {
+      "Mobile First": {
+        "tech": ["React Native", "JavaScript", "TypeScript", "Redux", "Firebase", "Xcode"],
+        "team": "Mobile team of 6",
+        "bullets": [
+          "Shipped four retail apps (loyalty, ordering, store locator) to iOS and Android from one codebase.",
+          "Integrated push notifications and deep links with Firebase, raising repeat orders by 15%.",
+          "Handled iOS builds, signing and App Store reviews for every release."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Loyalty Wallet App",
+        "team": "3",
+        "tech": ["React Native", "Redux", "Firebase"],
+        "role": "Mobile Developer",
+        "period": "05/2025 – 10/2025",
+        "bullets": [
+          "Built QR-code point collection and an offline-first rewards catalogue for 80,000 members."
+        ]
+      }
+    ],
+    "extraEducation": [
+      {
+        "school": "University of Science and Technology – The University of Da Nang",
+        "degree": "Bachelor",
+        "field": "Information Technology",
+        "start": "2018-09",
+        "end": "2023-06",
+        "gpa": "3.08/4.0"
+      }
+    ],
+    "skillGroups": [
+      ["Mobile", ["React Native", "iOS", "Android"]],
+      ["Languages", ["JavaScript", "TypeScript"]],
+      ["Libraries & Services", ["Redux", "Firebase", "React Navigation"]],
+      ["Tools", ["Xcode", "Android Studio", "Git"]]
+    ]
+  },
+
+  "91021": {
+    "objective": "Senior backend engineer with seven years designing high-throughput payment and lending services with Java, Kotlin, Spring and Kafka. I mentor backend teams, lead system design reviews and stay accountable for production reliability.",
+    "experience": {
+      "VietPay": {
+        "tech": ["Kotlin", "Java 21", "Spring Boot", "Kafka", "PostgreSQL", "Kubernetes"],
+        "team": "Payment gateway team of 9, team lead",
+        "bullets": [
+          "Re-architected the gateway into event-driven services on Kafka, scaling to 3,000 transactions per second with 99.98% availability.",
+          "Designed an outbox pattern and exactly-once settlement, removing manual reconciliation work.",
+          "Run fortnightly system design reviews and mentor six engineers; two were promoted to senior."
+        ]
+      },
+      "Saigon Software": {
+        "tech": ["Java", "Spring Boot", "Microservices", "PostgreSQL", "Docker"],
+        "bullets": [
+          "Split a monolithic order system into eight Spring Boot microservices for an e-commerce client.",
+          "Introduced contract testing and CI pipelines that cut release time from a week to a day."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Consumer Lending Platform",
+        "link": "https://github.com/example-tam",
+        "team": "12",
+        "tech": ["Kotlin", "Spring", "Kafka", "PostgreSQL"],
+        "role": "Technical Lead",
+        "period": "03/2025 – 11/2025",
+        "bullets": [
+          "Designed the loan origination and repayment services, handling 20,000 applications a day.",
+          "Defined the service boundaries, API standards and on-call process for the new platform."
+        ]
+      }
+    ],
+    "education": {
+      "Ho Chi Minh City University of Technology": { "gpa": "3.45/4.0" }
+    },
+    "skillGroups": [
+      ["Languages", ["Java", "Kotlin", "SQL"]],
+      ["Backend", ["Spring", "Spring Boot", "Microservices", "System Design"]],
+      ["Data & Messaging", ["Kafka", "PostgreSQL", "Redis"]],
+      ["Infrastructure", ["Docker", "Kubernetes", "Prometheus", "Grafana"]]
+    ]
+  },
+
+  "91022": {
+    "objective": "QA automation engineer with three years automating web and API tests with Selenium, Java and Postman, integrated into CI/CD pipelines for banking applications.",
+    "experience": {
+      "TestLab Vietnam": {
+        "tech": ["Selenium WebDriver", "Java", "TestNG", "Postman", "Newman", "Jenkins"],
+        "team": "QA team of 7 for two banking clients",
+        "bullets": [
+          "Built a page-object Selenium framework with 540 automated tests for internet banking.",
+          "Automated 300 API tests with Postman and Newman, run in Jenkins on every merge.",
+          "Cut flaky tests from 12% to under 2% with explicit waits and isolated test data.",
+          "Wrote test plans and traceability matrices for audits by the banks' risk teams."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Mobile Banking Regression Suite",
+        "team": "3",
+        "tech": ["Appium", "Java", "Jenkins"],
+        "role": "QA Automation Engineer",
+        "period": "04/2025 – 09/2025",
+        "bullets": [
+          "Automated the 120 most critical mobile banking flows, run nightly on real devices."
+        ]
+      }
+    ],
+    "education": {
+      "University of Information Technology": { "gpa": "3.22/4.0" }
+    },
+    "skillGroups": [
+      ["Automation", ["Selenium", "Appium", "TestNG"]],
+      ["API Testing", ["Postman", "Newman", "API Testing"]],
+      ["Languages", ["Java", "SQL"]],
+      ["CI/CD & Tools", ["CI/CD", "Jenkins", "Git", "Jira"]]
+    ]
+  },
+
+  "91023": {
+    "objective": "Data analyst with two years turning transaction data into dashboards with SQL, Power BI and Python, now building data pipelines with Airflow to automate reporting.",
+    "experience": {
+      "Retail Insights": {
+        "tech": ["SQL Server", "Power BI", "Python", "pandas", "Excel", "Airflow"],
+        "team": "Analytics team of 4",
+        "bullets": [
+          "Built 14 Power BI dashboards on sales, stock and promotions used by 120 store managers every week.",
+          "Automated the weekly sales report with Python and Airflow, saving 10 analyst hours a week.",
+          "Wrote SQL models for basket analysis that guided the placement of promotional shelves."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Store Performance Forecast",
+        "team": "2",
+        "tech": ["Python", "pandas", "Power BI"],
+        "role": "Data Analyst",
+        "period": "03/2026 – 06/2026",
+        "bullets": [
+          "Forecast weekly revenue per store with seasonal models, within 8% error."
+        ]
+      }
+    ],
+    "education": {
+      "National Economics University": { "gpa": "3.30/4.0" }
+    },
+    "skillGroups": [
+      ["Analysis", ["SQL", "Python", "pandas", "Excel"]],
+      ["Visualisation", ["Power BI", "DAX"]],
+      ["Data Engineering", ["Airflow"]]
+    ]
+  },
+
+  "91024": {
+    "techLabel": "Tools",
+    "objective": "Business analyst with four years in banking and payments: requirements analysis, user stories, BPMN process models and SQL. I bridge business teams and engineers so that what gets built is what the bank needs.",
+    "experience": {
+      "Bank Digital Lab": {
+        "tech": ["Jira", "Confluence", "BPMN (Camunda Modeler)", "SQL", "Figma"],
+        "team": "Digital banking tribe, 3 squads",
+        "bullets": [
+          "Elicited and documented requirements for the mobile banking app redesign, used by 1.2 million customers.",
+          "Modelled 40 card-payment and onboarding processes in BPMN, finding steps that cut onboarding time by 25%.",
+          "Wrote 300+ user stories with acceptance criteria and kept the backlog ready for three squads.",
+          "Used SQL to analyse transaction data and size features before development."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Instant Card Issuance",
+        "team": "10",
+        "tech": ["BPMN", "Jira", "SQL"],
+        "role": "Lead Business Analyst",
+        "period": "02/2025 – 08/2025",
+        "bullets": [
+          "Defined the end-to-end flow for issuing virtual cards in under five minutes.",
+          "Coordinated requirements with risk, compliance and the card processor."
+        ]
+      }
+    ],
+    "education": {
+      "Banking Academy": { "gpa": "3.42/4.0" }
+    },
+    "skillGroups": [
+      ["Analysis", ["Requirements Analysis", "User Stories", "Use Cases", "Gap Analysis"]],
+      ["Modelling", ["BPMN", "UML"]],
+      ["Data", ["SQL", "Excel"]],
+      ["Tools", ["Jira", "Confluence", "Figma"]]
+    ]
+  },
+
+  "92024": {
+    "techLabel": "Tools",
+    "title": "Product Owner - Digital Banking",
+    "objective": "Business analyst moving into product ownership after four years in banking and payments. I turn customer and business goals into a prioritised backlog, write clear user stories and measure the outcomes of every release.",
+    "experience": {
+      "Bank Digital Lab": {
+        "tech": ["Jira", "Confluence", "Mixpanel", "SQL"],
+        "team": "Acting Product Owner for the payments squad",
+        "bullets": [
+          "Owned the payments squad backlog for two quarters, prioritising with RICE scoring.",
+          "Launched QR payments and bill splitting; monthly active payers grew 18%.",
+          "Ran sprint reviews with stakeholders and kept the roadmap aligned with the bank's digital goals.",
+          "Defined product metrics and tracked them in Mixpanel and SQL dashboards."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "Bill Splitting Feature",
+        "team": "8",
+        "tech": ["Jira", "Figma", "Mixpanel"],
+        "role": "Product Owner",
+        "period": "05/2025 – 10/2025",
+        "bullets": [
+          "Validated the idea with 15 customer interviews and a clickable Figma prototype.",
+          "Shipped an MVP in two sprints, then iterated on the funnel data."
+        ]
+      }
+    ],
+    "education": {
+      "Banking Academy": { "gpa": "3.42/4.0" }
+    },
+    "extraCertificates": ["Professional Scrum Product Owner I (PSPO I) – Scrum.org"],
+    "skillGroups": [
+      ["Product", ["Backlog Management", "User Stories", "Roadmapping", "Prioritisation"]],
+      ["Analysis", ["Requirements Analysis", "BPMN", "SQL"]],
+      ["Tools", ["Jira", "Confluence", "Figma", "Mixpanel"]]
+    ]
+  },
+
+  "93024": {
+    "techLabel": "Tools",
+    "title": "Business Analyst (Banking) - English CV",
+    "objective": "Business analyst with four years in banking and payments, used to working in English with offshore engineering teams and international vendors. Skilled in requirements analysis, user stories, BPMN process models and SQL.",
+    "experience": {
+      "Bank Digital Lab": {
+        "tech": ["Jira", "Confluence", "BPMN", "SQL"],
+        "team": "Worked with teams in Singapore and India",
+        "bullets": [
+          "Led requirement workshops in English with a Singapore card-processing vendor.",
+          "Wrote functional specifications reviewed by engineers in Vietnam and India.",
+          "Modelled payment processes in BPMN and validated them with SQL analysis of real transactions."
+        ]
+      }
+    },
+    "education": {
+      "Banking Academy": { "gpa": "3.42/4.0", "notes": ["Taught in English: International Finance and Information Systems Analysis."] }
+    },
+    "skillGroups": [
+      ["Analysis", ["Requirements Analysis", "User Stories"]],
+      ["Modelling", ["BPMN", "UML"]],
+      ["Data", ["SQL"]],
+      ["Tools", ["Jira", "Confluence"]],
+      ["Communication", ["Stakeholder Workshops", "English Business Writing"]]
+    ]
+  },
+
+  "91025": {
+    "techLabel": "Tools",
+    "objective": "UI/UX designer with three years of user research, wireframes and Figma prototypes for web and mobile products in fintech and e-commerce. My portfolio and a full case study are linked below.",
+    "order": ["objective", "links", "projects", "experience", "education", "skills", "languages", "certifications"],
+    "experience": {
+      "Pixel Studio": {
+        "tech": ["Figma", "FigJam", "Maze", "Notion"],
+        "team": "Design team of 5",
+        "bullets": [
+          "Ran 40+ user interviews and usability tests for fintech and e-commerce clients.",
+          "Designed wireframes and high-fidelity Figma prototypes for 7 mobile and web products.",
+          "Built and maintained a Figma design system with 120 components and variables for theming."
+        ]
+      }
+    },
+    "projects": [
+      {
+        "name": "E-wallet Onboarding Redesign (case study)",
+        "link": "https://example.com/yen/case-study",
+        "team": "4",
+        "tech": ["Figma", "Maze", "User Research"],
+        "role": "Lead UX Designer",
+        "period": "03/2025 – 07/2025",
+        "bullets": [
+          "Found the three biggest drop-off points through funnel analysis and 12 interviews.",
+          "Prototyped and tested a new identity-verification flow; completion rose from 54% to 78%."
+        ]
+      },
+      {
+        "name": "Fashion Marketplace Checkout",
+        "link": "https://dribbble.com/example-yen",
+        "team": "3",
+        "tech": ["Figma", "Prototyping"],
+        "role": "UI/UX Designer",
+        "period": "09/2025 – 12/2025",
+        "bullets": [
+          "Simplified checkout from five steps to three, tested with A/B prototypes."
+        ]
+      }
+    ],
+    "education": {
+      "University of Architecture HCMC": { "gpa": "3.38/4.0" }
+    },
+    "skillGroups": [
+      ["Research", ["User Research", "Usability Testing", "Journey Mapping"]],
+      ["Design", ["Wireframing", "Prototyping", "Design Systems", "Interaction Design"]],
+      ["Tools", ["Figma", "FigJam", "Maze"]]
+    ]
+  }
+}
