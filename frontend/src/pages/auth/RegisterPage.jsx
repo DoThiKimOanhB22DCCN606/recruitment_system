@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Container,
-  Paper,
   Typography,
   TextField,
   Button,
@@ -17,6 +15,7 @@ import {
   Checkbox,
 } from '@mui/material';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
+import AuthCard from '../../components/common/AuthCard';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { useAuth } from '../../context/AuthContext';
 
@@ -68,8 +67,7 @@ export default function RegisterPage() {
   };
 
   return (
-    <Container maxWidth="sm" sx={{ py: 6 }}>
-      <Paper elevation={3} sx={{ p: 4, borderRadius: 2 }}>
+    <AuthCard maxWidth={520}>
         <Typography variant="h5" align="center" fontWeight={700} gutterBottom>
           Tạo tài khoản mới
         </Typography>
@@ -222,7 +220,6 @@ export default function RegisterPage() {
             </Box>
           </>
         )}
-      </Paper>
-    </Container>
+      </AuthCard>
   );
 }

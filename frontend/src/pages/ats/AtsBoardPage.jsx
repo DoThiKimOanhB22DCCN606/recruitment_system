@@ -183,19 +183,26 @@ export default function AtsBoardPage() {
   const rejectionReasonRequired = selectedTargetStage?.name?.toLowerCase().includes('reject') || false;
 
   return (
-    <Box sx={{ width: '100%', px: 2 }}>
+    <Box sx={{ width: '100%' }}>
       {/* Header */}
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        justifyContent="space-between"
+        alignItems={{ xs: 'flex-start', md: 'flex-end' }}
+        spacing={1.5}
+        sx={{ mb: 2.5 }}
+      >
         <Box>
           <Button
             component={RouterLink}
             to="/employer/jobs"
             startIcon={<ArrowBackIcon />}
-            sx={{ mb: 1 }}
+            size="small"
+            sx={{ mb: 1, ml: -1 }}
           >
             Danh sách tin tuyển dụng
           </Button>
-          <Typography variant="h5" fontWeight={700}>
+          <Typography variant="h5" component="h1" sx={{ color: 'grey.800' }}>
             Hồ sơ ứng tuyển: {job?.title || `Tin tuyển dụng #${jobId}`}
           </Typography>
         </Box>
@@ -228,7 +235,7 @@ export default function AtsBoardPage() {
       )}
 
       {!error && boardData && !hasApplications && (
-        <Paper variant="outlined" sx={{ p: 5, textAlign: 'center', borderRadius: 2 }}>
+        <Paper elevation={1} sx={{ p: 5, textAlign: 'center' }}>
           <Typography color="text.secondary">Chưa có ứng viên ứng tuyển</Typography>
         </Paper>
       )}
@@ -257,48 +264,58 @@ export default function AtsBoardPage() {
           const isTerminalRejected = stage.name.toLowerCase().includes('rejected');
           const nextStage = stages[idx + 1];
 
+          const stageColor = isTerminalHired
+            ? 'success.main'
+            : isTerminalRejected
+            ? 'error.main'
+            : stage.sequenceOrder === 1
+            ? 'info.main'
+            : 'secondary.main';
+
           return (
             <Paper
               key={stage.id || stage.name}
-              elevation={2}
+              elevation={0}
               sx={{
-                width: 320,
-                minWidth: 320,
-                bgcolor: '#f8fafc',
-                borderRadius: 2,
+                width: 300,
+                minWidth: 300,
+                bgcolor: 'background.paper',
+                border: 1,
+                borderColor: 'grey.200',
+                boxShadow: (theme) => theme.customShadows.sm,
                 p: 2,
                 display: 'flex',
                 flexDirection: 'column',
-                borderTop: `4px solid ${
-                  isTerminalHired
-                    ? '#10b981'
-                    : isTerminalRejected
-                    ? '#ef4444'
-                    : stage.sequenceOrder === 1
-                    ? '#3b82f6'
-                    : '#6366f1'
-                }`,
               }}
             >
-              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-                <Typography variant="subtitle1" fontWeight={700}>
-                  {stage.name}
-                </Typography>
+              <Stack
+                direction="row"
+                justifyContent="space-between"
+                alignItems="center"
+                sx={{ mb: 1.5, pb: 1.25, borderBottom: 2, borderColor: stageColor }}
+              >
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+                  <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: stageColor, flexShrink: 0 }} />
+                  <Typography variant="subtitle2" fontWeight={600} noWrap>
+                    {stage.name}
+                  </Typography>
+                </Stack>
                 <Chip
                   label={stageApps.length}
                   size="small"
                   color={stageApps.length > 0 ? 'primary' : 'default'}
-                  sx={{ fontWeight: 700 }}
+                  sx={{ fontWeight: 600, minWidth: 32 }}
                 />
               </Stack>
 
               {/* Application Cards */}
-              <Stack spacing={1.5} sx={{ minHeight: 100 }}>
+              <Stack spacing={1} sx={{ minHeight: 100 }}>
                 {stageApps.length === 0 ? (
                   <Box
                     sx={{
                       p: 3,
-                      border: '2px dashed #cbd5e1',
+                      border: '2px dashed',
+                      borderColor: 'grey.300',
                       borderRadius: 2,
                       textAlign: 'center',
                     }}
@@ -310,22 +327,41 @@ export default function AtsBoardPage() {
                 ) : (
                   displayedApps.map((app) => {
                     const isWithdrawn = app.status === 'WITHDRAWN';
+                    const displayName = app.candidateName || app.candidateEmail || `Ứng viên #${app.candidateId}`;
                     return (
                       <Card
                         key={app.id}
-                        elevation={1}
+                        elevation={0}
                         sx={{
                           borderRadius: 2,
+                          boxShadow: 'none',
                           opacity: isWithdrawn ? 0.7 : 1,
-                          backgroundColor: isWithdrawn ? '#f8fafc' : '#ffffff',
-                          border: isWithdrawn ? '1px dashed #ef4444' : '1px solid #e2e8f0'
+                          bgcolor: isWithdrawn ? 'grey.50' : 'background.paper',
+                          border: '1px solid',
+                          borderColor: isWithdrawn ? 'error.main' : 'grey.200',
+                          borderStyle: isWithdrawn ? 'dashed' : 'solid',
+                          transition: 'box-shadow 0.2s, border-color 0.2s',
+                          '&:hover': { boxShadow: (theme) => theme.customShadows.md, borderColor: isWithdrawn ? 'error.main' : 'grey.300' },
                         }}
                       >
-                        <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                          <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-                            <Typography variant="subtitle2" fontWeight={700}>
-                              {app.candidateName || app.candidateEmail || `Ứng viên #${app.candidateId}`}
-                            </Typography>
+                        <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
+                          <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+                            <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0 }}>
+                              <Box
+                                aria-hidden
+                                sx={{
+                                  width: 32, height: 32, borderRadius: 2, flexShrink: 0,
+                                  background: (theme) => theme.palette.brand.avatarGradient,
+                                  color: 'common.white', fontWeight: 600, fontSize: '0.75rem',
+                                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                }}
+                              >
+                                {displayName.trim().charAt(0).toUpperCase()}
+                              </Box>
+                              <Typography variant="subtitle2" fontWeight={600} sx={{ wordBreak: 'break-word' }}>
+                                {displayName}
+                              </Typography>
+                            </Stack>
                             {isWithdrawn && (
                               <Chip label="Đã rút hồ sơ" color="error" size="small" sx={{ fontSize: '0.65rem', height: 20 }} />
                             )}

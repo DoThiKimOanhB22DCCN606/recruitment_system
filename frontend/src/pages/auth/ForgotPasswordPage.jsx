@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Container, Paper, Typography, TextField, Button, Box, Alert, Stack, Link } from '@mui/material';
+import { Typography, TextField, Button, Box, Alert, Stack, Link } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
+import AuthCard from '../../components/common/AuthCard';
 import { authApi } from '../../api/authApi';
 
 export default function ForgotPasswordPage() {
@@ -25,8 +26,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <Container maxWidth="sm" sx={{ py: 6 }}>
-      <Paper elevation={3} sx={{ p: 4, borderRadius: 2 }}>
+    <AuthCard>
         <Typography variant="h5" align="center" fontWeight={700} gutterBottom>
           Quên mật khẩu
         </Typography>
@@ -65,7 +65,6 @@ export default function ForgotPasswordPage() {
             Quay lại Đăng nhập
           </Link>
         </Box>
-      </Paper>
-    </Container>
+      </AuthCard>
   );
 }

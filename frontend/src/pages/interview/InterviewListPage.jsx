@@ -203,7 +203,7 @@ export default function InterviewListPage() {
   };
 
   return (
-    <Container maxWidth="lg">
+    <Container maxWidth="lg" disableGutters>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
         <div>
           <Typography variant="h5" fontWeight={700}>
@@ -242,7 +242,7 @@ export default function InterviewListPage() {
       ) : (
         <Paper elevation={2} sx={{ borderRadius: 2, overflow: 'hidden' }}>
           <Table>
-            <TableHead sx={{ bgcolor: '#f8fafc' }}>
+            <TableHead>
               <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>{isEmployer ? 'Ứng viên / Vị trí' : 'Vị trí ứng tuyển / Công ty'}</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Hình thức</TableCell>

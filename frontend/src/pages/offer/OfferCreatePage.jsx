@@ -65,7 +65,7 @@ export default function OfferCreatePage() {
   };
 
   return (
-    <Container maxWidth="md">
+    <Container maxWidth="md" disableGutters>
       <Button
         component={RouterLink}
         to="/employer/offers"

@@ -108,7 +108,7 @@ export default function CandidateApplicationsPage() {
   };
 
   return (
-    <Container maxWidth="lg">
+    <Container maxWidth="lg" disableGutters>
       <Typography variant="h5" fontWeight={700} gutterBottom>
         Hồ sơ ứng tuyển của tôi
       </Typography>
@@ -138,7 +138,7 @@ export default function CandidateApplicationsPage() {
       ) : (
         <Paper elevation={2} sx={{ borderRadius: 2, overflow: 'hidden' }}>
           <Table>
-            <TableHead sx={{ bgcolor: '#f8fafc' }}>
+            <TableHead>
               <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Vị trí ứng tuyển / Công ty</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Ngày nộp</TableCell>

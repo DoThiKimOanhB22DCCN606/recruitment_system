@@ -66,7 +66,7 @@ export default function NotificationCenterPage() {
   };
 
   return (
-    <Container maxWidth="md">
+    <Container maxWidth="md" disableGutters>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
         <Typography variant="h5" fontWeight={700}>
           Trung tâm thông báo
@@ -94,13 +94,15 @@ export default function NotificationCenterPage() {
           <Typography color="text.secondary">Bạn không có thông báo mới nào.</Typography>
         </Paper>
       ) : (
-        <Paper elevation={2} sx={{ borderRadius: 2 }}>
+        <Paper elevation={2} sx={{ borderRadius: 2, overflow: 'hidden' }}>
           <List disablePadding>
             {notifications.map((item, idx) => (
               <React.Fragment key={item.id || idx}>
                 <ListItem
                   sx={{
-                    bgcolor: item.read ? 'inherit' : '#f0f9ff',
+                    bgcolor: item.read ? 'inherit' : 'brand.unreadBg',
+                    borderLeft: 3,
+                    borderLeftColor: item.read ? 'transparent' : 'primary.main',
                     px: 3,
                     py: 2,
                   }}

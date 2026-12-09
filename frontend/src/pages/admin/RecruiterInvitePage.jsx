@@ -49,7 +49,7 @@ export default function RecruiterInvitePage() {
   };
 
   return (
-    <Container maxWidth="md">
+    <Container maxWidth="md" disableGutters>
       <Paper elevation={2} sx={{ p: { xs: 3, sm: 4 }, borderRadius: 2 }}>
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1 }}>
           <GroupAddOutlinedIcon color="primary" fontSize="large" />

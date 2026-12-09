@@ -11,6 +11,7 @@ import BlockIcon from '@mui/icons-material/Block';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
 import { adminApi } from '../../api/adminApi';
+import PageHeader from '../../components/common/PageHeader';
 
 const emptyForm = { name: '', contactEmail: '', taxCode: '', status: 'ACTIVE' };
 const emptyAdminForm = { email: '', password: '', confirmPassword: '' };
@@ -144,20 +145,18 @@ export default function TenantManagementPage() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1200, mx: 'auto', px: 2 }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} sx={{ mb: 3 }}>
-        <Box>
-          <Typography variant="h5" fontWeight={700}>Quản lý tenant</Typography>
-          <Typography color="text.secondary">Tạo tenant, cập nhật thông tin và quản lý trạng thái hoạt động.</Typography>
-        </Box>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>Tạo tenant</Button>
-      </Stack>
+    <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
+      <PageHeader
+        title="Quản lý tenant"
+        subtitle="Tạo tenant, cập nhật thông tin và quản lý trạng thái hoạt động."
+        actions={<Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>Tạo tenant</Button>}
+      />
 
       {error && !dialogOpen && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
       {registrationMessage && <Alert severity="info" sx={{ mb: 2 }} onClose={() => setRegistrationMessage('')}>{registrationMessage}</Alert>}
       <Typography variant="h6" fontWeight={700} sx={{ mb: 1 }}>Doanh nghiệp chờ duyệt</Typography>
       {registrationsError && <Alert severity="error" sx={{ mb: 2 }}>Không tải được đăng ký doanh nghiệp.</Alert>}
-      <TableContainer component={Paper} variant="outlined" sx={{ mb: 4 }}>
+      <TableContainer component={Paper} elevation={1} sx={{ mb: 4 }}>
         <Table size="small">
           <TableHead><TableRow>
             <TableCell>Doanh nghiệp</TableCell><TableCell>Người đăng ký</TableCell>
@@ -189,7 +188,7 @@ export default function TenantManagementPage() {
       <Typography variant="h6" fontWeight={700} sx={{ mb: 1 }}>Tenant đang quản lý</Typography>
       {isError && <Alert severity="error" sx={{ mb: 2 }}>Không tải được danh sách tenant. Kiểm tra quyền SYS_ADMIN và kết nối IAM.</Alert>}
       {isLoading ? <Box sx={{ display: 'flex', justifyContent: 'center', p: 6 }}><CircularProgress /></Box> : (
-        <TableContainer component={Paper} variant="outlined">
+        <TableContainer component={Paper} elevation={1}>
           <Table>
             <TableHead>
               <TableRow>

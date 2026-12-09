@@ -37,7 +37,7 @@ export default function JobSearchPage() {
   const changeTab = (_, value) => setSearchParams(value === RECOMMENDED_TAB ? { tab: RECOMMENDED_TAB } : {}, { replace: true });
 
   return (
-    <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 }, pb: 3 }}>
+    <Container maxWidth="lg" disableGutters sx={{ pb: 3 }}>
       <Typography variant="h5" fontWeight={700} sx={{ mb: isCandidate ? 1 : 2.5 }}>
         Việc làm
       </Typography>
@@ -91,7 +91,7 @@ function JobSearch() {
 
   return (
     <>
-      <Card component="form" onSubmit={submitSearch} sx={{ p: { xs: 2, sm: 3 }, mb: 3, borderRadius: 3 }}>
+      <Card component="form" onSubmit={submitSearch} sx={{ p: { xs: 2, sm: 3 }, mb: 3, borderRadius: 2 }}>
         <Grid container spacing={2}>
           <Grid item xs={12} sm={6} md={4}>
             <TextField
@@ -142,7 +142,7 @@ function JobSearch() {
           <Stack spacing={2}>
             {data.content.map((job) => (
               <Card key={job.id} component={RouterLink} to={`/jobs/${job.id}`}
-                    sx={{ display: 'block', textDecoration: 'none', p: { xs: 2, sm: 3 }, borderRadius: 3, border: '1px solid', borderColor: 'divider', transition: 'box-shadow 0.2s, border-color 0.2s', '&:hover': { boxShadow: 4, borderColor: 'primary.light' } }}>
+                    sx={{ display: 'block', textDecoration: 'none', p: { xs: 2, sm: 3 }, borderRadius: 2, border: '1px solid', borderColor: 'divider', transition: 'box-shadow 0.2s, border-color 0.2s', '&:hover': { boxShadow: 4, borderColor: 'primary.light' } }}>
                 <JobCompanyHeader job={job}>
                   <Typography variant="h6" color="text.primary" fontWeight={700}>{job.title}</Typography>
                 </JobCompanyHeader>

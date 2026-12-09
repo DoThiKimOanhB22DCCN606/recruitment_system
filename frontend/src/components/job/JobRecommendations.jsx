@@ -95,7 +95,7 @@ export default function JobRecommendations() {
         {recommendations.map(({ job, percentage, level }) => {
           const open = openExplanations.has(job.id);
           return (
-            <Paper key={job.id} variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+            <Paper key={job.id} elevation={1} sx={{ p: { xs: 2, sm: 2.5 }, transition: 'box-shadow 0.2s', '&:hover': { boxShadow: (theme) => theme.customShadows.lg } }}>
               <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={1}>
                 <Box>
                   <Typography component={RouterLink} to={`/jobs/${job.id}`} variant="h6" fontWeight={650} sx={{ textDecoration: 'none' }}>

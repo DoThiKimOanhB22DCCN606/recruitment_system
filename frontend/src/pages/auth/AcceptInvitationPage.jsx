@@ -3,15 +3,14 @@ import {
   Alert,
   Box,
   Button,
-  Container,
   Link,
-  Paper,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
+import AuthCard from '../../components/common/AuthCard';
 import { authApi } from '../../api/authApi';
 
 export default function AcceptInvitationPage() {
@@ -69,8 +68,7 @@ export default function AcceptInvitationPage() {
   };
 
   return (
-    <Container maxWidth="sm" sx={{ py: 5 }}>
-      <Paper elevation={3} sx={{ p: { xs: 3, sm: 4 }, borderRadius: 2 }}>
+    <AuthCard maxWidth={480}>
         {success ? (
           <Box sx={{ textAlign: 'center' }}>
             <CheckCircleOutlineIcon color="success" sx={{ fontSize: 60, mb: 1 }} />
@@ -127,7 +125,6 @@ export default function AcceptInvitationPage() {
             </Box>
           </>
         )}
-      </Paper>
-    </Container>
+      </AuthCard>
   );
 }

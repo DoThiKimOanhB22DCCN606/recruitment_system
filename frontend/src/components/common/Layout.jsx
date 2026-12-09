@@ -1,9 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  AppBar,
-  Toolbar,
   Typography,
-  Container,
   Button,
   Box,
   Stack,
@@ -13,20 +10,37 @@ import {
   MenuItem,
   Avatar,
   Divider,
+  useMediaQuery,
 } from '@mui/material';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import WorkIcon from '@mui/icons-material/Work';
-import NotificationsIcon from '@mui/icons-material/Notifications';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
+import { useTheme } from '@mui/material/styles';
+import { Link as RouterLink, useNavigate, useLocation } from 'react-router-dom';
+import MenuIcon from '@mui/icons-material/Menu';
+import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import PersonIcon from '@mui/icons-material/Person';
 import { useAuth } from '../../context/AuthContext';
 import { notificationApi } from '../../api/notificationApi';
 import { candidateApi } from '../../api/candidateApi';
 import { useQuery } from '@tanstack/react-query';
+import Sidebar, { BrandLogo, SHELL_GAP, SIDEBAR_COLLAPSED, SIDEBAR_EXPANDED } from './Sidebar';
+import TopBar, { TOPBAR_HEIGHT } from './TopBar';
+import { AUTH_PATHS, navItemsForRole, titleForPath } from './navConfig';
+
+const SIDEBAR_STATE_KEY = 'rms_sidebar_collapsed';
 
 export default function Layout({ children }) {
   const { user, role, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDEBAR_STATE_KEY) === '1');
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const toggleCollapsed = () => setCollapsed((value) => {
+    localStorage.setItem(SIDEBAR_STATE_KEY, value ? '0' : '1');
+    return !value;
+  });
 
   const [anchorEl, setAnchorEl] = useState(null);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -97,164 +111,157 @@ export default function Layout({ children }) {
         ? candidateName : 'Ứng viên')
     : (user?.fullName || user?.email);
 
-  return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#f8fafc', display: 'flex', flexDirection: 'column' }}>
-      <AppBar position="sticky" color="default" elevation={1} sx={{ bgcolor: '#ffffff', borderBottom: '1px solid #e2e8f0' }}>
-        <Toolbar sx={{ flexWrap: 'wrap', gap: 1, px: { xs: 2, md: 4 } }}>
-          <Stack direction="row" alignItems="center" spacing={1} component={RouterLink} to={role === 'SYS_ADMIN' ? '/admin/tenants' : '/'} sx={{ textDecoration: 'none', color: 'primary.main', mr: 2 }}>
-            <WorkIcon sx={{ fontSize: 28 }} />
-            <Typography variant="h6" sx={{ fontWeight: 800, letterSpacing: -0.5 }}>
-              RMS Portal
-            </Typography>
-          </Stack>
-
-          {/* Navigation links based on role */}
-          <Stack direction="row" spacing={1} sx={{ flexGrow: 1 }} flexWrap="wrap">
-            {role !== 'SYS_ADMIN' && (
-              <Button component={RouterLink} to="/" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                Việc làm
-              </Button>
-            )}
-
-            {isEmployer && (
-              <>
-                <Button component={RouterLink} to="/employer/jobs" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                  Quản lý tin tuyển dụng
-                </Button>
-                <Button component={RouterLink} to="/employer/interviews" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                  Lịch phỏng vấn
-                </Button>
-                <Button component={RouterLink} to="/employer/offers" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                  Lời mời nhận việc (Offers)
-                </Button>
-                <Button component={RouterLink} to="/company/profile" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                  Doanh nghiệp
-                </Button>
-              </>
-            )}
-
-            {role === 'HR_ADMIN' && (
-              <Button component={RouterLink} to="/admin/jobs/approval" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                Duyệt tin tuyển dụng
-              </Button>
-            )}
-
-            {role === 'SYS_ADMIN' && (
-              <>
-                <Button component={RouterLink} to="/admin/tenants" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                  Quản lý tenant
-                </Button>
-                <Button component={RouterLink} to="/admin/audit-logs" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                  Audit log
-                </Button>
-              </>
-            )}
-
-            {role === 'HR_ADMIN' && (
-              <Button component={RouterLink} to="/admin/recruiters" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                Quản lý Recruiter
-              </Button>
-            )}
-
-            {isCandidate && (
-              <>
-                <Button component={RouterLink} to="/candidate/applications" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                  Hồ sơ đã nộp
-                </Button>
-                <Button component={RouterLink} to="/candidate/interviews" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                  Lịch phỏng vấn
-                </Button>
-                <Button component={RouterLink} to="/candidate/offers" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                  Lời mời nhận được
-                </Button>
-                <Button component={RouterLink} to="/candidate/profile" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                  Hồ sơ cá nhân
-                </Button>
-                <Button component={RouterLink} to="/candidate/cvs" color="inherit" size="small" sx={{ fontWeight: 600 }}>
-                  CV của tôi
-                </Button>
-              </>
-            )}
-          </Stack>
-
-          {/* Right Action Icons & User Menu */}
-          <Stack direction="row" spacing={1.5} alignItems="center">
-            {isAuthenticated ? (
-              <>
-                <IconButton
-                  component={RouterLink}
-                  to="/notifications"
-                  color="inherit"
-                  title="Thông báo"
-                  aria-label={`Thông báo, ${unreadCount} chưa đọc`}
-                >
-                  <Badge badgeContent={unreadCount} color="error">
-                    <NotificationsIcon />
-                  </Badge>
-                </IconButton>
-
-                <Button
-                  onClick={handleMenuOpen}
-                  startIcon={<Avatar src={candidateAvatarUrl || undefined} sx={{ width: 28, height: 28, bgcolor: 'primary.main', fontSize: '0.875rem' }}>{role === 'CANDIDATE' ? <PersonIcon sx={{ color: 'white', fontSize: 20 }} /> : (user?.fullName?.[0] || 'U')}</Avatar>}
-                  color="inherit"
-                  sx={{ textTransform: 'none', fontWeight: 600 }}
-                >
-                  {displayName}
-                </Button>
-
-                <Menu
-                  anchorEl={anchorEl}
-                  open={Boolean(anchorEl)}
-                  onClose={handleMenuClose}
-                  transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-                  anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-                >
-                  <Box sx={{ px: 2, py: 1 }}>
-                    <Typography variant="subtitle2" fontWeight={700}>
-                      {displayName}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {user?.email}
-                    </Typography>
-                  </Box>
-                  <Divider />
-                  {isCandidate && (
-                    <MenuItem component={RouterLink} to="/candidate/profile" onClick={handleMenuClose}>
-                      Hồ sơ cá nhân
-                    </MenuItem>
-                  )}
-                  {isEmployer && (
-                    <MenuItem component={RouterLink} to="/company/profile" onClick={handleMenuClose}>
-                      Thông tin doanh nghiệp
-                    </MenuItem>
-                  )}
-                  <MenuItem onClick={handleLogout} sx={{ color: 'error.main' }}>
-                    Đăng xuất
-                  </MenuItem>
-                </Menu>
-              </>
-            ) : (
-              <>
-                <Button component={RouterLink} to="/login" variant="outlined" size="small" sx={{ fontWeight: 600 }}>
-                  Đăng nhập
-                </Button>
-                <Button component={RouterLink} to="/register" variant="contained" size="small" sx={{ fontWeight: 600 }}>
-                  Đăng ký
-                </Button>
-              </>
-            )}
-          </Stack>
-        </Toolbar>
-      </AppBar>
-
-      <Box component="main" sx={{ flexGrow: 1, py: 3 }}>
+  // Auth screens (login, register, ...) render as a full-screen centered card without the shell.
+  if (AUTH_PATHS.includes(location.pathname)) {
+    return (
+      <Box
+        component="main"
+        sx={{
+          minHeight: '100vh', bgcolor: 'background.default', display: 'flex',
+          alignItems: 'center', justifyContent: 'center', px: 2, py: 4,
+        }}
+      >
         {children}
       </Box>
+    );
+  }
 
-      <Box component="footer" sx={{ py: 3, textAlign: 'center', bgcolor: '#ffffff', borderTop: '1px solid #e2e8f0', mt: 'auto' }}>
-        <Typography variant="body2" color="text.secondary">
-          © 2026 Recruitment Management System (RMS) • Authoritative Compliance v2.0
-        </Typography>
+  const homePath = role === 'SYS_ADMIN' ? '/admin/tenants' : '/';
+  const showSidebar = isAuthenticated;
+  const sidebarWidth = showSidebar && isDesktop ? (collapsed ? SIDEBAR_COLLAPSED : SIDEBAR_EXPANDED) : 0;
+
+  let leading = null;
+  if (!showSidebar) {
+    leading = <BrandLogo to={homePath} />;
+  } else if (!isDesktop) {
+    leading = (
+      <IconButton onClick={() => setMobileOpen(true)} aria-label="Mở menu" edge="start">
+        <MenuIcon />
+      </IconButton>
+    );
+  }
+
+  const actions = isAuthenticated ? (
+    <>
+      <IconButton
+        component={RouterLink}
+        to="/notifications"
+        color="inherit"
+        title="Thông báo"
+        aria-label={`Thông báo, ${unreadCount} chưa đọc`}
+      >
+        <Badge badgeContent={unreadCount} color="error">
+          <NotificationsNoneOutlinedIcon />
+        </Badge>
+      </IconButton>
+
+      <Button
+        onClick={handleMenuOpen}
+        color="inherit"
+        endIcon={<KeyboardArrowDownIcon sx={{ display: { xs: 'none', sm: 'block' } }} />}
+        sx={{ textTransform: 'none', px: 1, gap: 0.5, '&:hover': { bgcolor: 'grey.100' } }}
+      >
+        <Avatar src={candidateAvatarUrl || undefined} sx={{ width: 32, height: 32, bgcolor: 'primary.main', fontSize: '0.875rem' }}>
+          {role === 'CANDIDATE' ? <PersonIcon sx={{ color: 'white', fontSize: 20 }} /> : (user?.fullName?.[0] || 'U')}
+        </Avatar>
+        <Box sx={{ display: { xs: 'none', sm: 'flex' }, flexDirection: 'column', alignItems: 'flex-start', ml: 0.5, maxWidth: 200 }}>
+          <Typography variant="body2" fontWeight={600} noWrap sx={{ maxWidth: '100%', lineHeight: 1.3 }}>
+            {displayName}
+          </Typography>
+          <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: '100%', lineHeight: 1.3 }}>
+            {user?.email}
+          </Typography>
+        </Box>
+      </Button>
+
+      <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={handleMenuClose}
+        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+        PaperProps={{ sx: { minWidth: 200 } }}
+      >
+        <Box sx={{ px: 2, py: 1 }}>
+          <Typography variant="subtitle2" fontWeight={700}>
+            {displayName}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {user?.email}
+          </Typography>
+        </Box>
+        <Divider />
+        {isCandidate && (
+          <MenuItem component={RouterLink} to="/candidate/profile" onClick={handleMenuClose}>
+            Hồ sơ cá nhân
+          </MenuItem>
+        )}
+        {isEmployer && (
+          <MenuItem component={RouterLink} to="/company/profile" onClick={handleMenuClose}>
+            Thông tin doanh nghiệp
+          </MenuItem>
+        )}
+        <MenuItem onClick={handleLogout} sx={{ color: 'error.main' }}>
+          Đăng xuất
+        </MenuItem>
+      </Menu>
+    </>
+  ) : (
+    <>
+      <Button component={RouterLink} to="/login" variant="outlined" size="small" sx={{ fontWeight: 600 }}>
+        Đăng nhập
+      </Button>
+      <Button component={RouterLink} to="/register" variant="contained" size="small" sx={{ fontWeight: 600 }}>
+        Đăng ký
+      </Button>
+    </>
+  );
+
+  return (
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+      {showSidebar && (
+        <Sidebar
+          items={navItemsForRole(role)}
+          collapsed={collapsed}
+          onToggle={toggleCollapsed}
+          isDesktop={isDesktop}
+          mobileOpen={mobileOpen}
+          onMobileClose={() => setMobileOpen(false)}
+          homePath={homePath}
+        />
+      )}
+
+      <TopBar
+        offsetLeft={sidebarWidth}
+        leading={leading}
+        title={showSidebar ? titleForPath(location.pathname) : null}
+        actions={actions}
+      />
+
+      <Box
+        component="main"
+        sx={{
+          ml: `${sidebarWidth}px`,
+          pt: `${TOPBAR_HEIGHT + SHELL_GAP * 2}px`,
+          pr: `${SHELL_GAP}px`,
+          pl: sidebarWidth ? 0 : `${SHELL_GAP}px`,
+          pb: 3,
+          minWidth: 0,
+          minHeight: '100vh',
+          display: 'flex',
+          flexDirection: 'column',
+          transition: 'margin-left 0.3s ease-in-out',
+        }}
+      >
+        {/* On small screens wide content (tables) scrolls inside the content area so the shell always fits. */}
+        <Box sx={{ width: '100%', maxWidth: 1600, mx: 'auto', flex: 1, minWidth: 0, overflowX: { xs: 'auto', md: 'visible' } }}>
+          {children}
+        </Box>
+        {!showSidebar && (
+          <Typography variant="caption" color="text.secondary" align="center" sx={{ display: 'block', pt: 3 }}>
+            © 2026 Recruitment Management System
+          </Typography>
+        )}
       </Box>
     </Box>
   );

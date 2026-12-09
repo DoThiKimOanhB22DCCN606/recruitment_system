@@ -10,6 +10,11 @@ import ApplyModal from '../../components/job/ApplyModal';
 import { formatMoney } from '../../utils/money';
 import JobCompanyHeader from '../../components/job/JobCompanyHeader';
 
+// Detail blocks styled like the reference job panel: white rounded blocks on a light grey area.
+const sectionSx = { bgcolor: 'background.paper', borderRadius: 2, p: 2, boxShadow: (theme) => theme.customShadows.sm };
+const sectionTitleSx = { fontWeight: 600, color: 'grey.900', mb: 1 };
+const sectionBodySx = { color: 'grey.700', lineHeight: 1.7 };
+
 export default function JobDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -40,8 +45,8 @@ export default function JobDetailPage() {
   };
 
   return (
-    <Card>
-      <CardContent>
+    <Card sx={{ maxWidth: 1200, mx: 'auto' }}>
+      <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
           <JobCompanyHeader job={job} logoSize={72}>
             <Typography variant="h4" fontWeight={700}>{job.title}</Typography>
@@ -68,22 +73,26 @@ export default function JobDetailPage() {
 
         <Divider sx={{ my: 2 }} />
 
-        <Typography variant="h6" gutterBottom>Mô tả công việc</Typography>
-        <Typography whiteSpace="pre-line" paragraph>{job.description}</Typography>
+        <Stack spacing={2} sx={{ bgcolor: 'grey.50', borderRadius: 2, p: { xs: 1.5, sm: 2.5 } }}>
+          <Box sx={sectionSx}>
+            <Typography variant="subtitle1" sx={sectionTitleSx}>Mô tả công việc</Typography>
+            <Typography whiteSpace="pre-line" variant="body2" sx={sectionBodySx}>{job.description}</Typography>
+          </Box>
 
-        {job.requirements && (
-          <>
-            <Typography variant="h6" gutterBottom>Yêu cầu</Typography>
-            <Typography whiteSpace="pre-line" paragraph>{job.requirements}</Typography>
-          </>
-        )}
+          {job.requirements && (
+            <Box sx={sectionSx}>
+              <Typography variant="subtitle1" sx={sectionTitleSx}>Yêu cầu</Typography>
+              <Typography whiteSpace="pre-line" variant="body2" sx={sectionBodySx}>{job.requirements}</Typography>
+            </Box>
+          )}
 
-        {job.benefits && (
-          <>
-            <Typography variant="h6" gutterBottom>Quyền lợi</Typography>
-            <Typography whiteSpace="pre-line" paragraph>{job.benefits}</Typography>
-          </>
-        )}
+          {job.benefits && (
+            <Box sx={sectionSx}>
+              <Typography variant="subtitle1" sx={sectionTitleSx}>Quyền lợi</Typography>
+              <Typography whiteSpace="pre-line" variant="body2" sx={sectionBodySx}>{job.benefits}</Typography>
+            </Box>
+          )}
+        </Stack>
 
         {isClosed ? (
           <Button variant="outlined" size="large" disabled sx={{ mt: 2 }}>

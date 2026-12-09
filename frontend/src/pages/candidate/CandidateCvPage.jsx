@@ -53,7 +53,7 @@ export default function CandidateCvPage() {
   if (isError) return <ErrorState />;
 
   return (
-    <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 }, pb: 3 }}>
+    <Container maxWidth="lg" disableGutters sx={{ pb: 3 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} sx={{ mb: 2.5 }}>
           <Box>
             <Typography variant="h5" fontWeight={700}>CV của tôi</Typography>
@@ -66,7 +66,7 @@ export default function CandidateCvPage() {
         </Stack>
 
         {cvs.length === 0 ? (
-          <Card sx={{ p: { xs: 3, sm: 6 }, borderRadius: 3, textAlign: 'center' }}>
+          <Card sx={{ p: { xs: 3, sm: 6 }, borderRadius: 2, textAlign: 'center' }}>
             <DescriptionIcon sx={{ fontSize: 44, color: 'text.disabled', mb: 1 }} />
             <Typography fontWeight={600}>Bạn chưa tải lên CV nào</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Tải CV lên để sử dụng khi ứng tuyển.</Typography>
@@ -74,7 +74,7 @@ export default function CandidateCvPage() {
         ) : (
           <Stack spacing={2}>
             {cvs.map((cv) => (
-              <Card key={cv.id} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
+              <Card key={cv.id} sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between">
                   <Stack direction="row" spacing={2} alignItems="center" sx={{ minWidth: 0, flexGrow: 1 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 48, height: 48, flexShrink: 0, borderRadius: 2, bgcolor: 'action.hover', color: 'primary.main' }}>

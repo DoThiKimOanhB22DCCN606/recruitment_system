@@ -7,6 +7,7 @@ import {
 import DownloadIcon from '@mui/icons-material/Download';
 import SearchIcon from '@mui/icons-material/Search';
 import { adminApi } from '../../api/adminApi';
+import PageHeader from '../../components/common/PageHeader';
 
 const toInstant = (value) => value ? new Date(value).toISOString() : undefined;
 
@@ -63,16 +64,14 @@ export default function AuditLogPage() {
   const logs = data?.content || [];
 
   return (
-    <Box sx={{ maxWidth: 1400, mx: 'auto', px: 2 }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} sx={{ mb: 3 }}>
-        <Box>
-          <Typography variant="h5" fontWeight={700}>Audit log</Typography>
-          <Typography color="text.secondary">Tra cứu hoạt động hệ thống và xuất kết quả ra CSV.</Typography>
-        </Box>
-        <Button variant="outlined" startIcon={<DownloadIcon />} onClick={exportCsv}>Xuất CSV</Button>
-      </Stack>
+    <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
+      <PageHeader
+        title="Audit log"
+        subtitle="Tra cứu hoạt động hệ thống và xuất kết quả ra CSV."
+        actions={<Button variant="outlined" startIcon={<DownloadIcon />} onClick={exportCsv}>Xuất CSV</Button>}
+      />
 
-      <Paper component="form" variant="outlined" onSubmit={applyFilters} sx={{ p: 2, mb: 2 }}>
+      <Paper component="form" elevation={1} onSubmit={applyFilters} sx={{ p: 2, mb: 2 }}>
         <Stack direction="row" flexWrap="wrap" gap={2}>
           <TextField label="Tenant ID" size="small" value={draft.tenantId} onChange={(e) => setDraft({ ...draft, tenantId: e.target.value })} />
           <TextField label="Actor ID" size="small" value={draft.actorId} onChange={(e) => setDraft({ ...draft, actorId: e.target.value })} />
@@ -87,7 +86,7 @@ export default function AuditLogPage() {
       {isError && <Alert severity="error" sx={{ mb: 2 }}>{error?.message || 'Không tải được audit log. Kiểm tra quyền SYS_ADMIN và kết nối IAM.'}</Alert>}
       {exportError && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setExportError('')}>{exportError}</Alert>}
 
-      <TableContainer component={Paper} variant="outlined">
+      <TableContainer component={Paper} elevation={1}>
         <Table size="small">
           <TableHead><TableRow>
             <TableCell>Thời gian</TableCell><TableCell>Hành động</TableCell><TableCell>Entity</TableCell>

@@ -73,9 +73,9 @@ export default function JobFormPage() {
   };
 
   return (
-    <Card>
-      <CardContent>
-        <Typography variant="h5" fontWeight={700} gutterBottom>
+    <Card sx={{ maxWidth: 1000, mx: 'auto' }}>
+      <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+        <Typography variant="h5" component="h1" gutterBottom sx={{ color: 'grey.800', mb: 2.5 }}>
           {isEdit ? 'Chỉnh sửa tin tuyển dụng' : 'Tạo tin tuyển dụng mới'}
         </Typography>
 

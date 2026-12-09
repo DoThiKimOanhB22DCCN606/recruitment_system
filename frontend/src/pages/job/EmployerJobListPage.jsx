@@ -15,6 +15,8 @@ import BlockIcon from '@mui/icons-material/Block';
 import { jobApi } from '../../api/jobApi';
 import { LoadingState, ErrorState } from '../../components/common/LoadingState';
 import StatusChip from '../../components/common/StatusChip';
+import PageHeader from '../../components/common/PageHeader';
+import SectionCard from '../../components/common/SectionCard';
 import { useAuth } from '../../context/AuthContext';
 
 export default function EmployerJobListPage() {
@@ -60,15 +62,18 @@ export default function EmployerJobListPage() {
 
   return (
     <Box>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
-        <Typography variant="h5" fontWeight={700}>Quản lý tin tuyển dụng</Typography>
-        <Button variant="contained" startIcon={<AddIcon />} component={RouterLink} to="/employer/jobs/new">
-          Tạo tin mới
-        </Button>
-      </Stack>
+      <PageHeader
+        title="Quản lý tin tuyển dụng"
+        actions={(
+          <Button variant="contained" startIcon={<AddIcon />} component={RouterLink} to="/employer/jobs/new">
+            Tạo tin mới
+          </Button>
+        )}
+      />
 
       {closeMutation.isError && <Alert severity="error" sx={{ mb: 2 }}>Không thể dừng tuyển. Vui lòng thử lại.</Alert>}
 
+      <SectionCard>
       <Table>
         <TableHead>
           <TableRow>
@@ -130,6 +135,7 @@ export default function EmployerJobListPage() {
           ))}
         </TableBody>
       </Table>
+      </SectionCard>
     </Box>
   );
 }

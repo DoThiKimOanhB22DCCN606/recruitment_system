@@ -6,6 +6,8 @@ import {
 import { jobApi } from '../../api/jobApi';
 import { LoadingState, ErrorState } from '../../components/common/LoadingState';
 import StatusChip from '../../components/common/StatusChip';
+import PageHeader from '../../components/common/PageHeader';
+import SectionCard from '../../components/common/SectionCard';
 
 /**
  * Admin view: lists jobs pending approval and lets the admin approve/reject.
@@ -31,10 +33,9 @@ export default function JobApprovalPage() {
 
   return (
     <Box>
-      <Typography variant="h5" fontWeight={700} gutterBottom>
-        Duyệt tin tuyển dụng
-      </Typography>
+      <PageHeader title="Duyệt tin tuyển dụng" />
 
+      <SectionCard>
       <Table>
         <TableHead>
           <TableRow>
@@ -71,6 +72,7 @@ export default function JobApprovalPage() {
           )}
         </TableBody>
       </Table>
+      </SectionCard>
     </Box>
   );
 }

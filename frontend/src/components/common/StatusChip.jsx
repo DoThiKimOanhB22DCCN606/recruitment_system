@@ -1,13 +1,14 @@
 import React from 'react';
 import { Chip } from '@mui/material';
 
+// Soft colour per job status (rendered as a reference pill by the theme's Chip overrides).
 const COLORS = {
   DRAFT: 'default',
   PENDING_APPROVAL: 'warning',
   APPROVED: 'info',
   REJECTED: 'error',
   PUBLISHED: 'success',
-  CLOSED: 'default',
+  CLOSED: 'error',
 };
 
 const LABELS = {

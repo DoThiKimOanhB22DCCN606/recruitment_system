@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Container, Paper, Typography, TextField, Button, Box, Stack, Link, IconButton, InputAdornment } from '@mui/material';
+import { Typography, TextField, Button, Box, Stack, Link, IconButton, InputAdornment } from '@mui/material';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import { useNavigate, Link as RouterLink, useLocation } from 'react-router-dom';
+import AuthCard from '../../components/common/AuthCard';
 import { useAuth } from '../../context/AuthContext';
 import AppSnackbar from '../../components/common/AppSnackbar';
 
@@ -44,8 +45,7 @@ export default function LoginPage() {
   };
 
   return (
-    <Container maxWidth="sm" sx={{ py: 6 }}>
-      <Paper elevation={3} sx={{ p: 4, borderRadius: 2 }}>
+    <AuthCard>
         <Typography variant="h5" align="center" fontWeight={700} gutterBottom>
           Đăng nhập RMS
         </Typography>
@@ -107,13 +107,13 @@ export default function LoginPage() {
             Chưa có tài khoản? Đăng ký ngay
           </Link>
         </Stack>
-      </Paper>
+      
       <AppSnackbar
         open={toast.open}
         severity="error"
         message={toast.message}
         onClose={() => setToast((current) => ({ ...current, open: false }))}
       />
-    </Container>
+    </AuthCard>
   );
 }

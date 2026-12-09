@@ -81,9 +81,9 @@ export default function CandidateProfilePage() {
   if (isError) return <ErrorState />;
 
   return (
-    <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3 }, pb: 3 }}>
+    <Container maxWidth="lg" disableGutters sx={{ pb: 3 }}>
       <Typography variant="h5" fontWeight={700} sx={{ mb: 2.5 }}>Hồ sơ cá nhân</Typography>
-      <Card sx={{ mb: 3, borderRadius: 3 }}>
+      <Card sx={{ mb: 3, borderRadius: 2 }}>
         <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2.5} alignItems={{ xs: 'flex-start', sm: 'center' }}>
           <Box sx={{ position: 'relative', width: 72, height: 72, flexShrink: 0 }}>
@@ -133,7 +133,7 @@ export default function CandidateProfilePage() {
       </Card>
 
       <Box component="form" onSubmit={handleSubmit((v) => saveMutation.mutate(v))}>
-        <Card sx={{ mb: 2.5, borderRadius: 3 }}>
+        <Card sx={{ mb: 2.5, borderRadius: 2 }}>
           <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
           <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>Thông tin cá nhân</Typography>
           <Grid container spacing={2}>
@@ -165,7 +165,7 @@ export default function CandidateProfilePage() {
 
           </CardContent>
         </Card>
-        <Card sx={{ mb: 2.5, borderRadius: 3 }}>
+        <Card sx={{ mb: 2.5, borderRadius: 2 }}>
           <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
           <SectionHeader title="Học vấn" onAdd={() => educations.append({ schoolName: '', degree: '', fieldOfStudy: '' })} />
           {educations.fields.map((f, idx) => (
@@ -190,7 +190,7 @@ export default function CandidateProfilePage() {
 
           </CardContent>
         </Card>
-        <Card sx={{ mb: 2.5, borderRadius: 3 }}>
+        <Card sx={{ mb: 2.5, borderRadius: 2 }}>
           <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
           <SectionHeader title="Kinh nghiệm" onAdd={() => experiences.append({ companyName: '', jobTitle: '' })} />
           {experiences.fields.map((f, idx) => (
@@ -211,7 +211,7 @@ export default function CandidateProfilePage() {
 
           </CardContent>
         </Card>
-        <Card sx={{ mb: 2.5, borderRadius: 3 }}>
+        <Card sx={{ mb: 2.5, borderRadius: 2 }}>
           <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
           <SectionHeader title="Kỹ năng" onAdd={() => skills.append({ skillName: '', proficiency: '' })} />
           {skills.fields.map((f, idx) => (

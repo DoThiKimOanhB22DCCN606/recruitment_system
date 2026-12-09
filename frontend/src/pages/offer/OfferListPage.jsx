@@ -138,7 +138,7 @@ export default function OfferListPage() {
   };
 
   return (
-    <Container maxWidth="lg">
+    <Container maxWidth="lg" disableGutters>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
         <div>
           <Typography variant="h5" fontWeight={700}>
@@ -177,7 +177,7 @@ export default function OfferListPage() {
       ) : (
         <Paper elevation={2} sx={{ borderRadius: 2, overflow: 'hidden' }}>
           <Table>
-            <TableHead sx={{ bgcolor: '#f8fafc' }}>
+            <TableHead>
               <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Ứng viên</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Mức lương đề xuất</TableCell>
