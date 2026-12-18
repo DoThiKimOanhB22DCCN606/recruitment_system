@@ -1,5 +1,7 @@
 package com.rms.job.service.impl;
 
+import com.rms.job.client.TenantClient;
+import com.rms.job.document.JobDocument;
 import com.rms.job.dto.request.*;
 import com.rms.job.dto.response.*;
 import com.rms.job.entity.*;
@@ -21,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 @Slf4j
@@ -37,7 +41,7 @@ public class JobServiceImpl implements JobService {
     private final JobMapper jobMapper;
     private final JobEventPublisher jobEventPublisher;
     private final com.rms.job.client.AtsClient atsClient;
-    private final com.rms.job.client.CompanyClient companyClient;
+    private final TenantClient tenantClient;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
     @Override
@@ -61,7 +65,7 @@ public class JobServiceImpl implements JobService {
         LocalDateTime expiresAt = request.getExpiresAt();
 
         Long createdByLong = userId != null ? Math.abs(userId.getMostSignificantBits()) : 1L;
-        com.rms.job.client.CompanyClient.CompanyInfo company = companyClient.getCompanyByTenant(tenantId, userId);
+        String tenantName = tenantClient.getName(tenantId);
 
         JobCategory category = null;
         if (request.getCategoryId() != null) {
@@ -72,8 +76,7 @@ public class JobServiceImpl implements JobService {
         Job job = Job.builder()
                 .tenantId(tenantId)
                 .recruiterId(userId)
-                .companyId(company.id())
-                .companyName(company.name())
+                .companyName(tenantName)
                 .category(category)
                 .title(request.getTitle())
                 .description(request.getDescription())
@@ -258,7 +261,7 @@ public class JobServiceImpl implements JobService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<JobSummaryResponse> listJobs(UUID tenantId, String role, Long companyId, Pageable pageable) {
+    public Page<JobSummaryResponse> listJobs(UUID tenantId, String role, Pageable pageable) {
         if (tenantId != null && ("HR_ADMIN".equalsIgnoreCase(role) || "RECRUITER".equalsIgnoreCase(role))) {
             // Employer view: list all jobs for the tenant
             return jobRepository.findByTenantId(tenantId, pageable).map(jobMapper::toSummary);
@@ -272,8 +275,18 @@ public class JobServiceImpl implements JobService {
     @Override
     @Transactional(readOnly = true)
     public Page<JobSummaryResponse> search(JobSearchRequest request) {
-        Page<com.rms.job.document.JobDocument> results = jobSearchRepository.search(request);
-        return results.map(jobMapper::toSummary);
+        Page<JobDocument> results = jobSearchRepository.search(request);
+        if (results.isEmpty()) {
+            return results.map(jobMapper::toSummary);
+        }
+        // Search documents may predate ownership changes in PostgreSQL.
+        Map<Long, UUID> tenantIds = jobRepository.findAllById(results.map(JobDocument::getJobId).getContent())
+                .stream().collect(Collectors.toMap(Job::getId, Job::getTenantId));
+        return results.map(document -> {
+            JobSummaryResponse summary = jobMapper.toSummary(document);
+            summary.setTenantId(tenantIds.get(document.getJobId()));
+            return summary;
+        });
     }
 
     @Override
@@ -336,7 +349,8 @@ public class JobServiceImpl implements JobService {
         // Emit approval outcome event to notify recruiter
         if (current == JobStatus.PENDING_APPROVAL && (target == JobStatus.PUBLISHED || target == JobStatus.DRAFT)) {
             String outcomeStatus = (target == JobStatus.PUBLISHED) ? "APPROVED" : "REJECTED";
-            jobEventPublisher.publishApprovalOutcome(jobId, tenantId, job.getRecruiterId(), outcomeStatus, request.getNote());
+            jobEventPublisher.publishApprovalOutcome(jobId, tenantId, job.getRecruiterId(), outcomeStatus,
+                    job.getTitle(), request.getNote());
         }
 
         return jobMapper.toResponse(saved);

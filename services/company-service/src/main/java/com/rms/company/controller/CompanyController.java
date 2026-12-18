@@ -23,7 +23,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping({"/api/v1/companies", "/api/v1/company", "/companies", "/company"})
 @RequiredArgsConstructor
-@Tag(name = "Company", description = "Company profile and logo management")
+@Tag(name = "Company", description = "Tenant company profile and logo management")
 public class CompanyController {
 
     private final CompanyService companyService;

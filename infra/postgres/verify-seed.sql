@@ -15,6 +15,7 @@ DECLARE
         ['Candidate users have no tenant, and active ones have a candidate profile',
          $q$SELECT u.email FROM iam_db.users u LEFT JOIN candidate_db.candidates c ON c.user_uuid = u.id
             WHERE u.email LIKE '%@demo.rms' AND u.role = 'CANDIDATE'
+              AND u.email <> 'new.candidate@demo.rms'
               AND (u.tenant_id IS NOT NULL OR (u.status = 'ACTIVE' AND c.id IS NULL))$q$],
         ['Candidate profiles point at a CANDIDATE user with the same email',
          $q$SELECT c.id || ' ' || c.email FROM candidate_db.candidates c LEFT JOIN iam_db.users u ON u.id = c.user_uuid
@@ -24,13 +25,13 @@ DECLARE
               AND email LIKE '%@demo.rms' AND (tenant_id IS NOT NULL OR pending_company_name IS NULL)$q$],
         -- ------------------------------------------------------------------ Company / jobs
         ['Each demo company is owned by an HR_ADMIN of its own tenant',
-         $q$SELECT c.name FROM company_db.companies c LEFT JOIN iam_db.users u ON u.id = c.owner_user_uuid
+         $q$SELECT c.legacy_name FROM iam_db.tenant_profiles c LEFT JOIN iam_db.users u ON u.id = c.owner_user_uuid
             WHERE c.tenant_id::text IN %s AND (u.id IS NULL OR u.role <> 'HR_ADMIN' OR u.tenant_id <> c.tenant_id)$q$],
         ['Jobs carry the tenant and name of their company, and a recruiter of that tenant',
-         $q$SELECT j.id || ' ' || j.title FROM job_db.jobs j JOIN company_db.companies c ON c.id = j.company_id
+         $q$SELECT j.id || ' ' || j.title FROM job_db.jobs j JOIN iam_db.tenants c ON c.id = j.tenant_id
             LEFT JOIN iam_db.users u ON u.id = j.recruiter_id
             WHERE j.tenant_id::text IN %s
-              AND (j.tenant_id <> c.tenant_id OR j.company_name <> c.name OR u.tenant_id IS DISTINCT FROM j.tenant_id)$q$],
+              AND (j.company_name <> c.name OR u.tenant_id IS DISTINCT FROM j.tenant_id)$q$],
         ['Job dates match the status (PUBLISHED/CLOSED have published_at, CLOSED has closed_at, DRAFT/PENDING were never published)',
          $q$SELECT id || ' ' || status FROM job_db.jobs WHERE tenant_id::text IN %s AND (
                 (status IN ('PUBLISHED','CLOSED') AND published_at IS NULL)

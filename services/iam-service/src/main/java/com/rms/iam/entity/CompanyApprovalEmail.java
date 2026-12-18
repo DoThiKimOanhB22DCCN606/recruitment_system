@@ -11,7 +11,7 @@ public class CompanyApprovalEmail {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "user_id", nullable = false, unique = true)
+    @Column(name = "user_id", nullable = false)
     private UUID userId;
 
     @Column(name = "recipient_email", nullable = false)
@@ -19,6 +19,12 @@ public class CompanyApprovalEmail {
 
     @Column(name = "company_name", nullable = false)
     private String companyName;
+
+    @Column(nullable = false)
+    private boolean rejected;
+
+    @Column(name = "rejection_reason", length = 1000)
+    private String rejectionReason;
 
     @Column(name = "attempt_count", nullable = false)
     private int attemptCount;
@@ -36,6 +42,10 @@ public class CompanyApprovalEmail {
     public void setRecipientEmail(String recipientEmail) { this.recipientEmail = recipientEmail; }
     public String getCompanyName() { return companyName; }
     public void setCompanyName(String companyName) { this.companyName = companyName; }
+    public boolean isRejected() { return rejected; }
+    public void setRejected(boolean rejected) { this.rejected = rejected; }
+    public String getRejectionReason() { return rejectionReason; }
+    public void setRejectionReason(String rejectionReason) { this.rejectionReason = rejectionReason; }
     public int getAttemptCount() { return attemptCount; }
     public void setAttemptCount(int attemptCount) { this.attemptCount = attemptCount; }
     public Instant getSentAt() { return sentAt; }

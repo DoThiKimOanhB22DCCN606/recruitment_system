@@ -1,18 +1,23 @@
 import React, { useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { useForm, Controller } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Box, Grid, TextField, MenuItem, Button, Typography, Card, CardContent, Alert } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { jobApi } from '../../api/jobApi';
+import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, WORK_TYPES } from '../../utils/jobOptions';
 import { formatMoney, formatMoneyInput, parseMoneyInput } from '../../utils/money';
+import { dateTimeFormatError, formatDateTimeInput, parseDateTimeInput, vietnamDateTime } from '../../utils/dates';
+import CalendarDateField from '../../components/common/CalendarDateField';
 
-const EMPLOYMENT_TYPES = ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP'];
-const EXPERIENCE_LEVELS = ['INTERN', 'JUNIOR', 'MID', 'SENIOR', 'LEAD'];
-const WORK_TYPES = [
-  { value: 'ONSITE', label: 'Tại văn phòng (Onsite)' },
-  { value: 'HYBRID', label: 'Linh hoạt (Hybrid)' },
-  { value: 'REMOTE', label: 'Từ xa (Remote)' },
-];
+function getSaveErrorMessage(error) {
+  if (error?.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+  if (error?.status === 403) return 'Bạn không có quyền lưu tin tuyển dụng này.';
+  if (error?.status === 409) return 'Trạng thái tin đã thay đổi. Vui lòng mở lại tin trước khi chỉnh sửa.';
+  if (error?.status === 400) return 'Thông tin tin tuyển dụng không hợp lệ. Vui lòng kiểm tra lại các trường đã nhập.';
+  if (!error?.status) return 'Không thể kết nối để lưu tin tuyển dụng. Vui lòng thử lại.';
+  return 'Không thể lưu tin tuyển dụng lúc này. Vui lòng thử lại.';
+}
 
 export default function JobFormPage() {
   const { id } = useParams();
@@ -42,7 +47,7 @@ export default function JobFormPage() {
         salaryMin: formatMoney(existingJob.salaryMin),
         salaryMax: formatMoney(existingJob.salaryMax),
         workType: existingJob.workType || 'ONSITE',
-        expiresAt: existingJob.expiresAt?.slice(0, 16) || '',
+        expiresAt: formatDateTimeInput(existingJob.expiresAt),
         skills: (existingJob.skills || []).join(', '),
         tags: (existingJob.tags || []).join(', '),
       });
@@ -65,7 +70,7 @@ export default function JobFormPage() {
       salaryMin: parseMoneyInput(values.salaryMin),
       salaryMax: parseMoneyInput(values.salaryMax),
       vacancies: Number(values.vacancies),
-      expiresAt: values.expiresAt ? `${values.expiresAt}:00` : null,
+      expiresAt: values.expiresAt.trim() ? `${parseDateTimeInput(values.expiresAt)}:00` : null,
       skills: values.skills ? values.skills.split(',').map((s) => s.trim()).filter(Boolean) : [],
       tags: values.tags ? values.tags.split(',').map((s) => s.trim()).filter(Boolean) : [],
     };
@@ -73,96 +78,162 @@ export default function JobFormPage() {
   };
 
   return (
-    <Card sx={{ maxWidth: 1000, mx: 'auto' }}>
-      <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-        <Typography variant="h5" component="h1" gutterBottom sx={{ color: 'grey.800', mb: 2.5 }}>
-          {isEdit ? 'Chỉnh sửa tin tuyển dụng' : 'Tạo tin tuyển dụng mới'}
-        </Typography>
+    <Box sx={{ width: '100%' }}>
+      <Button
+        component={RouterLink}
+        to="/employer/jobs"
+        color="primary"
+        startIcon={<ArrowBackIcon />}
+        sx={{ mb: 2 }}
+      >
+        Quay lại danh sách tin tuyển dụng
+      </Button>
 
-        <Box component="form" onSubmit={handleSubmit(onSubmit)}>
-          <Grid container spacing={2}>
-            <Grid item xs={12}>
-              <Controller name="title" control={control} rules={{ required: true }}
-                render={({ field }) => <TextField {...field} fullWidth label="Tiêu đề tin tuyển dụng" required />} />
-            </Grid>
-            <Grid item xs={12} md={6}>
-              <Controller name="expiresAt" control={control}
-                rules={{ validate: (value) => !value || new Date(value).getTime() > Date.now() || 'Hạn tuyển phải sau thời điểm hiện tại' }}
-                render={({ field, fieldState }) => (
-                  <TextField {...field} fullWidth type="datetime-local"
-                    label={isEdit ? 'Hạn tuyển (có thể thay đổi)' : 'Hạn tuyển'}
-                    InputLabelProps={{ shrink: true }} error={!!fieldState.error}
-                    helperText={fieldState.error?.message || 'Giờ Việt Nam. Để trống: tự đóng sau 30 ngày kể từ khi đăng tin'} />
-                )} />
-            </Grid>
-            <Grid item xs={12}>
-              <Controller name="description" control={control} rules={{ required: true }}
-                render={({ field }) => <TextField {...field} fullWidth multiline minRows={4} label="Mô tả công việc" required />} />
-            </Grid>
-            <Grid item xs={12}>
-              <Controller name="requirements" control={control}
-                render={({ field }) => <TextField {...field} fullWidth multiline minRows={3} label="Yêu cầu" />} />
-            </Grid>
-            <Grid item xs={12}>
-              <Controller name="benefits" control={control}
-                render={({ field }) => <TextField {...field} fullWidth multiline minRows={3} label="Quyền lợi" />} />
-            </Grid>
-            <Grid item xs={12} md={6}>
-              <Controller name="location" control={control} rules={{ required: true }}
-                render={({ field }) => <TextField {...field} fullWidth label="Địa điểm" required />} />
-            </Grid>
-            <Grid item xs={6} md={3}>
-              <Controller name="salaryMin" control={control}
-                render={({ field }) => <TextField {...field} fullWidth type="text" inputMode="decimal" label="Lương tối thiểu" onChange={(event) => field.onChange(formatMoneyInput(event.target.value))} />} />
-            </Grid>
-            <Grid item xs={6} md={3}>
-              <Controller name="salaryMax" control={control}
-                render={({ field }) => <TextField {...field} fullWidth type="text" inputMode="decimal" label="Lương tối đa" onChange={(event) => field.onChange(formatMoneyInput(event.target.value))} />} />
-            </Grid>
-            <Grid item xs={6} md={3}>
-              <Controller name="employmentType" control={control}
-                render={({ field }) => (
-                  <TextField {...field} select fullWidth label="Loại hình">
-                    {EMPLOYMENT_TYPES.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
-                  </TextField>
-                )} />
-            </Grid>
-            <Grid item xs={6} md={3}>
-              <Controller name="experienceLevel" control={control}
-                render={({ field }) => (
-                  <TextField {...field} select fullWidth label="Kinh nghiệm">
-                    {EXPERIENCE_LEVELS.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
-                  </TextField>
-                )} />
-            </Grid>
-            <Grid item xs={6} md={3}>
-              <Controller name="vacancies" control={control}
-                render={({ field }) => <TextField {...field} fullWidth type="number" label="Số lượng tuyển" />} />
-            </Grid>
-            <Grid item xs={6} md={3}>
-              <Controller name="workType" control={control}
-                render={({ field }) => (
-                  <TextField {...field} select fullWidth label="Hình thức làm việc">
-                    {WORK_TYPES.map((w) => <MenuItem key={w.value} value={w.value}>{w.label}</MenuItem>)}
-                  </TextField>
-                )} />
-            </Grid>
-            <Grid item xs={12} md={6}>
-              <Controller name="skills" control={control}
-                render={({ field }) => <TextField {...field} fullWidth label="Kỹ năng (cách nhau bởi dấu phẩy)" />} />
-            </Grid>
-            <Grid item xs={12} md={6}>
-              <Controller name="tags" control={control}
-                render={({ field }) => <TextField {...field} fullWidth label="Tags (cách nhau bởi dấu phẩy)" />} />
-            </Grid>
-          </Grid>
+      <Card>
+        <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+          <Typography variant="h5" component="h1" sx={{ color: 'grey.800', mb: 2.5 }}>
+            {isEdit ? 'Chỉnh sửa tin tuyển dụng' : 'Tạo tin tuyển dụng mới'}
+          </Typography>
 
-          {saveMutation.isError && <Alert severity="error" sx={{ mt: 2 }}>Không thể lưu tin tuyển dụng. Vui lòng kiểm tra hạn tuyển và thử lại.</Alert>}
-          <Button type="submit" variant="contained" size="large" sx={{ mt: 3 }} disabled={saveMutation.isPending}>
-            {isEdit ? 'Lưu thay đổi' : 'Tạo tin (Nháp)'}
-          </Button>
-        </Box>
-      </CardContent>
-    </Card>
+          <Box component="form" noValidate onSubmit={handleSubmit(onSubmit, () => saveMutation.reset())}>
+            <Grid container spacing={2}>
+              <Grid item xs={12}>
+                <Controller name="title" control={control}
+                  rules={{ validate: (value) => {
+                    if (!value?.trim()) return 'Vui lòng nhập tiêu đề tin tuyển dụng.';
+                    return value.length <= 255 || 'Tiêu đề tin tuyển dụng tối đa 255 ký tự.';
+                  } }}
+                  render={({ field, fieldState }) => (
+                    <TextField {...field} fullWidth label="Tiêu đề tin tuyển dụng" required
+                      error={!!fieldState.error} helperText={fieldState.error?.message} />
+                  )} />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <Controller name="expiresAt" control={control}
+                  rules={{ validate: (value) => {
+                    if (!value.trim()) return true;
+                    const dateTime = parseDateTimeInput(value);
+                    if (!dateTime) return dateTimeFormatError;
+                    return vietnamDateTime(dateTime).getTime() > Date.now() || 'Hạn tuyển phải sau thời điểm hiện tại';
+                  } }}
+                  render={({ field, fieldState }) => (
+                    <CalendarDateField name={field.name} value={field.value} onValueChange={field.onChange}
+                      onBlur={field.onBlur} inputRef={field.ref} pickerType="datetime-local"
+                      label={isEdit ? 'Hạn tuyển (có thể thay đổi)' : 'Hạn tuyển'}
+                      error={!!fieldState.error}
+                      helperText={fieldState.error?.message || 'Giờ Việt Nam. Để trống: tự đóng sau 30 ngày kể từ khi đăng tin'} />
+                  )} />
+              </Grid>
+              <Grid item xs={12}>
+                <Controller name="description" control={control}
+                  rules={{ validate: (value) => Boolean(value?.trim()) || 'Vui lòng nhập mô tả công việc.' }}
+                  render={({ field, fieldState }) => (
+                    <TextField {...field} fullWidth multiline minRows={4} label="Mô tả công việc" required
+                      error={!!fieldState.error} helperText={fieldState.error?.message} />
+                  )} />
+              </Grid>
+              <Grid item xs={12}>
+                <Controller name="requirements" control={control}
+                  render={({ field }) => <TextField {...field} fullWidth multiline minRows={3} label="Yêu cầu" />} />
+              </Grid>
+              <Grid item xs={12}>
+                <Controller name="benefits" control={control}
+                  render={({ field }) => <TextField {...field} fullWidth multiline minRows={3} label="Quyền lợi" />} />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <Controller name="location" control={control}
+                  rules={{ validate: (value) => Boolean(value?.trim()) || 'Vui lòng nhập địa điểm làm việc.' }}
+                  render={({ field, fieldState }) => (
+                    <TextField {...field} fullWidth label="Địa điểm" required
+                      error={!!fieldState.error} helperText={fieldState.error?.message} />
+                  )} />
+              </Grid>
+              <Grid item xs={6} md={3}>
+                <Controller name="salaryMin" control={control} rules={{
+                  deps: ['salaryMax'],
+                  validate: (value) => !value || Number.isFinite(parseMoneyInput(value)) || 'Vui lòng nhập lương tối thiểu hợp lệ.',
+                }}
+                  render={({ field, fieldState }) => (
+                    <TextField {...field} fullWidth type="text" inputMode="decimal" label="Lương tối thiểu"
+                      error={!!fieldState.error} helperText={fieldState.error?.message}
+                      onChange={(event) => field.onChange(formatMoneyInput(event.target.value))} />
+                  )} />
+              </Grid>
+              <Grid item xs={6} md={3}>
+                <Controller name="salaryMax" control={control} rules={{
+                  validate: (value, values) => {
+                    if (!value) return true;
+                    const max = parseMoneyInput(value);
+                    if (!Number.isFinite(max)) return 'Vui lòng nhập lương tối đa hợp lệ.';
+                    const min = parseMoneyInput(values.salaryMin);
+                    return !(min > max) || 'Lương tối đa phải lớn hơn hoặc bằng lương tối thiểu.';
+                  },
+                }}
+                  render={({ field, fieldState }) => (
+                    <TextField {...field} fullWidth type="text" inputMode="decimal" label="Lương tối đa"
+                      error={!!fieldState.error} helperText={fieldState.error?.message}
+                      onChange={(event) => field.onChange(formatMoneyInput(event.target.value))} />
+                  )} />
+              </Grid>
+              <Grid item xs={6} md={3}>
+                <Controller name="employmentType" control={control}
+                  render={({ field }) => (
+                    <TextField {...field} select fullWidth label="Loại hình">
+                      {EMPLOYMENT_TYPES.map(({ value, label }) => (
+                        <MenuItem key={value} value={value}>{label}</MenuItem>
+                      ))}
+                    </TextField>
+                  )} />
+              </Grid>
+              <Grid item xs={6} md={3}>
+                <Controller name="experienceLevel" control={control}
+                  render={({ field }) => (
+                    <TextField {...field} select fullWidth label="Kinh nghiệm">
+                      {EXPERIENCE_LEVELS.map(({ value, label }) => (
+                        <MenuItem key={value} value={value}>{label}</MenuItem>
+                      ))}
+                    </TextField>
+                  )} />
+              </Grid>
+              <Grid item xs={6} md={3}>
+                <Controller name="vacancies" control={control} rules={{
+                  required: 'Vui lòng nhập số lượng tuyển.',
+                  validate: (value) => (Number.isInteger(Number(value)) && Number(value) >= 1)
+                    || 'Số lượng tuyển phải là số nguyên từ 1 trở lên.',
+                }}
+                  render={({ field, fieldState }) => (
+                    <TextField {...field} fullWidth type="number" label="Số lượng tuyển" required
+                      inputProps={{ min: 1, step: 1 }}
+                      error={!!fieldState.error} helperText={fieldState.error?.message} />
+                  )} />
+              </Grid>
+              <Grid item xs={6} md={3}>
+                <Controller name="workType" control={control}
+                  render={({ field }) => (
+                    <TextField {...field} select fullWidth label="Hình thức làm việc">
+                      {WORK_TYPES.map((w) => <MenuItem key={w.value} value={w.value}>{w.label}</MenuItem>)}
+                    </TextField>
+                  )} />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <Controller name="skills" control={control}
+                  render={({ field }) => <TextField {...field} fullWidth label="Kỹ năng (cách nhau bởi dấu phẩy)" />} />
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <Controller name="tags" control={control}
+                  render={({ field }) => <TextField {...field} fullWidth label="Tags (cách nhau bởi dấu phẩy)" />} />
+              </Grid>
+            </Grid>
+
+            {saveMutation.isError && (
+              <Alert severity="error" sx={{ mt: 2 }}>{getSaveErrorMessage(saveMutation.error)}</Alert>
+            )}
+            <Button type="submit" variant="contained" size="large" sx={{ mt: 3 }} disabled={saveMutation.isPending}>
+              {isEdit ? 'Lưu thay đổi' : 'Tạo tin (Nháp)'}
+            </Button>
+          </Box>
+        </CardContent>
+      </Card>
+    </Box>
   );
 }

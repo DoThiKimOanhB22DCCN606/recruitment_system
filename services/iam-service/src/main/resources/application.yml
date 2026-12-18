@@ -53,6 +53,9 @@ management:
   endpoint:
     health:
       show-details: when-authorized
+      group:
+        database:
+          include: db
 
 rms:
   jwt:
@@ -64,6 +67,7 @@ rms:
   mail:
     from: ${SMTP_FROM:}
   internal-secret: ${INTERNAL_SECRET:CHANGE_ME_RANDOM_UUID_FOR_INTERNAL_CALLS}
+  ats-service-url: ${ATS_SERVICE_URL:http://localhost:8084}
   sysadmin:
     email: ${SYSADMIN_EMAIL:sysadmin@rms.internal}
     initial-password: ${SYSADMIN_INITIAL_PASSWORD:CHANGE_ME_STRONG_INITIAL_PASSWORD}

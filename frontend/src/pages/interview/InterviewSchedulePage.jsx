@@ -13,15 +13,20 @@ import {
 import { useNavigate, useSearchParams, Link as RouterLink } from 'react-router-dom';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { interviewApi } from '../../api/interviewApi';
+import { dateFormatError, parseDateInput, vietnamDateTime } from '../../utils/dates';
+import InterviewTimeSlots from '../../components/interview/InterviewTimeSlots';
+import { interviewTypeLabels } from '../../utils/interviewOptions';
+import EligibleApplicationPicker, { useEligibleApplications } from '../../components/ats/EligibleApplicationPicker';
 
 export default function InterviewSchedulePage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const applicationId = searchParams.get('applicationId') || '';
+  const [applicationId, setApplicationId] = useState(searchParams.get('applicationId') || '');
+  const eligible = useEligibleApplications('interviewing');
+  const application = eligible.data?.find((item) => item.id === applicationId);
 
   const [formData, setFormData] = useState({
-    applicationId: applicationId,
     interviewType: 'TECHNICAL',
     meetingUrl: '',
     interviewerEmails: '',
@@ -52,28 +57,32 @@ export default function InterviewSchedulePage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!application || eligible.isError) return;
     setLoading(true);
     setError(null);
     try {
       if (timeSlots.length === 0) {
         throw new Error('Hãy thêm ít nhất một khung giờ để ứng viên lựa chọn.');
       }
-      for (const slot of timeSlots) {
-        if (!slot.date || !slot.startTime || !slot.endTime) {
+      const slots = timeSlots.map((slot) => {
+        if (!slot.date.trim() || !slot.startTime || !slot.endTime) {
           throw new Error('Hãy điền ngày, giờ bắt đầu và giờ kết thúc cho từng khung giờ.');
         }
+        const date = parseDateInput(slot.date);
+        if (!date) throw new Error(dateFormatError);
         if (slot.endTime <= slot.startTime) {
           throw new Error('Giờ kết thúc phải sau giờ bắt đầu trong mỗi khung.');
         }
-        if (new Date(`${slot.date}T${slot.startTime}`).getTime() <= Date.now()) {
+        if (vietnamDateTime(`${date}T${slot.startTime}`).getTime() <= Date.now()) {
           throw new Error('Các khung giờ phải nằm trong tương lai.');
         }
-      }
+        return { ...slot, date };
+      });
       await interviewApi.schedule({
-        applicationId: formData.applicationId,
+        applicationId: application.id,
         interviewType: formData.interviewType,
         durationMinutes: 60,
-        timeSlots,
+        timeSlots: slots,
         meetingUrl: formData.meetingUrl,
         interviewerEmails: formData.interviewerEmails ? formData.interviewerEmails.split(',').map(s => s.trim()) : [],
         location: formData.location,
@@ -87,7 +96,7 @@ export default function InterviewSchedulePage() {
   };
 
   return (
-    <Container maxWidth="md" disableGutters>
+    <Container maxWidth={false} disableGutters>
       <Button
         component={RouterLink}
         to="/employer/interviews"
@@ -113,84 +122,31 @@ export default function InterviewSchedulePage() {
 
         <Box component="form" onSubmit={handleSubmit}>
           <Stack spacing={2.5}>
-            <TextField
-              label="Mã hồ sơ ứng tuyển (Application ID)"
-              name="applicationId"
-              required
-              fullWidth
-              value={formData.applicationId}
-              onChange={handleChange}
+            <EligibleApplicationPicker
+              query={eligible}
+              value={application}
+              onChange={setApplicationId}
+              stageLabel="Phỏng vấn"
+              disabled={loading}
             />
 
             <TextField
               select
-              label="Vòng / Hình thức phỏng vấn"
+              label="Vòng phỏng vấn"
               name="interviewType"
               required
               fullWidth
               value={formData.interviewType}
               onChange={handleChange}
             >
-              <MenuItem value="HR">Phỏng vấn sơ vấn HR (HR Screening)</MenuItem>
-              <MenuItem value="TECHNICAL">Phỏng vấn chuyên môn (Technical Interview)</MenuItem>
-              <MenuItem value="BEHAVIORAL">Phỏng vấn hành vi / Quản lý (Behavioral)</MenuItem>
-              <MenuItem value="FINAL">Phỏng vấn Giám đốc / Vòng cuối (Final Round)</MenuItem>
+              {Object.entries(interviewTypeLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
             </TextField>
 
             <Box>
               <Typography variant="subtitle1" fontWeight={700} gutterBottom>
                 Các khung giờ ứng viên có thể chọn
               </Typography>
-              <Stack spacing={2}>
-                {timeSlots.map((slot, index) => (
-                  <Paper key={index} variant="outlined" sx={{ p: 2 }}>
-                    <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems="center">
-                      <TextField
-                        label={`Ngày - Khung ${index + 1}`}
-                        type="date"
-                        required
-                        fullWidth
-                        InputLabelProps={{ shrink: true }}
-                        value={slot.date}
-                        onChange={(event) => handleSlotChange(index, 'date', event.target.value)}
-                      />
-                      <TextField
-                        label="Từ"
-                        type="time"
-                        required
-                        fullWidth
-                        InputLabelProps={{ shrink: true }}
-                        value={slot.startTime}
-                        onChange={(event) => handleSlotChange(index, 'startTime', event.target.value)}
-                      />
-                      <TextField
-                        label="Đến"
-                        type="time"
-                        required
-                        fullWidth
-                        InputLabelProps={{ shrink: true }}
-                        value={slot.endTime}
-                        onChange={(event) => handleSlotChange(index, 'endTime', event.target.value)}
-                      />
-                      <Button
-                        color="error"
-                        disabled={timeSlots.length === 1}
-                        onClick={() => removeTimeSlot(index)}
-                      >
-                        Xóa
-                      </Button>
-                    </Stack>
-                  </Paper>
-                ))}
-                <Button
-                  variant="outlined"
-                  onClick={addTimeSlot}
-                  disabled={timeSlots.length >= 10}
-                  sx={{ alignSelf: 'flex-start' }}
-                >
-                  + Thêm khung giờ
-                </Button>
-              </Stack>
+              <InterviewTimeSlots slots={timeSlots} onChange={handleSlotChange} onAdd={addTimeSlot} onRemove={removeTimeSlot} />
             </Box>
 
             <TextField
@@ -223,7 +179,7 @@ export default function InterviewSchedulePage() {
               type="submit"
               variant="contained"
               size="large"
-              disabled={loading}
+              disabled={loading || !application || eligible.isError}
               sx={{ mt: 2, py: 1.2, fontWeight: 700 }}
             >
               {loading ? 'Đang tạo lịch...' : 'Xác nhận tạo lịch phỏng vấn'}

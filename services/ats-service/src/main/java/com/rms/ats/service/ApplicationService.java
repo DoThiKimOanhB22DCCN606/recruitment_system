@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.rms.ats.dto.ApplicationDtos.ApplicationContext;
 import com.rms.ats.dto.ApplicationDtos.ApplicationResponse;
 import com.rms.ats.dto.ApplicationDtos.HistoryResponse;
 import com.rms.ats.dto.ApplicationDtos.MoveStageRequest;
@@ -456,6 +457,16 @@ public class ApplicationService {
         return employerApplicationResponse(application);
     }
 
+    @Transactional(readOnly = true)
+    public ApplicationContext getInternalContext(UUID id) {
+        UUID tenantId = requireEmployerTenant();
+        return applications.findByIdAndTenantId(id, tenantId)
+                .map(application -> new ApplicationContext(
+                        application.getTenantId(), application.getCandidateId(), application.getStatus()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_APPLICATION_NOT_FOUND",
+                        "Application was not found in this tenant"));
+    }
+
     @Transactional
     public ApplicationResponse hireInternal(UUID id, UUID tenantId) {
         return hireInternal(id, tenantId, null);
@@ -618,6 +629,21 @@ public class ApplicationService {
                             + " ở vị trí " + jobName(job != null ? job.title() : null, jobId.getLeastSignificantBits())
                             + " đã hết hạn. Hồ sơ được chuyển sang bước Từ chối."));
         }
+    }
+
+    @Transactional
+    public void handleOfferDeclined(UUID applicationId, UUID tenantId) {
+        Application application = applications.findByIdAndTenantId(applicationId, tenantId).orElse(null);
+        if (application == null) return;
+
+        var job = internalClient.getJobStatus(application.getJobId());
+        if (job == null || job.recruiterId() == null) return;
+
+        notifications.publish(new NotificationEvent(tenantId, job.recruiterId(),
+                "OFFER_DECLINED", "APPLICATION", application.getId(),
+                "Ứng viên đã từ chối lời mời nhận việc",
+                "Ứng viên " + candidateName(application) + " đã từ chối lời mời nhận việc cho vị trí "
+                        + jobName(job.title(), application.getJobId().getLeastSignificantBits()) + "."));
     }
 
     @Transactional(readOnly = true)

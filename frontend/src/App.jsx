@@ -8,7 +8,6 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
-import VerifyEmailPage from './pages/auth/VerifyEmailPage';
 import RecruiterInvitePage from './pages/admin/RecruiterInvitePage';
 import TenantManagementPage from './pages/admin/TenantManagementPage';
 import AuditLogPage from './pages/admin/AuditLogPage';
@@ -65,7 +64,6 @@ export default function App() {
               {/* Public & Auth */}
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
-              <Route path="/verify-email" element={<VerifyEmailPage />} />
               <Route path="/invite/accept" element={<AcceptInvitationPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
@@ -178,6 +176,14 @@ export default function App() {
             />
             <Route
               path="/employer/offers/new"
+              element={
+                <ProtectedRoute roles={['HR_ADMIN', 'RECRUITER']}>
+                  <OfferCreatePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/employer/offers/:offerId/edit"
               element={
                 <ProtectedRoute roles={['HR_ADMIN', 'RECRUITER']}>
                   <OfferCreatePage />

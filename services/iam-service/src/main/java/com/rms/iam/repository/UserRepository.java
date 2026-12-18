@@ -26,6 +26,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             @org.springframework.data.repository.query.Param("tenantId") UUID tenantId,
             @org.springframework.data.repository.query.Param("status") UserStatus status);
     Page<User> findAllByTenantIdAndRole(UUID tenantId, com.rms.iam.entity.Role role, Pageable pageable);
+    java.util.List<User> findAllByTenantIdAndRoleOrderByCreatedAtDesc(UUID tenantId, com.rms.iam.entity.Role role);
     java.util.List<User> findByTenantIdAndStatus(UUID tenantId, UserStatus status);
     java.util.List<User> findByRoleAndStatusOrderByCreatedAtAsc(com.rms.iam.entity.Role role, UserStatus status);
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

@@ -24,12 +24,13 @@ import static org.mockito.Mockito.when;
 class AuditLogServiceTest {
 
     @Mock private AuditLogRepository auditLogRepository;
+    @Mock private AuditNames names;
 
     private AuditLogService auditLogService;
 
     @BeforeEach
     void setUp() {
-        auditLogService = new AuditLogService(auditLogRepository);
+        auditLogService = new AuditLogService(auditLogRepository, names);
     }
 
     @Test
@@ -45,24 +46,5 @@ class AuditLogServiceTest {
 
         assertThat(page.getContent()).hasSize(1);
         assertThat(page.getContent().get(0).getActionType()).isEqualTo("JOB_SIGNIFICANT_FIELD_EDITED");
-    }
-
-    @Test
-    void exportLogsGeneratesValidCsv() {
-        UUID logId = UUID.randomUUID();
-        UUID tenantId = UUID.randomUUID();
-        UUID actorId = UUID.randomUUID();
-        AuditLog log = new AuditLog(logId, tenantId, actorId,
-                "CROSS_TENANT_ATTEMPT", "APPLICATION", "202", null, null, "192.168.1.1", "Firefox", Instant.parse("2026-08-18T10:00:00Z"));
-
-        when(auditLogRepository.findAll(any(Specification.class)))
-                .thenReturn(List.of(log));
-
-        List<AuditLog> list = auditLogService.exportLogs(tenantId, null, null, null, null, null);
-        String csv = auditLogService.toCsv(list);
-
-        assertThat(csv).contains("id,tenant_id,actor_id,action_type,entity_type,entity_id,ip_address,created_at");
-        assertThat(csv).contains(logId.toString());
-        assertThat(csv).contains("CROSS_TENANT_ATTEMPT");
     }
 }

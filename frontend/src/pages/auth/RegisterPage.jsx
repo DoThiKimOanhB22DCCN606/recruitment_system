@@ -16,7 +16,6 @@ import {
 } from '@mui/material';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import AuthCard from '../../components/common/AuthCard';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import { useAuth } from '../../context/AuthContext';
 
 export default function RegisterPage() {
@@ -29,7 +28,7 @@ export default function RegisterPage() {
   const [privacyAccepted, setPrivacyAccepted] = useState(true);
   const [role, setRole] = useState('CANDIDATE'); // CANDIDATE or HR_ADMIN
   const [error, setError] = useState(null);
-  const [registeredEmail, setRegisteredEmail] = useState(null);
+  const [registered, setRegistered] = useState(false);
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -58,7 +57,7 @@ export default function RegisterPage() {
         taxCode: role === 'HR_ADMIN' ? taxCode.trim() : undefined,
         privacyAccepted: Boolean(privacyAccepted),
       });
-      setRegisteredEmail(email.trim());
+      setRegistered(true);
     } catch (err) {
       setError(err.message || 'Đăng ký thất bại. Vui lòng thử lại.');
     } finally {
@@ -75,28 +74,19 @@ export default function RegisterPage() {
           Tham gia hệ thống tuyển dụng hiện đại
         </Typography>
 
-        {registeredEmail ? (
+        {registered ? (
           <Box sx={{ textAlign: 'center', py: 2 }}>
-            <CheckCircleOutlineIcon color="success" sx={{ fontSize: 64, mb: 2 }} />
             <Alert severity="success" sx={{ mb: 3, textAlign: 'left' }}>
               <Typography variant="subtitle2" fontWeight={700} gutterBottom>
                 Đăng ký tài khoản thành công!
               </Typography>
-              Mã OTP 6 số đã được gửi đến hòm thư <b>{registeredEmail}</b>. Mã có hiệu lực trong 10 phút; vui lòng nhập mã để xác minh email.{role === 'HR_ADMIN' && ' Sau đó, tài khoản doanh nghiệp sẽ chờ SYS_ADMIN duyệt.'}
+              {role === 'HR_ADMIN'
+                ? 'Yêu cầu đăng ký doanh nghiệp đang chờ SYS_ADMIN duyệt. Bạn có thể đăng nhập sau khi được phê duyệt.'
+                : 'Bạn có thể đăng nhập bằng email và mật khẩu vừa đăng ký.'}
             </Alert>
             <Stack spacing={2}>
               <Button
                 variant="contained"
-                size="large"
-                component={RouterLink}
-                to={`/verify-email?email=${encodeURIComponent(registeredEmail)}`}
-                fullWidth
-                sx={{ py: 1.2, fontWeight: 600 }}
-              >
-                Nhập mã xác thực email ngay
-              </Button>
-              <Button
-                variant="outlined"
                 component={RouterLink}
                 to="/login"
                 fullWidth

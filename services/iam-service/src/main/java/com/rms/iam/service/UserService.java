@@ -3,13 +3,13 @@ package com.rms.iam.service;
 import com.rms.common.exception.ErrorCode;
 import com.rms.common.exception.RmsException;
 import com.rms.iam.dto.response.UserDto;
+import com.rms.iam.dto.request.UpdateRecruiterRequest;
 import com.rms.iam.entity.Role;
 import com.rms.iam.entity.Tenant;
 import com.rms.iam.entity.User;
 import com.rms.iam.entity.UserStatus;
 import com.rms.iam.mapper.UserMapper;
 import com.rms.iam.repository.RefreshTokenRepository;
-import com.rms.iam.repository.TenantRepository;
 import com.rms.iam.repository.UserRepository;
 import com.rms.iam.messaging.IamEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,7 +27,7 @@ public class UserService {
     private final TokenBlacklistService tokenBlacklistService;
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserMapper userMapper;
-    private final TenantRepository tenantRepository;
+    private final TenantService tenantService;
     private final PasswordEncoder passwordEncoder;
     private final IamEventPublisher iamEventPublisher;
 
@@ -35,30 +35,30 @@ public class UserService {
                        TokenBlacklistService tokenBlacklistService,
                        RefreshTokenRepository refreshTokenRepository,
                        UserMapper userMapper,
-                       TenantRepository tenantRepository,
+                       TenantService tenantService,
                        PasswordEncoder passwordEncoder,
                        IamEventPublisher iamEventPublisher) {
         this.userRepository = userRepository;
         this.tokenBlacklistService = tokenBlacklistService;
         this.refreshTokenRepository = refreshTokenRepository;
         this.userMapper = userMapper;
-        this.tenantRepository = tenantRepository;
+        this.tenantService = tenantService;
         this.passwordEncoder = passwordEncoder;
         this.iamEventPublisher = iamEventPublisher;
     }
 
     @Transactional
-    public UserDto createRecruiter(String email, String rawPassword, UUID tenantId) {
+    public UserDto createRecruiter(String email, String fullName, String rawPassword, UUID tenantId) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         if (userRepository.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
             throw new RmsException(ErrorCode.ERR_EMAIL_ALREADY_EXISTS, "Email already in use");
         }
 
-        Tenant tenant = tenantRepository.findById(tenantId)
-                .orElseThrow(() -> new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Tenant not found"));
+        Tenant tenant = tenantService.requireActive(tenantId);
 
         User recruiter = new User();
         recruiter.setEmail(normalizedEmail);
+        recruiter.setFullName(fullName.trim());
         recruiter.setPasswordHash(passwordEncoder.encode(rawPassword));
         recruiter.setRole(Role.RECRUITER);
         recruiter.setStatus(UserStatus.ACTIVE);
@@ -70,6 +70,44 @@ public class UserService {
         return userMapper.toDto(saved);
     }
 
+    @Transactional(readOnly = true)
+    public java.util.List<UserDto> getRecruiters(UUID tenantId) {
+        return userRepository.findAllByTenantIdAndRoleOrderByCreatedAtDesc(tenantId, Role.RECRUITER)
+                .stream().map(userMapper::toDto).toList();
+    }
+
+    @Transactional
+    public UserDto updateRecruiter(UUID recruiterId, UpdateRecruiterRequest request, UUID tenantId) {
+        User recruiter = userRepository.findByIdAndTenantId(recruiterId, tenantId)
+                .filter(user -> user.getRole() == Role.RECRUITER)
+                .orElseThrow(() -> new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Recruiter not found in this tenant"));
+
+        String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        userRepository.findByEmailIgnoreCase(normalizedEmail)
+                .filter(existing -> !existing.getId().equals(recruiterId))
+                .ifPresent(existing -> { throw new RmsException(ErrorCode.ERR_EMAIL_ALREADY_EXISTS, "Email already in use"); });
+
+        recruiter.setEmail(normalizedEmail);
+        recruiter.setFullName(request.getFullName().trim());
+        if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            recruiter.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+            refreshTokenRepository.revokeAllByUserId(recruiterId);
+            tokenBlacklistService.blacklistUser(recruiterId, 900);
+        }
+        return userMapper.toDto(userRepository.save(recruiter));
+    }
+
+    @Transactional
+    public void deleteRecruiter(UUID recruiterId, UUID tenantId) {
+        User recruiter = userRepository.findByIdAndTenantId(recruiterId, tenantId)
+                .filter(user -> user.getRole() == Role.RECRUITER)
+                .orElseThrow(() -> new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Recruiter not found in this tenant"));
+        recruiter.setStatus(UserStatus.DEACTIVATED);
+        userRepository.save(recruiter);
+        refreshTokenRepository.revokeAllByUserId(recruiterId);
+        tokenBlacklistService.blacklistUser(recruiterId, 900);
+    }
+
     @Transactional
     public UserDto createHrAdmin(String email, String rawPassword, UUID tenantId) {
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
@@ -77,11 +115,7 @@ public class UserService {
             throw new RmsException(ErrorCode.ERR_EMAIL_ALREADY_EXISTS, "Email already in use");
         }
 
-        Tenant tenant = tenantRepository.findById(tenantId)
-                .orElseThrow(() -> new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Tenant not found"));
-        if (tenant.getStatus() != com.rms.iam.entity.TenantStatus.ACTIVE) {
-            throw new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Cannot assign an HR_ADMIN to an inactive tenant");
-        }
+        Tenant tenant = tenantService.requireActive(tenantId);
 
         User hrAdmin = new User();
         hrAdmin.setEmail(normalizedEmail);
@@ -120,6 +154,7 @@ public class UserService {
         tokenBlacklistService.blacklistUser(targetUserId, 900);
     }
 
+    @Transactional(readOnly = true)
     public UserDto getMe(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "User not found"));

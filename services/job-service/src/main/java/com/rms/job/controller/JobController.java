@@ -46,7 +46,6 @@ public class JobController {
     @GetMapping
     @Operation(summary = "List job postings")
     public ResponseEntity<PageResponse<JobSummaryResponse>> list(
-            @RequestParam(required = false) Long companyId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal UserPrincipal principal,
@@ -57,7 +56,7 @@ public class JobController {
         String role = principal != null ? principal.role() : headerRole;
 
         Pageable pageable = PageRequest.of(page, size);
-        return ResponseEntity.ok(PageResponse.from(jobService.listJobs(tenantId, role, companyId, pageable)));
+        return ResponseEntity.ok(PageResponse.from(jobService.listJobs(tenantId, role, pageable)));
     }
 
     @GetMapping("/{id}")

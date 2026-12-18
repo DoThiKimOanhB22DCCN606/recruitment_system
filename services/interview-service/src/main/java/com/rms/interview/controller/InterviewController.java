@@ -53,7 +53,7 @@ public class InterviewController {
     InterviewResponse selectTimeSlot(
             @PathVariable UUID id,
             @Valid @RequestBody SelectTimeSlotRequest request) {
-        return service.selectTimeSlot(id, request.slotIndex());
+        return service.selectTimeSlot(id, request.slotIndex(), request.updatedAt());
     }
 
     @GetMapping("/interviews/{id}")

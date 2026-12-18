@@ -17,7 +17,6 @@ public class JobMapper {
                 .id(job.getId())
                 .tenantId(job.getTenantId())
                 .recruiterId(job.getRecruiterId())
-                .companyId(job.getCompanyId())
                 .companyName(job.getCompanyName())
                 .categoryId(job.getCategory() != null ? job.getCategory().getId() : null)
                 .categoryName(job.getCategory() != null ? job.getCategory().getName() : null)

@@ -11,6 +11,16 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import PersonIcon from '@mui/icons-material/Person';
 import { candidateApi } from '../../api/candidateApi';
 import { LoadingState, ErrorState } from '../../components/common/LoadingState';
+import { dateFormatError, formatDateInput, parseDateInput } from '../../utils/dates';
+import CalendarDateField from '../../components/common/CalendarDateField';
+
+function mapProfileDates(items, convertDate) {
+  return (items ?? []).map((item) => ({
+    ...item,
+    startDate: convertDate(item.startDate),
+    endDate: convertDate(item.endDate),
+  }));
+}
 
 export default function CandidateProfilePage() {
   const queryClient = useQueryClient();
@@ -29,7 +39,11 @@ export default function CandidateProfilePage() {
   });
 
   useEffect(() => {
-    if (profile) reset(profile);
+    if (profile) reset({
+      ...profile,
+      educations: mapProfileDates(profile.educations, formatDateInput),
+      experiences: mapProfileDates(profile.experiences, formatDateInput),
+    });
   }, [profile, reset]);
 
   useEffect(() => {
@@ -68,7 +82,11 @@ export default function CandidateProfilePage() {
   const skills = useFieldArray({ control, name: 'skills' });
 
   const saveMutation = useMutation({
-    mutationFn: (payload) => candidateApi.updateProfile(payload),
+    mutationFn: (payload) => candidateApi.updateProfile({
+      ...payload,
+      educations: mapProfileDates(payload.educations, parseDateInput),
+      experiences: mapProfileDates(payload.experiences, parseDateInput),
+    }),
     onSuccess: (data) => queryClient.setQueryData(['candidate-profile'], data),
   });
 
@@ -81,7 +99,7 @@ export default function CandidateProfilePage() {
   if (isError) return <ErrorState />;
 
   return (
-    <Container maxWidth="lg" disableGutters sx={{ pb: 3 }}>
+    <Container maxWidth="lg" disableGutters sx={{ ml: 0, pb: 3 }}>
       <Typography variant="h5" fontWeight={700} sx={{ mb: 2.5 }}>Hồ sơ cá nhân</Typography>
       <Card sx={{ mb: 3, borderRadius: 2 }}>
         <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
@@ -167,7 +185,9 @@ export default function CandidateProfilePage() {
         </Card>
         <Card sx={{ mb: 2.5, borderRadius: 2 }}>
           <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-          <SectionHeader title="Học vấn" onAdd={() => educations.append({ schoolName: '', degree: '', fieldOfStudy: '' })} />
+          <SectionHeader title="Học vấn" onAdd={() => educations.append({
+            schoolName: '', degree: '', fieldOfStudy: '', startDate: '', endDate: '',
+          })} />
           {educations.fields.map((f, idx) => (
             <Grid container spacing={2} key={f.id} sx={{ mb: 1 }} alignItems="center">
               <Grid item xs={12} md={4}>
@@ -185,6 +205,12 @@ export default function CandidateProfilePage() {
               <Grid item xs={12} md={1}>
                 <IconButton onClick={() => educations.remove(idx)}><DeleteIcon fontSize="small" /></IconButton>
               </Grid>
+              <Grid item xs={12} sm={6}>
+                <ProfileDateField control={control} name={`educations.${idx}.startDate`} label="Ngày bắt đầu" />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <ProfileDateField control={control} name={`educations.${idx}.endDate`} label="Ngày kết thúc" />
+              </Grid>
             </Grid>
           ))}
 
@@ -192,23 +218,42 @@ export default function CandidateProfilePage() {
         </Card>
         <Card sx={{ mb: 2.5, borderRadius: 2 }}>
           <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-          <SectionHeader title="Kinh nghiệm" onAdd={() => experiences.append({ companyName: '', jobTitle: '' })} />
-          {experiences.fields.map((f, idx) => (
-            <Grid container spacing={2} key={f.id} sx={{ mb: 1 }} alignItems="center">
-              <Grid item xs={12} md={5}>
-                <Controller name={`experiences.${idx}.companyName`} control={control}
-                  render={({ field }) => <TextField {...field} fullWidth label="Công ty" size="small" />} />
-              </Grid>
-              <Grid item xs={12} md={5}>
-                <Controller name={`experiences.${idx}.jobTitle`} control={control}
-                  render={({ field }) => <TextField {...field} fullWidth label="Vị trí" size="small" />} />
-              </Grid>
-              <Grid item xs={12} md={1}>
-                <IconButton onClick={() => experiences.remove(idx)}><DeleteIcon fontSize="small" /></IconButton>
-              </Grid>
-            </Grid>
-          ))}
-
+            <SectionHeader title="Kinh nghiệm" onAdd={() => experiences.append({
+              companyName: '', jobTitle: '', startDate: '', endDate: '', description: '',
+            })} />
+            <Stack spacing={2}>
+              {experiences.fields.map((f, idx) => (
+                <Box key={f.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}>
+                  <Grid container spacing={2}>
+                    <Grid item xs={12} sm={6}>
+                      <Controller name={`experiences.${idx}.companyName`} control={control}
+                        render={({ field }) => <TextField {...field} fullWidth label="Công ty" size="small" />} />
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <Controller name={`experiences.${idx}.jobTitle`} control={control}
+                        render={({ field }) => <TextField {...field} fullWidth label="Vị trí" size="small" />} />
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <ProfileDateField control={control} name={`experiences.${idx}.startDate`} label="Ngày bắt đầu" />
+                    </Grid>
+                    <Grid item xs={12} sm={6}>
+                      <ProfileDateField control={control} name={`experiences.${idx}.endDate`} label="Ngày kết thúc" />
+                    </Grid>
+                    <Grid item xs={12}>
+                      <Controller name={`experiences.${idx}.description`} control={control}
+                        render={({ field }) => (
+                          <TextField {...field} value={field.value ?? ''} fullWidth multiline minRows={3} label="Mô tả công việc" size="small" />
+                        )} />
+                    </Grid>
+                  </Grid>
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
+                    <IconButton aria-label="Xóa kinh nghiệm" onClick={() => experiences.remove(idx)}>
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  </Box>
+                </Box>
+              ))}
+            </Stack>
           </CardContent>
         </Card>
         <Card sx={{ mb: 2.5, borderRadius: 2 }}>
@@ -239,6 +284,29 @@ export default function CandidateProfilePage() {
         </Box>
       </Box>
     </Container>
+  );
+}
+
+function ProfileDateField({ control, name, label }) {
+  return (
+    <Controller
+      name={name}
+      control={control}
+      rules={{ validate: (value) => !value?.trim() || Boolean(parseDateInput(value)) || dateFormatError }}
+      render={({ field: { ref, ...field }, fieldState: { error } }) => (
+        <CalendarDateField
+          name={field.name}
+          value={field.value}
+          onValueChange={field.onChange}
+          onBlur={field.onBlur}
+          inputRef={ref}
+          label={label}
+          size="small"
+          error={Boolean(error)}
+          helperText={error?.message}
+        />
+      )}
+    />
   );
 }
 

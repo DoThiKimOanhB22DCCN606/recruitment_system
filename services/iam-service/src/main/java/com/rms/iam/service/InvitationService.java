@@ -9,7 +9,6 @@ import com.rms.iam.entity.Tenant;
 import com.rms.iam.entity.User;
 import com.rms.iam.entity.UserStatus;
 import com.rms.iam.repository.InvitationRepository;
-import com.rms.iam.repository.TenantRepository;
 import com.rms.iam.repository.UserRepository;
 import com.rms.iam.messaging.IamEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -25,20 +24,20 @@ public class InvitationService {
 
     private final InvitationRepository invitationRepository;
     private final UserRepository userRepository;
-    private final TenantRepository tenantRepository;
+    private final TenantService tenantService;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final IamEventPublisher iamEventPublisher;
 
     public InvitationService(InvitationRepository invitationRepository,
                              UserRepository userRepository,
-                             TenantRepository tenantRepository,
+                             TenantService tenantService,
                              PasswordEncoder passwordEncoder,
                              JwtTokenProvider jwtTokenProvider,
                              IamEventPublisher iamEventPublisher) {
         this.invitationRepository = invitationRepository;
         this.userRepository = userRepository;
-        this.tenantRepository = tenantRepository;
+        this.tenantService = tenantService;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.iamEventPublisher = iamEventPublisher;
@@ -57,13 +56,15 @@ public class InvitationService {
             throw new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Invalid role for invitation");
         }
 
-        Tenant tenant = tenantRepository.findById(tenantId)
-                .orElseThrow(() -> new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Tenant not found"));
+        if (role != Role.RECRUITER && role != Role.HR_ADMIN) {
+            throw new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Only recruiter and HR admin roles may be invited");
+        }
+        Tenant tenant = tenantService.requireActive(tenantId);
 
         String rawToken = jwtTokenProvider.generateRandomToken();
         String tokenHash = jwtTokenProvider.hashToken(rawToken);
 
-        User inviter = userRepository.findById(inviterId)
+        User inviter = userRepository.findByIdAndTenantId(inviterId, tenantId)
                 .orElseThrow(() -> new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Inviter not found"));
 
         Invitation invitation = new Invitation();
@@ -93,7 +94,7 @@ public class InvitationService {
     public void acceptInvitation(AcceptInvitationRequest request) {
         Invitation invitation = validateToken(request.getToken());
 
-        Tenant tenant = invitation.getTenant();
+        Tenant tenant = tenantService.requireActive(invitation.getTenant().getId());
 
         User user = new User();
         user.setEmail(invitation.getInvitedEmail());

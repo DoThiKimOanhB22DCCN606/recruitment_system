@@ -129,12 +129,10 @@ public class JwtValidationGatewayFilter implements GlobalFilter, Ordered {
             return true;
         }
 
-        // Prefix match for /api/v1/companies/**
-        if (HttpMethod.GET.equals(method) && (path.equals("/api/v1/companies") || path.startsWith("/api/v1/companies/"))) {
-            return true;
-        }
-        
-        return false;
+        // Company profile routes need the employer identity. Only public company lookups bypass JWT validation.
+        return HttpMethod.GET.equals(method)
+                && (path.matches("/api/v1/companies/[0-9]+")
+                || path.matches("/api/v1/companies/tenant/[^/]+/(branding|logo)"));
     }
 
     private String extractClientIp(ServerHttpRequest request) {

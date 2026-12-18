@@ -28,7 +28,7 @@ public class SecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll()
-                .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                .requestMatchers("/actuator/health", "/actuator/health/database", "/actuator/info").permitAll()
                 .requestMatchers("/internal/**", "/api/v1/internal/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/companies", "/companies/*", "/api/v1/companies", "/api/v1/companies/*").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/companies/tenant/*/branding", "/api/v1/companies/tenant/*/logo").permitAll()

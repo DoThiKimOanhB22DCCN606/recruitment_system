@@ -89,7 +89,6 @@ public class OfferService {
 
         Offer saved = offerRepository.save(offer);
         logAudit(saved.getId(), tenantId, userId, "CREATE_DRAFT", null, OfferStatus.DRAFT.name(), "Draft offer created");
-        offerEventPublisher.publishOfferStatusChangedEvent(saved.getId(), saved.getApplicationId(), tenantId, null, OfferStatus.DRAFT.name());
         return saved;
     }
 
@@ -100,7 +99,7 @@ public class OfferService {
 
     @Transactional
     public void sendOffer(UUID offerId, UUID tenantId, UUID userId) {
-        Offer offer = getOfferForTenant(offerId, tenantId);
+        Offer offer = getOfferForUpdate(offerId, tenantId);
         if (offer.getStatus() != OfferStatus.DRAFT) {
             throw new OfferException("Only DRAFT offers can be sent.");
         }
@@ -197,26 +196,26 @@ public class OfferService {
 
     @Transactional
     public Offer updateOffer(UUID offerId, UUID tenantId, UUID userId, OfferRequest request) {
-        Offer offer = getOfferForTenant(offerId, tenantId);
+        Offer offer = getOfferForUpdate(offerId, tenantId);
         if (offer.getStatus() != OfferStatus.DRAFT) {
             throw new OfferException("Only DRAFT offers can be updated.");
         }
         
         LocalDate today = LocalDate.now(java.time.ZoneOffset.UTC);
         LocalDate expiryDate = request.getExpiryDate();
-        if (expiryDate != null) {
-            if (expiryDate.isBefore(today)) {
-                throw new com.rms.common.exception.RmsException(
-                        com.rms.common.exception.ErrorCode.ERR_VALIDATION_FAILED,
-                        "Expiry date must be in the future");
-            }
-            if (request.getStartDate() != null && expiryDate.isAfter(request.getStartDate())) {
-                throw new com.rms.common.exception.RmsException(
-                        com.rms.common.exception.ErrorCode.ERR_VALIDATION_FAILED,
-                        "Expiry date must be on or before the start date");
-            }
-            offer.setExpiryDate(expiryDate);
+        if (expiryDate != null && expiryDate.isBefore(today)) {
+            throw new com.rms.common.exception.RmsException(
+                    com.rms.common.exception.ErrorCode.ERR_VALIDATION_FAILED,
+                    "Expiry date must be today or later");
         }
+        LocalDate effectiveExpiryDate = expiryDate != null ? expiryDate : offer.getExpiryDate();
+        if (effectiveExpiryDate != null && request.getStartDate() != null
+                && effectiveExpiryDate.isAfter(request.getStartDate())) {
+            throw new com.rms.common.exception.RmsException(
+                    com.rms.common.exception.ErrorCode.ERR_VALIDATION_FAILED,
+                    "Expiry date must be on or before the start date");
+        }
+        offer.setExpiryDate(effectiveExpiryDate);
         
         offer.setProposedSalary(request.getProposedSalary());
         offer.setCurrency(request.getCurrency());
@@ -231,6 +230,11 @@ public class OfferService {
 
     private Offer getOfferForTenant(UUID offerId, UUID tenantId) {
         return offerRepository.findByIdAndTenantId(offerId, tenantId)
+                .orElseThrow(() -> new OfferException("Offer not found."));
+    }
+
+    private Offer getOfferForUpdate(UUID offerId, UUID tenantId) {
+        return offerRepository.findForUpdateByIdAndTenantId(offerId, tenantId)
                 .orElseThrow(() -> new OfferException("Offer not found."));
     }
 

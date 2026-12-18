@@ -3,6 +3,7 @@ package com.rms.ats.messaging;
 import com.rms.ats.entity.Notification;
 import com.rms.ats.repository.NotificationRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.UUID;
 
@@ -17,7 +18,7 @@ class CompanyRegistrationNotificationTest {
         UUID registrationId = UUID.randomUUID();
         UUID adminId = UUID.randomUUID();
 
-        new NotificationListener(repository).consumeCompanyRegistration(
+        new NotificationListener(repository, mock(ApplicationEventPublisher.class)).consumeCompanyRegistration(
                 new CompanyRegistrationSubmittedEvent(registrationId, adminId,
                         "Example Co", "hr@example.com"));
 

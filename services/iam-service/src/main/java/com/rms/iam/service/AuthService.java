@@ -6,10 +6,8 @@ import com.rms.iam.dto.request.*;
 import com.rms.iam.dto.response.AuthResponse;
 import com.rms.iam.entity.*;
 import com.rms.iam.mapper.UserMapper;
-import com.rms.iam.repository.EmailVerificationTokenRepository;
 import com.rms.iam.repository.PasswordResetTokenRepository;
 import com.rms.iam.repository.RefreshTokenRepository;
-import com.rms.iam.repository.TenantRepository;
 import com.rms.iam.repository.UserRepository;
 import com.rms.iam.messaging.IamEventPublisher;
 import com.rms.iam.messaging.AccountLockedEvent;
@@ -21,24 +19,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.security.SecureRandom;
 import java.util.Locale;
 import java.util.UUID;
 
 @Service
 public class AuthService {
 
-    private static final SecureRandom OTP_RANDOM = new SecureRandom();
-
     private final UserRepository userRepository;
-    private final TenantRepository tenantRepository;
-    private final EmailVerificationTokenRepository emailVerificationTokenRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final IamEventPublisher iamEventPublisher;
-    private final RegistrationOtpEmailService registrationOtpEmailService;
     private final TokenBlacklistService tokenBlacklistService;
     private final UserMapper userMapper;
 
@@ -47,28 +39,22 @@ public class AuthService {
     private final long refreshTokenExpiryDays;
 
     public AuthService(UserRepository userRepository,
-                       TenantRepository tenantRepository,
-                       EmailVerificationTokenRepository emailVerificationTokenRepository,
                        RefreshTokenRepository refreshTokenRepository,
                        PasswordResetTokenRepository passwordResetTokenRepository,
                        PasswordEncoder passwordEncoder,
                        JwtTokenProvider jwtTokenProvider,
                        IamEventPublisher iamEventPublisher,
-                       RegistrationOtpEmailService registrationOtpEmailService,
                        TokenBlacklistService tokenBlacklistService,
                        UserMapper userMapper,
                        @Value("${rms.lockout.max-attempts:5}") int maxAttempts,
                        @Value("${rms.lockout.lockout-duration-minutes:15}") int lockoutDurationMinutes,
                        @Value("${rms.jwt.refresh-token-expiry-days:7}") long refreshTokenExpiryDays) {
         this.userRepository = userRepository;
-        this.tenantRepository = tenantRepository;
-        this.emailVerificationTokenRepository = emailVerificationTokenRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.iamEventPublisher = iamEventPublisher;
-        this.registrationOtpEmailService = registrationOtpEmailService;
         this.tokenBlacklistService = tokenBlacklistService;
         this.userMapper = userMapper;
         this.maxAttempts = maxAttempts;
@@ -103,7 +89,7 @@ public class AuthService {
         user.setFullName(request.getFullName().trim());
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setRole(role);
-        user.setStatus(UserStatus.PENDING_VERIFICATION);
+        user.setStatus(role == Role.HR_ADMIN ? UserStatus.PENDING_APPROVAL : UserStatus.ACTIVE);
         user.setTenant(null);
         user.setPendingCompanyName(null);
         user.setPendingContactEmail(null);
@@ -124,8 +110,15 @@ public class AuthService {
         }
 
         user = userRepository.save(user);
-
-        issueAndSendRegistrationOtp(user);
+        if (role == Role.CANDIDATE) {
+            UUID tenantId = user.getTenant() != null ? user.getTenant().getId() : null;
+            iamEventPublisher.publishUserCreatedEvent(user.getId(), user.getEmail(), user.getRole().name(), tenantId, user.getFullName());
+        } else {
+            for (User admin : userRepository.findByRoleAndStatusOrderByCreatedAtAsc(Role.SYS_ADMIN, UserStatus.ACTIVE)) {
+                iamEventPublisher.publishCompanyRegistrationSubmitted(user.getId(), admin.getId(),
+                        user.getPendingCompanyName(), user.getEmail());
+            }
+        }
     }
 
     @Transactional
@@ -168,6 +161,7 @@ public class AuthService {
         userRepository.save(user);
 
         UUID tenantId = user.getTenant() != null ? user.getTenant().getId() : null;
+        requireActiveTenant(user);
         String accessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getRole().name(), tenantId, user.getEmail());
         
         String rawRefreshToken = jwtTokenProvider.generateRandomToken();
@@ -177,64 +171,6 @@ public class AuthService {
         refreshTokenRepository.save(rt);
 
         return new AuthResponse(accessToken, rawRefreshToken, userMapper.toDto(user));
-    }
-
-    @Transactional(noRollbackFor = RmsException.class)
-    public void verifyEmail(VerifyEmailRequest request) {
-        User user = userRepository.findByEmailIgnoreCase(request.getEmail().trim())
-                .filter(candidate -> candidate.getStatus() == UserStatus.PENDING_VERIFICATION)
-                .orElseThrow(() -> new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Invalid, expired, or already used OTP"));
-        EmailVerificationToken evt = emailVerificationTokenRepository
-                .findFirstByUser_IdAndUsedFalseAndExpiresAtAfterOrderByCreatedAtDesc(user.getId(), Instant.now())
-                .orElseThrow(() -> new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Invalid, expired, or already used OTP"));
-
-        if (!passwordEncoder.matches(request.getOtp(), evt.getTokenHash())) {
-            evt.setFailedAttempts(evt.getFailedAttempts() + 1);
-            if (evt.getFailedAttempts() >= 5) {
-                evt.setUsed(true);
-            }
-            emailVerificationTokenRepository.save(evt);
-            throw new RmsException(ErrorCode.ERR_VALIDATION_FAILED,
-                    evt.isUsed() ? "Too many incorrect OTP attempts. Request a new OTP." : "Invalid OTP");
-        }
-
-        user.setStatus(user.getRole() == Role.HR_ADMIN ? UserStatus.PENDING_APPROVAL : UserStatus.ACTIVE);
-
-        userRepository.save(user);
-        evt.setUsed(true);
-        emailVerificationTokenRepository.save(evt);
-        
-        if (user.getStatus() == UserStatus.ACTIVE) {
-            UUID tenantId = user.getTenant() != null ? user.getTenant().getId() : null;
-            iamEventPublisher.publishUserCreatedEvent(user.getId(), user.getEmail(), user.getRole().name(), tenantId, user.getFullName());
-        } else {
-            for (User admin : userRepository.findByRoleAndStatusOrderByCreatedAtAsc(Role.SYS_ADMIN, UserStatus.ACTIVE)) {
-                iamEventPublisher.publishCompanyRegistrationSubmitted(user.getId(), admin.getId(),
-                        user.getPendingCompanyName(), user.getEmail());
-            }
-        }
-    }
-
-    @Transactional
-    public void resendVerification(String email) {
-        userRepository.findByEmailIgnoreCase(email.trim()).ifPresent(user -> {
-            if (user.getStatus() == UserStatus.PENDING_VERIFICATION) {
-                issueAndSendRegistrationOtp(user);
-            }
-        });
-    }
-
-    private void issueAndSendRegistrationOtp(User user) {
-        emailVerificationTokenRepository.invalidateAllByUserId(user.getId());
-        String otp = generateSixDigitOtp();
-        EmailVerificationToken verification = new EmailVerificationToken(
-                user, passwordEncoder.encode(otp), Instant.now().plus(10, ChronoUnit.MINUTES));
-        emailVerificationTokenRepository.save(verification);
-        registrationOtpEmailService.sendRegistrationOtp(user.getEmail(), otp);
-    }
-
-    private String generateSixDigitOtp() {
-        return String.format(Locale.ROOT, "%06d", OTP_RANDOM.nextInt(1_000_000));
     }
 
     @Transactional
@@ -273,10 +209,16 @@ public class AuthService {
         passwordResetTokenRepository.save(prt);
         
         passwordResetTokenRepository.invalidateAllByUserId(user.getId());
-        emailVerificationTokenRepository.invalidateAllByUserId(user.getId());
         refreshTokenRepository.revokeAllByUserId(user.getId());
         if (tokenBlacklistService != null) {
             tokenBlacklistService.blacklistUser(user.getId(), 15 * 60);
+        }
+    }
+
+    private void requireActiveTenant(User user) {
+        if ((user.getRole() == Role.RECRUITER || user.getRole() == Role.HR_ADMIN)
+                && (user.getTenant() == null || user.getTenant().getStatus() != TenantStatus.ACTIVE)) {
+            throw new RmsException(ErrorCode.ERR_ACCOUNT_LOCKED, "Tenant is not active");
         }
     }
 
@@ -313,6 +255,7 @@ public class AuthService {
         refreshTokenRepository.save(rt);
 
         UUID tenantId = user.getTenant() != null ? user.getTenant().getId() : null;
+        requireActiveTenant(user);
         String newAccessToken = jwtTokenProvider.generateAccessToken(user.getId(), user.getRole().name(), tenantId, user.getEmail());
         
         String newRawRefreshToken = jwtTokenProvider.generateRandomToken();

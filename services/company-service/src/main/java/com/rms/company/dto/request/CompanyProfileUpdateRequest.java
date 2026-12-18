@@ -2,6 +2,7 @@ package com.rms.company.dto.request;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.List;
 public class CompanyProfileUpdateRequest {
 
     @NotBlank
+    @Size(max = 255)
     private String name;
 
     private String description;
@@ -18,6 +20,7 @@ public class CompanyProfileUpdateRequest {
     private String website;
     private String email;
     private String phone;
+    @Size(max = 50)
     private String taxCode;
     private Integer foundedYear;
 

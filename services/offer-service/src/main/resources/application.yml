@@ -55,7 +55,7 @@ rms:
   internal-secret: ${INTERNAL_SECRET:CHANGE_ME_RANDOM_UUID_FOR_INTERNAL_CALLS}
   ats-service-url: ${ATS_SERVICE_URL:http://localhost:8084}
   job-service-url: ${JOB_SERVICE_URL:http://localhost:8083}
-  company-service-url: ${COMPANY_SERVICE_URL:http://localhost:8087}
+  iam-service-url: ${IAM_SERVICE_URL:http://localhost:8081}
   mail:
     from: ${SMTP_FROM:}
 

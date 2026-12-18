@@ -60,16 +60,23 @@ public class InterviewService {
     @Transactional
     public InterviewResponse create(CreateInterviewRequest request) {
         UUID tenantId = requireEmployerTenant();
-        var application = internalClient.getApplication(request.applicationId());
+        boolean candidateChoosesSlot = request.timeSlots() != null && !request.timeSlots().isEmpty();
+        InternalServiceClient.ApplicationDetails applicationDetails = null;
+        InternalServiceClient.ApplicationContext application;
+        if (candidateChoosesSlot) {
+            application = internalClient.getApplicationContext(request.applicationId());
+        } else {
+            applicationDetails = internalClient.getApplication(request.applicationId());
+            application = applicationDetails == null ? null : applicationDetails.context();
+        }
         if (application == null || !tenantId.equals(application.tenantId())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "ERR_APPLICATION_NOT_FOUND",
-                    "Application was not found in this tenant");
+                    "Không tìm thấy hồ sơ ứng tuyển trong doanh nghiệp này.");
         }
         if (!"ACTIVE".equals(application.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "ERR_APPLICATION_NOT_ACTIVE",
-                    "Interview can only be created for an active application");
+                    "Chỉ có thể tạo lịch phỏng vấn cho hồ sơ ứng tuyển đang được xử lý.");
         }
-        boolean candidateChoosesSlot = request.timeSlots() != null && !request.timeSlots().isEmpty();
         LocalDate scheduledDate = request.scheduledDate();
         java.time.LocalTime startTime = request.startTime();
         if (!candidateChoosesSlot && (scheduledDate == null || startTime == null) && request.scheduledAt() != null) {
@@ -83,32 +90,14 @@ public class InterviewService {
         } else {
             if (scheduledDate == null || startTime == null) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEW_TIME_REQUIRED",
-                        "Provide interview time options for the candidate to choose from");
+                        "Vui lòng thêm ít nhất một khung giờ để ứng viên lựa chọn.");
             }
             validateFuture(scheduledDate, startTime);
         }
 
         Set<UUID> interviewerIds = new LinkedHashSet<>();
         if (request.interviewerIds() != null) interviewerIds.addAll(request.interviewerIds());
-        if (request.interviewerEmails() != null) {
-            for (String email : request.interviewerEmails()) {
-                if (email == null || email.isBlank()) continue;
-                try {
-                    var user = internalClient.getUserByEmail(email.trim(), tenantId);
-                    if (user == null || !tenantId.equals(user.tenantId())
-                            || (!"RECRUITER".equals(user.role()) && !"HR_ADMIN".equals(user.role()))) {
-                        throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEWER_INVALID",
-                                "All interviewers must be Recruiter or HR Admin in the same tenant");
-                    }
-                    interviewerIds.add(user.id());
-                } catch (ApiException e) {
-                    throw e;
-                } catch (RuntimeException e) {
-                    throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEWER_INVALID",
-                            "Interviewer email was not found in this tenant: " + email);
-                }
-            }
-        }
+        if (request.interviewerEmails() != null) interviewerIds.addAll(resolveInterviewerEmails(request.interviewerEmails(), tenantId));
         if (interviewerIds.isEmpty()) interviewerIds.add(RequestContext.userId());
         validateInterviewers(interviewerIds, tenantId);
 
@@ -126,6 +115,8 @@ public class InterviewService {
         interview.setDurationMinutes(request.durationMinutes());
         interview.setInterviewType(request.interviewType());
         interview.setLocationOrUrl(locationOrUrl);
+        interview.setLocation(request.location());
+        interview.setMeetingUrl(request.meetingUrl());
         interview.setNotes(request.notes());
         interview.setCreatedBy(RequestContext.userId());
         interview.setParticipantIds(interviewerIds);
@@ -143,38 +134,40 @@ public class InterviewService {
         interview = repository.save(interview);
 
         if (candidateChoosesSlot) {
-            publishSlotOptionsNotification(interview, application);
+            publishSlotOptionsNotification(interview, application.candidateId());
         } else {
-            publishScheduleNotifications(interview, application, "INTERVIEW_SCHEDULED");
+            publishScheduleNotifications(interview, applicationDetails, "INTERVIEW_SCHEDULED");
         }
         return InterviewResponse.from(interview);
     }
 
     @Transactional
-    public InterviewResponse selectTimeSlot(UUID interviewId, int slotIndex) {
+    public InterviewResponse selectTimeSlot(UUID interviewId, int slotIndex, Instant updatedAt) {
         String role = RequestContext.role().replaceFirst("(?i)^ROLE_", "");
         if (!"CANDIDATE".equalsIgnoreCase(role)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ERR_INSUFFICIENT_PERMISSION",
-                    "Only the candidate may select an interview time");
+                    "Chỉ ứng viên được mời mới có thể chọn khung giờ phỏng vấn.");
         }
-        Interview interview = repository.findById(interviewId)
+        Interview interview = repository.findForUpdate(interviewId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_INTERVIEW_NOT_FOUND",
-                        "Interview was not found"));
+                        "Không tìm thấy lịch phỏng vấn."));
         UUID candidateId = RequestContext.userId();
         if (interview.getCandidateId() == null || !candidateId.equals(interview.getCandidateId())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "ERR_INTERVIEW_NOT_FOUND",
-                    "Interview was not found");
+                    "Không tìm thấy lịch phỏng vấn.");
         }
         if (interview.getStatus() != InterviewStatus.AWAITING_CANDIDATE_SELECTION) {
             throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_SLOT_CLOSED",
-                    "This interview no longer accepts a time selection");
+                    "Lịch phỏng vấn này đã ngừng nhận lựa chọn khung giờ.");
         }
+        checkVersion(interview, updatedAt);
         if (slotIndex < 0 || slotIndex >= interview.getTimeSlots().size()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEW_SLOT_INVALID",
-                    "Choose one of the available interview time options");
+                    "Vui lòng chọn một khung giờ có trong danh sách.");
         }
 
         InterviewTimeSlot selected = interview.getTimeSlots().get(slotIndex);
+        validateFuture(selected.getDate(), selected.getStartTime());
         LocalDateTime startsAt = LocalDateTime.of(selected.getDate(), selected.getStartTime());
         LocalDateTime endsAt = LocalDateTime.of(selected.getDate(), selected.getEndTime());
         lockCandidate(candidateId);
@@ -193,7 +186,16 @@ public class InterviewService {
 
     @Transactional(readOnly = true)
     public InterviewResponse get(UUID id) {
-        return InterviewResponse.from(requireInterview(id));
+        Interview interview = requireInterview(id);
+        List<String> emails = interview.getParticipantIds().stream().map(idValue -> {
+            try {
+                var user = internalClient.getUser(idValue, interview.getTenantId());
+                return user == null ? null : user.email();
+            } catch (org.springframework.web.client.HttpClientErrorException.NotFound exception) {
+                return null;
+            }
+        }).filter(email -> email != null && !email.isBlank()).toList();
+        return InterviewResponse.from(interview, emails);
     }
 
     @Transactional(readOnly = true)
@@ -209,7 +211,7 @@ public class InterviewService {
         String role = RequestContext.role().replaceFirst("(?i)^ROLE_", "");
         if (!"CANDIDATE".equalsIgnoreCase(role)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ERR_INSUFFICIENT_PERMISSION",
-                    "Only candidates may view their own interviews");
+                    "Chỉ ứng viên mới có thể xem lịch phỏng vấn của mình.");
         }
         List<UUID> applicationIds = internalClient.getCandidateApplicationIds(RequestContext.userId());
         if (applicationIds.isEmpty()) {
@@ -231,9 +233,62 @@ public class InterviewService {
 
     @Transactional
     public InterviewResponse update(UUID id, UpdateInterviewRequest request) {
-        Interview interview = requireInterview(id);
+        Interview interview = lockEmployerInterview(id);
+        UUID tenantId = interview.getTenantId();
         assertEditable(interview);
+        checkVersion(interview, request.updatedAt());
 
+        boolean awaitingSelection = interview.getStatus() == InterviewStatus.AWAITING_CANDIDATE_SELECTION;
+        if (awaitingSelection && request.timeSlots() != null) {
+            validateTimeSlots(request.timeSlots());
+            interview.getTimeSlots().clear();
+            for (TimeSlotRequest slot : request.timeSlots()) {
+                interview.getTimeSlots().add(new InterviewTimeSlot(slot.date(), slot.startTime(), slot.endTime()));
+            }
+        }
+        if (!awaitingSelection) {
+            rescheduleConfirmedInterview(interview, request);
+        }
+
+        Set<UUID> interviewers = request.interviewerEmails() == null
+                ? request.interviewerIds() : resolveInterviewerEmails(request.interviewerEmails(), tenantId);
+        if (interviewers != null) {
+            if (interviewers.isEmpty()) interviewers = Set.of(RequestContext.userId());
+            validateInterviewers(interviewers, tenantId);
+            interview.getParticipantIds().clear();
+            interview.getParticipantIds().addAll(interviewers);
+        }
+        if (request.interviewType() != null) interview.setInterviewType(request.interviewType());
+        if (request.location() != null || request.meetingUrl() != null) {
+            if (request.location() != null) interview.setLocation(request.location().trim());
+            if (request.meetingUrl() != null) interview.setMeetingUrl(request.meetingUrl().trim());
+            interview.setLocationOrUrl(interview.getMeetingUrl() != null && !interview.getMeetingUrl().isBlank()
+                    ? interview.getMeetingUrl() : interview.getLocation());
+        } else if (request.locationOrUrl() != null) {
+            String place = request.locationOrUrl().trim();
+            boolean link = place.matches("(?i)^https?://.*");
+            interview.setLocationOrUrl(place);
+            interview.setLocation(link ? null : place);
+            interview.setMeetingUrl(link ? place : null);
+        }
+        if (request.notes() != null) interview.setNotes(request.notes());
+        interview.setUpdatedAt(Instant.now());
+        interview = repository.save(interview);
+
+        if (awaitingSelection) {
+            publishSlotOptionsNotification(interview, interview.getCandidateId());
+        } else {
+            var application = internalClient.getApplication(interview.getApplicationId());
+            publishScheduleNotifications(interview, application, "INTERVIEW_UPDATED");
+        }
+        return InterviewResponse.from(interview);
+    }
+
+    private void rescheduleConfirmedInterview(Interview interview, UpdateInterviewRequest request) {
+        if (request.timeSlots() != null) {
+            throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_SLOT_CLOSED",
+                    "Lịch đã được xác nhận. Hãy cập nhật ngày giờ đã chốt.");
+        }
         LocalDate date = request.scheduledDate() == null
                 ? interview.getScheduledDate() : request.scheduledDate();
         var time = request.startTime() == null ? interview.getStartTime() : request.startTime();
@@ -247,43 +302,20 @@ public class InterviewService {
                     startsAt.plusMinutes(updatedDuration), null);
         }
 
-        if (request.interviewerIds() != null) {
-            if (request.interviewerIds().isEmpty()) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEWER_REQUIRED",
-                        "At least one interviewer is required");
-            }
-            validateInterviewers(request.interviewerIds(), interview.getTenantId());
-            interview.setParticipantIds(request.interviewerIds());
-        }
         interview.setScheduledDate(date);
         interview.setStartTime(time);
         interview.setDurationMinutes(updatedDuration);
-        if (request.interviewType() != null) {
-            interview.setInterviewType(request.interviewType());
-        }
-        if (request.locationOrUrl() != null) {
-            interview.setLocationOrUrl(request.locationOrUrl());
-        }
-        if (request.notes() != null) {
-            interview.setNotes(request.notes());
-        }
-        interview.setUpdatedAt(Instant.now());
-        interview = repository.save(interview);
-
-        var application = internalClient.getApplication(interview.getApplicationId());
-        publishScheduleNotifications(interview, application, "INTERVIEW_UPDATED");
-        return InterviewResponse.from(interview);
     }
 
     @Transactional
     public InterviewResponse cancel(UUID id) {
-        Interview interview = requireInterview(id);
+        Interview interview = lockEmployerInterview(id);
         if (interview.getStatus() == InterviewStatus.CANCELLED) {
             return InterviewResponse.from(interview);
         }
         if (interview.getStatus() == InterviewStatus.COMPLETED) {
             throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_COMPLETED",
-                    "A completed interview cannot be cancelled");
+                    "Không thể hủy lịch phỏng vấn đã hoàn thành.");
         }
 
         interview.setStatus(InterviewStatus.CANCELLED);
@@ -323,39 +355,72 @@ public class InterviewService {
     private Interview requireInterview(UUID id) {
         return repository.findByIdAndTenantId(id, requireEmployerTenant())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_INTERVIEW_NOT_FOUND",
-                        "Interview was not found"));
+                        "Không tìm thấy lịch phỏng vấn."));
+    }
+
+    private Interview lockEmployerInterview(UUID id) {
+        UUID tenantId = requireEmployerTenant();
+        return repository.findForUpdate(id).filter(item -> tenantId.equals(item.getTenantId()))
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_INTERVIEW_NOT_FOUND", "Không tìm thấy lịch phỏng vấn."));
     }
 
     private UUID requireEmployerTenant() {
         String role = RequestContext.role().replaceFirst("(?i)^ROLE_", "");
         if (!"RECRUITER".equalsIgnoreCase(role) && !"HR_ADMIN".equalsIgnoreCase(role)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ERR_INSUFFICIENT_PERMISSION",
-                    "Only Recruiter or HR Admin may manage interviews");
+                    "Chỉ nhà tuyển dụng hoặc quản trị viên nhân sự mới có quyền quản lý lịch phỏng vấn.");
         }
         UUID tenantId = RequestContext.tenantId();
         if (tenantId == null) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ERR_TENANT_REQUIRED",
-                    "Interview operations require a tenant");
+                    "Tài khoản cần thuộc một doanh nghiệp để quản lý lịch phỏng vấn.");
         }
         return tenantId;
     }
 
     private void assertEditable(Interview interview) {
+        if (interview.getStatus() == InterviewStatus.AWAITING_CANDIDATE_SELECTION) return;
         if (interview.getStatus() != InterviewStatus.SCHEDULED) {
             throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_NOT_EDITABLE",
-                    "Only scheduled interviews can be edited");
+                    "Chỉ có thể chỉnh sửa lịch đang chờ chọn khung giờ hoặc đã lên lịch.");
         }
         if (LocalDateTime.of(interview.getScheduledDate(), interview.getStartTime())
                 .isBefore(LocalDateTime.now())) {
             throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_IN_PAST",
-                    "Past interviews cannot be edited");
+                    "Không thể chỉnh sửa lịch phỏng vấn đã qua.");
         }
+    }
+
+    private void checkVersion(Interview interview, Instant updatedAt) {
+        if (updatedAt != null && !updatedAt.equals(interview.getUpdatedAt())) {
+            throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_CHANGED",
+                    "Lịch phỏng vấn đã thay đổi. Vui lòng tải lại để xem thông tin mới nhất.");
+        }
+    }
+
+    private Set<UUID> resolveInterviewerEmails(List<String> emails, UUID tenantId) {
+        Set<UUID> ids = new LinkedHashSet<>();
+        for (String email : emails) {
+            if (email == null || email.isBlank()) continue;
+            InternalServiceClient.UserDetails user;
+            try {
+                user = internalClient.getUserByEmail(email.trim(), tenantId);
+            } catch (org.springframework.web.client.HttpClientErrorException.NotFound exception) {
+                user = null;
+            }
+            if (user == null || !tenantId.equals(user.tenantId())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEWER_INVALID",
+                        "Không tìm thấy người phỏng vấn trong doanh nghiệp: " + email);
+            }
+            ids.add(user.id());
+        }
+        return ids;
     }
 
     private void validateFuture(LocalDate date, java.time.LocalTime time) {
         if (!LocalDateTime.of(date, time).isAfter(LocalDateTime.now())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEW_TIME_INVALID",
-                    "Interview time must be in the future");
+                    "Giờ bắt đầu phỏng vấn phải sau thời điểm hiện tại.");
         }
     }
 
@@ -365,12 +430,12 @@ public class InterviewService {
             if (slot.date() == null || slot.startTime() == null || slot.endTime() == null
                     || !slot.endTime().isAfter(slot.startTime())) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEW_SLOT_INVALID",
-                        "Each option must have a date and an end time later than its start time");
+                        "Mỗi khung giờ phải có ngày và giờ kết thúc phải sau giờ bắt đầu.");
             }
             long minutes = Duration.between(slot.startTime(), slot.endTime()).toMinutes();
             if (minutes < 15 || minutes > 480) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEW_SLOT_DURATION",
-                        "Each interview time option must be between 15 minutes and 8 hours");
+                        "Mỗi khung giờ phỏng vấn phải kéo dài từ 15 phút đến 8 giờ.");
             }
             validateFuture(slot.date(), slot.startTime());
             for (int j = 0; j < i; j++) {
@@ -380,7 +445,7 @@ public class InterviewService {
                         && slot.startTime().isBefore(earlier.endTime());
                 if (overlaps) {
                     throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEW_SLOT_OVERLAP",
-                            "The proposed time options must not overlap each other");
+                            "Các khung giờ phỏng vấn đề xuất không được chồng lên nhau. Vui lòng chỉnh lại giờ bắt đầu hoặc giờ kết thúc.");
                 }
             }
         }
@@ -425,13 +490,12 @@ public class InterviewService {
         }
     }
 
-    private void publishSlotOptionsNotification(Interview interview,
-            InternalServiceClient.ApplicationDetails application) {
+    private void publishSlotOptionsNotification(Interview interview, UUID candidateId) {
         String options = interview.getTimeSlots().stream()
                 .map(slot -> slot.getStartTime() + "-" + slot.getEndTime() + " ngày "
                         + slot.getDate().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")))
                 .collect(java.util.stream.Collectors.joining(", "));
-        notifications.publish(new NotificationEvent(interview.getTenantId(), application.candidateId(),
+        notifications.publish(new NotificationEvent(interview.getTenantId(), candidateId,
                 "INTERVIEW_SLOTS_PROPOSED", "INTERVIEW", interview.getId(),
                 "Vui lòng chọn khung giờ phỏng vấn",
                 "Nhà tuyển dụng đã đề xuất các khung giờ: " + options
@@ -461,7 +525,7 @@ public class InterviewService {
                     && ("RECRUITER".equals(user.role()) || "HR_ADMIN".equals(user.role()));
             if (!validRole || !tenantId.equals(user.tenantId())) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEWER_INVALID",
-                        "All interviewers must be Recruiter or HR Admin in the same tenant");
+                        "Người phỏng vấn phải là nhà tuyển dụng hoặc quản trị viên nhân sự thuộc cùng doanh nghiệp.");
             }
         }
     }

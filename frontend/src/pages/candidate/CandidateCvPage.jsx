@@ -1,7 +1,8 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
+import { formatDateTime } from '../../utils/dates';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Box, Container, Typography, Card, IconButton, Button, Chip, Stack,
+  Alert, Box, Container, Typography, Card, IconButton, Button, Chip, Stack,
 } from '@mui/material';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -11,6 +12,7 @@ import StarBorderIcon from '@mui/icons-material/StarBorder';
 import DescriptionIcon from '@mui/icons-material/Description';
 import { candidateApi } from '../../api/candidateApi';
 import { LoadingState, ErrorState } from '../../components/common/LoadingState';
+import { CV_FILE_ACCEPT, CV_FILE_HINT, getCvUploadError, validateCvFile } from '../../utils/cvUpload';
 
 /**
  * CV management UI. Uploads go straight to the Candidate Service, which
@@ -19,6 +21,7 @@ import { LoadingState, ErrorState } from '../../components/common/LoadingState';
  */
 export default function CandidateCvPage() {
   const fileInputRef = useRef(null);
+  const [uploadError, setUploadError] = useState(null);
   const queryClient = useQueryClient();
 
   const { data: cvs, isLoading, isError } = useQuery({
@@ -31,6 +34,7 @@ export default function CandidateCvPage() {
   const uploadMutation = useMutation({
     mutationFn: (file) => candidateApi.uploadCv(file),
     onSuccess: invalidate,
+    onError: (error) => setUploadError(getCvUploadError(error)),
   });
 
   const deleteMutation = useMutation({
@@ -45,25 +49,31 @@ export default function CandidateCvPage() {
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
-    if (file) uploadMutation.mutate(file);
     e.target.value = '';
+    if (!file) return;
+    const validationError = validateCvFile(file);
+    setUploadError(validationError);
+    if (!validationError) uploadMutation.mutate(file);
   };
 
   if (isLoading) return <LoadingState />;
   if (isError) return <ErrorState />;
 
   return (
-    <Container maxWidth="lg" disableGutters sx={{ pb: 3 }}>
+    <Container maxWidth="lg" disableGutters sx={{ ml: 0, pb: 3 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} sx={{ mb: 2.5 }}>
           <Box>
             <Typography variant="h5" fontWeight={700}>CV của tôi</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Quản lý CV đã tải lên và chọn CV mặc định để ứng tuyển.</Typography>
+            <Typography variant="body2" color="text.secondary">{CV_FILE_HINT}</Typography>
           </Box>
           <Button variant="contained" startIcon={<UploadFileIcon />} disabled={uploadMutation.isPending} onClick={() => fileInputRef.current?.click()}>
             Tải lên CV
           </Button>
-          <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx" hidden onChange={handleFileChange} />
+          <input ref={fileInputRef} type="file" accept={CV_FILE_ACCEPT} hidden onChange={handleFileChange} />
         </Stack>
+
+        {uploadError && <Alert severity="error" sx={{ mb: 2 }}>{uploadError}</Alert>}
 
         {cvs.length === 0 ? (
           <Card sx={{ p: { xs: 3, sm: 6 }, borderRadius: 2, textAlign: 'center' }}>
@@ -86,7 +96,7 @@ export default function CandidateCvPage() {
                         {cv.isDefault && <Chip size="small" color="warning" label="Mặc định" />}
                       </Stack>
                       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                        {(cv.fileSize / 1024).toFixed(0)} KB · Tải lên lúc {new Date(cv.uploadedAt).toLocaleString('vi-VN')}
+                        {(cv.fileSize / 1024).toFixed(0)} KB · Tải lên lúc {formatDateTime(cv.uploadedAt, true)}
                       </Typography>
                     </Box>
                   </Stack>

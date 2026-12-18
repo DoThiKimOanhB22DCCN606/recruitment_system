@@ -13,13 +13,13 @@ import {
   useMediaQuery,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { Link as RouterLink, useNavigate, useLocation } from 'react-router-dom';
+import { Link as RouterLink, matchPath, useNavigate, useLocation } from 'react-router-dom';
 import MenuIcon from '@mui/icons-material/Menu';
 import NotificationsNoneOutlinedIcon from '@mui/icons-material/NotificationsNoneOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import PersonIcon from '@mui/icons-material/Person';
 import { useAuth } from '../../context/AuthContext';
-import { notificationApi } from '../../api/notificationApi';
+import { notificationApi, readNotificationStream } from '../../api/notificationApi';
 import { candidateApi } from '../../api/candidateApi';
 import { useQuery } from '@tanstack/react-query';
 import Sidebar, { BrandLogo, SHELL_GAP, SIDEBAR_COLLAPSED, SIDEBAR_EXPANDED } from './Sidebar';
@@ -30,8 +30,10 @@ const SIDEBAR_STATE_KEY = 'rms_sidebar_collapsed';
 
 export default function Layout({ children }) {
   const { user, role, isAuthenticated, logout } = useAuth();
+  const notificationUserId = user?.userId;
   const navigate = useNavigate();
   const location = useLocation();
+  const isJobDetail = Boolean(matchPath('/jobs/:id', location.pathname));
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDEBAR_STATE_KEY) === '1');
@@ -73,25 +75,45 @@ export default function Layout({ children }) {
     }
 
     let active = true;
-    const refreshUnreadCount = () => notificationApi.getUnreadCount()
-      .then((res) => {
-        if (active) setUnreadCount(Number(typeof res === 'number' ? res : res?.count) || 0);
-      })
-      .catch(() => {
-        if (active) setUnreadCount(0);
-      });
+    let reconnectTimer;
+    let retryDelay = 1000;
+    let requestVersion = 0;
+    const controller = new AbortController();
+    const refreshUnreadCount = async () => {
+      const version = ++requestVersion;
+      try {
+        const res = await notificationApi.getUnreadCount();
+        if (active && version === requestVersion) setUnreadCount(Number(typeof res === 'number' ? res : res?.count) || 0);
+      } catch {
+        // Keep the last known count until the connection recovers.
+      }
+    };
+    const connect = async () => {
+      try {
+        await readNotificationStream(controller.signal, () => {
+          retryDelay = 1000;
+          window.dispatchEvent(new Event('notifications-updated'));
+        });
+      } catch {
+        // Reconnect when the browser or service is temporarily unavailable.
+      }
+      if (active && localStorage.getItem('accessToken')) {
+        reconnectTimer = window.setTimeout(connect, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 15_000);
+      }
+    };
 
-    refreshUnreadCount();
-    const intervalId = window.setInterval(refreshUnreadCount, 30000);
     window.addEventListener('focus', refreshUnreadCount);
     window.addEventListener('notifications-updated', refreshUnreadCount);
+    connect();
     return () => {
       active = false;
-      window.clearInterval(intervalId);
+      controller.abort();
+      window.clearTimeout(reconnectTimer);
       window.removeEventListener('focus', refreshUnreadCount);
       window.removeEventListener('notifications-updated', refreshUnreadCount);
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, notificationUserId]);
 
   const handleMenuOpen = (e) => setAnchorEl(e.currentTarget);
   const handleMenuClose = () => setAnchorEl(null);
@@ -254,7 +276,7 @@ export default function Layout({ children }) {
         }}
       >
         {/* On small screens wide content (tables) scrolls inside the content area so the shell always fits. */}
-        <Box sx={{ width: '100%', maxWidth: 1600, mx: 'auto', flex: 1, minWidth: 0, overflowX: { xs: 'auto', md: 'visible' } }}>
+        <Box sx={{ width: '100%', maxWidth: isJobDetail ? 'none' : 1600, flex: 1, minWidth: 0, overflowX: { xs: 'auto', md: 'visible' } }}>
           {children}
         </Box>
         {!showSidebar && (

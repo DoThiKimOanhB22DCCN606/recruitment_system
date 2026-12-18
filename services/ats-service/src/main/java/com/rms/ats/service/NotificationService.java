@@ -85,6 +85,12 @@ public class NotificationService {
                 localized.setTitle("Lời mời nhận việc đã hết hạn");
                 localized.setMessage(applicationMessage(original, "có lời mời nhận việc đã hết hạn cho vị trí"));
             }
+            case "OFFER_DECLINED" -> {
+                localized.setTitle("Ứng viên đã từ chối lời mời nhận việc");
+                if (original.getMessage() == null || original.getMessage().isBlank()) {
+                    localized.setMessage("Ứng viên đã từ chối lời mời nhận việc. Vui lòng mở hồ sơ ứng tuyển để xem chi tiết.");
+                }
+            }
             case "INTERVIEW_SCHEDULED" -> {
                 localized.setTitle("Có lịch phỏng vấn mới");
                 localized.setMessage("Lịch phỏng vấn đã được tạo. Xem mục Lịch phỏng vấn để biết thời gian và người tham gia.");
@@ -109,12 +115,17 @@ public class NotificationService {
             }
             case "INTERVIEW_UPDATED" -> {
                 localized.setTitle("Lịch phỏng vấn đã thay đổi");
-                localized.setMessage("Lịch phỏng vấn đã được cập nhật. Xem mục Lịch phỏng vấn để biết thông tin mới.");
+                if (!hasInterviewDetails(original)) {
+                    localized.setMessage("Lịch phỏng vấn đã được cập nhật. Xem mục Lịch phỏng vấn để biết thông tin mới.");
+                }
             }
             case "INTERVIEW_CANCELLED" -> {
                 localized.setTitle("Lịch phỏng vấn đã hủy");
-                localized.setMessage("Lịch phỏng vấn đã bị hủy. Xem mục Lịch phỏng vấn để biết chi tiết.");
+                if (!hasInterviewDetails(original)) {
+                    localized.setMessage("Lịch phỏng vấn đã bị hủy. Xem mục Lịch phỏng vấn để biết chi tiết.");
+                }
             }
+            case "JOB_APPROVAL_APPROVED", "JOB_APPROVAL_REJECTED" -> { }
             case "OPEN_TO_WORK_EXPIRING_SOON" -> {
                 localized.setTitle("Trạng thái tìm việc sắp hết hạn");
                 localized.setMessage("Trạng thái tìm việc sẽ hết hạn sau 3 ngày. Hãy gia hạn trong hồ sơ cá nhân.");
@@ -140,6 +151,10 @@ public class NotificationService {
         var application = application(notification);
         if (application == null) return "Hồ sơ ứng tuyển đã được cập nhật. Vui lòng xem Quy trình ATS để biết chi tiết.";
         return "Ứng viên " + candidateName(application) + " " + action + " " + jobName(application) + ".";
+    }
+
+    private boolean hasInterviewDetails(Notification notification) {
+        return notification.getMessage() != null && notification.getMessage().startsWith("Nhà tuyển dụng ");
     }
 
     private String legacyStageMessage(Notification notification) {

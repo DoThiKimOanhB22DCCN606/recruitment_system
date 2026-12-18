@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatDateTime } from '../../utils/dates';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions,
@@ -14,8 +15,7 @@ import { adminApi } from '../../api/adminApi';
 import PageHeader from '../../components/common/PageHeader';
 
 const emptyForm = { name: '', contactEmail: '', taxCode: '', status: 'ACTIVE' };
-const emptyAdminForm = { email: '', password: '', confirmPassword: '' };
-const passwordPattern = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/;
+const rejectionReasonLimit = 1000;
 
 export default function TenantManagementPage() {
   const queryClient = useQueryClient();
@@ -23,11 +23,10 @@ export default function TenantManagementPage() {
   const [editingTenant, setEditingTenant] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
-  const [adminDialogTenant, setAdminDialogTenant] = useState(null);
-  const [adminForm, setAdminForm] = useState(emptyAdminForm);
-  const [adminError, setAdminError] = useState('');
-  const [createdAdmin, setCreatedAdmin] = useState(null);
   const [registrationMessage, setRegistrationMessage] = useState('');
+  const [rejectingRegistration, setRejectingRegistration] = useState(null);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [rejectionError, setRejectionError] = useState('');
 
   const { data: tenants = [], isLoading, isError } = useQuery({
     queryKey: ['admin-tenants'],
@@ -40,16 +39,39 @@ export default function TenantManagementPage() {
   });
 
   const registrationMutation = useMutation({
-    mutationFn: ({ id, action }) => action === 'approve'
+    mutationFn: ({ id, action, reason }) => action === 'approve'
       ? adminApi.approveCompanyRegistration(id)
-      : adminApi.rejectCompanyRegistration(id),
+      : adminApi.rejectCompanyRegistration(id, reason),
     onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['admin-company-registrations'] });
       queryClient.invalidateQueries({ queryKey: ['admin-tenants'] });
+      if (variables.action === 'reject') setRejectingRegistration(null);
       setRegistrationMessage(variables.action === 'approve' ? 'Đã duyệt và kích hoạt doanh nghiệp.' : 'Đã từ chối đăng ký doanh nghiệp.');
     },
-    onError: (err) => setRegistrationMessage(err.message || 'Không thể xử lý đăng ký doanh nghiệp.'),
+    onError: (err, { action }) => {
+      const message = err.message || 'Không thể xử lý đăng ký doanh nghiệp.';
+      if (action === 'reject') setRejectionError(message);
+      else setRegistrationMessage(message);
+    },
   });
+
+  const openRejection = (registration) => {
+    setRejectionReason('');
+    setRejectionError('');
+    setRejectingRegistration(registration);
+  };
+
+  const closeRejection = () => {
+    if (!registrationMutation.isPending) setRejectingRegistration(null);
+  };
+
+  const submitRejection = (event) => {
+    event.preventDefault();
+    const reason = rejectionReason.trim();
+    if (!reason || registrationMutation.isPending) return;
+    setRejectionError('');
+    registrationMutation.mutate({ id: rejectingRegistration.id, action: 'reject', reason });
+  };
 
   const saveMutation = useMutation({
     mutationFn: () => editingTenant
@@ -71,20 +93,6 @@ export default function TenantManagementPage() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-tenants'] }),
     onError: (err) => setError(err.message || 'Thao tác tenant thất bại.'),
-  });
-
-  const createAdminMutation = useMutation({
-    mutationFn: () => adminApi.createHrAdmin({
-      email: adminForm.email.trim(),
-      password: adminForm.password,
-      tenantId: adminDialogTenant.id,
-    }),
-    onSuccess: (account) => {
-      setCreatedAdmin(account);
-      setAdminForm(emptyAdminForm);
-      setAdminError('');
-    },
-    onError: (err) => setAdminError(err.message || 'Không thể tạo tài khoản HR_ADMIN.'),
   });
 
   const openCreate = () => {
@@ -115,37 +123,8 @@ export default function TenantManagementPage() {
     }
   };
 
-  const openAdminDialog = (tenant) => {
-    setAdminDialogTenant(tenant);
-    setAdminForm(emptyAdminForm);
-    setAdminError('');
-    setCreatedAdmin(null);
-  };
-
-  const closeAdminDialog = () => {
-    if (createAdminMutation.isPending) return;
-    setAdminDialogTenant(null);
-    setCreatedAdmin(null);
-    setAdminError('');
-  };
-
-  const submitAdmin = (event) => {
-    event.preventDefault();
-    setAdminError('');
-    setCreatedAdmin(null);
-    if (adminForm.password !== adminForm.confirmPassword) {
-      setAdminError('Mật khẩu xác nhận không khớp.');
-      return;
-    }
-    if (!passwordPattern.test(adminForm.password)) {
-      setAdminError('Mật khẩu cần ít nhất 8 ký tự, gồm chữ cái, chữ số và ký tự đặc biệt (@$!%*#?&).');
-      return;
-    }
-    createAdminMutation.mutate();
-  };
-
   return (
-    <Box sx={{ maxWidth: 1400, mx: 'auto' }}>
+    <Box sx={{ maxWidth: 1400 }}>
       <PageHeader
         title="Quản lý tenant"
         subtitle="Tạo tenant, cập nhật thông tin và quản lý trạng thái hoạt động."
@@ -170,13 +149,13 @@ export default function TenantManagementPage() {
                 <TableCell>{registration.fullName}<br />{registration.email}</TableCell>
                 <TableCell>{registration.contactEmail}</TableCell>
                 <TableCell>{registration.taxCode}</TableCell>
-                <TableCell>{registration.createdAt ? new Date(registration.createdAt).toLocaleString('vi-VN') : '—'}</TableCell>
+                <TableCell>{registration.createdAt ? formatDateTime(registration.createdAt, true) : '—'}</TableCell>
                 <TableCell align="right">
                   <Stack direction="row" justifyContent="flex-end" spacing={1}>
                     <Button size="small" variant="contained" disabled={registrationMutation.isPending}
                       onClick={() => registrationMutation.mutate({ id: registration.id, action: 'approve' })}>Duyệt</Button>
                     <Button size="small" color="error" disabled={registrationMutation.isPending}
-                      onClick={() => registrationMutation.mutate({ id: registration.id, action: 'reject' })}>Từ chối</Button>
+                      onClick={() => openRejection(registration)}>Từ chối</Button>
                   </Stack>
                 </TableCell>
               </TableRow>
@@ -209,15 +188,8 @@ export default function TenantManagementPage() {
                   <TableCell>{tenant.taxCode || '—'}</TableCell>
                   <TableCell sx={{ fontFamily: 'monospace', wordBreak: 'break-all' }}>{tenant.id}</TableCell>
                   <TableCell><Chip size="small" label={tenant.status} color={tenant.status === 'ACTIVE' ? 'success' : 'default'} /></TableCell>
-                  <TableCell>{tenant.createdAt ? new Date(tenant.createdAt).toLocaleString('vi-VN') : '—'}</TableCell>
+                  <TableCell>{tenant.createdAt ? formatDateTime(tenant.createdAt, true) : '—'}</TableCell>
                   <TableCell align="right">
-                    <Tooltip title={tenant.status === 'ACTIVE' ? 'Thêm tài khoản HR_ADMIN' : 'Chỉ tenant ACTIVE mới thêm được HR_ADMIN'}>
-                      <span>
-                        <IconButton aria-label={`Thêm HR_ADMIN cho ${tenant.name}`} color="primary" disabled={tenant.status !== 'ACTIVE'} onClick={() => openAdminDialog(tenant)}>
-                          <AddIcon />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
                     <Tooltip title="Sửa"><IconButton aria-label="Sửa tenant" onClick={() => openEdit(tenant)}><EditIcon /></IconButton></Tooltip>
                     {tenant.status === 'ACTIVE' ? (
                       <Tooltip title="Tạm ngưng"><IconButton aria-label="Tạm ngưng tenant" color="warning" disabled={actionMutation.isPending} onClick={() => actionMutation.mutate({ action: 'suspend', tenant })}><BlockIcon /></IconButton></Tooltip>
@@ -233,6 +205,32 @@ export default function TenantManagementPage() {
           </Table>
         </TableContainer>
       )}
+
+      <Dialog open={Boolean(rejectingRegistration)} onClose={closeRejection} fullWidth maxWidth="sm" aria-labelledby="registration-rejection-title">
+        <DialogTitle id="registration-rejection-title">Từ chối đăng ký doanh nghiệp</DialogTitle>
+        <DialogContent>
+          <Stack component="form" id="registration-rejection-form" spacing={2} sx={{ pt: 1 }} onSubmit={submitRejection}>
+            <Typography>Doanh nghiệp: <strong>{rejectingRegistration?.companyName}</strong></Typography>
+            {rejectionError && <Alert severity="error">{rejectionError}</Alert>}
+            <TextField
+              autoFocus required fullWidth multiline minRows={3}
+              label="Lý do từ chối"
+              value={rejectionReason}
+              disabled={registrationMutation.isPending}
+              inputProps={{ maxLength: rejectionReasonLimit }}
+              helperText={`Lý do sẽ được gửi cho người đăng ký (${rejectionReason.length}/${rejectionReasonLimit}).`}
+              onChange={(event) => setRejectionReason(event.target.value)}
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeRejection} disabled={registrationMutation.isPending}>Hủy</Button>
+          <Button type="submit" form="registration-rejection-form" variant="contained" color="error"
+            disabled={!rejectionReason.trim() || registrationMutation.isPending}>
+            {registrationMutation.isPending ? 'Đang gửi…' : 'Gửi'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={dialogOpen} onClose={() => !saveMutation.isPending && setDialogOpen(false)} fullWidth maxWidth="sm">
         <DialogTitle>{editingTenant ? 'Cập nhật tenant' : 'Tạo tenant'}</DialogTitle>
@@ -253,36 +251,6 @@ export default function TenantManagementPage() {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={Boolean(adminDialogTenant)} onClose={closeAdminDialog} fullWidth maxWidth="sm">
-        <DialogTitle>Thêm tài khoản HR_ADMIN</DialogTitle>
-        <DialogContent>
-          {createdAdmin ? (
-            <Alert severity="success" sx={{ mt: 1 }}>
-              Đã tạo <b>{createdAdmin.email}</b> với quyền <b>{createdAdmin.role}</b> trong tenant <b>{adminDialogTenant?.name}</b>. Tài khoản đã hoạt động và có thể đăng nhập bằng mật khẩu vừa tạo.
-            </Alert>
-          ) : (
-            <Stack component="form" id="create-tenant-admin-form" spacing={2} sx={{ pt: 1 }} onSubmit={submitAdmin}>
-              {adminError && <Alert severity="error">{adminError}</Alert>}
-              <TextField label="Tenant" value={adminDialogTenant?.name || ''} fullWidth disabled />
-              <TextField label="Email HR_ADMIN" type="email" autoComplete="email" required fullWidth value={adminForm.email} onChange={(event) => setAdminForm({ ...adminForm, email: event.target.value })} />
-              <TextField label="Mật khẩu ban đầu" type="password" autoComplete="new-password" required fullWidth value={adminForm.password} onChange={(event) => setAdminForm({ ...adminForm, password: event.target.value })} helperText="Tối thiểu 8 ký tự, gồm chữ cái, chữ số và ký tự đặc biệt (@$!%*#?&)." />
-              <TextField label="Nhập lại mật khẩu" type="password" autoComplete="new-password" required fullWidth value={adminForm.confirmPassword} onChange={(event) => setAdminForm({ ...adminForm, confirmPassword: event.target.value })} />
-            </Stack>
-          )}
-        </DialogContent>
-        <DialogActions>
-          {createdAdmin ? (
-            <Button onClick={closeAdminDialog}>Đóng</Button>
-          ) : (
-            <>
-              <Button onClick={closeAdminDialog} disabled={createAdminMutation.isPending}>Hủy</Button>
-              <Button type="submit" form="create-tenant-admin-form" variant="contained" disabled={createAdminMutation.isPending}>
-                {createAdminMutation.isPending ? 'Đang tạo…' : 'Tạo tài khoản'}
-              </Button>
-            </>
-          )}
-        </DialogActions>
-      </Dialog>
     </Box>
   );
 }

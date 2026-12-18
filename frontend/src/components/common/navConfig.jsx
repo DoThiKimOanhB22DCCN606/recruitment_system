@@ -42,12 +42,12 @@ export function navItemsForRole(role) {
   if (role === 'SYS_ADMIN') {
     items.push(
       { label: 'Quản lý tenant', to: '/admin/tenants', icon: <ApartmentOutlinedIcon />, match: ['/admin/tenants'] },
-      { label: 'Audit log', to: '/admin/audit-logs', icon: <HistoryOutlinedIcon />, match: ['/admin/audit-logs'] },
+      { label: 'Nhật ký hệ thống', to: '/admin/audit-logs', icon: <HistoryOutlinedIcon />, match: ['/admin/audit-logs'] },
     );
   }
 
   if (role === 'HR_ADMIN') {
-    items.push({ label: 'Quản lý Recruiter', to: '/admin/recruiters', icon: <GroupAddOutlinedIcon />, match: ['/admin/recruiters'] });
+    items.push({ label: 'Quản lý nhà tuyển dụng', to: '/admin/recruiters', icon: <GroupAddOutlinedIcon />, match: ['/admin/recruiters'] });
   }
 
   if (isCandidate) {
@@ -72,16 +72,17 @@ const TITLES = [
   ['/jobs/:id', 'Chi tiết việc làm'],
   ['/employer/jobs/new', 'Tạo tin tuyển dụng'],
   ['/employer/jobs/:id/edit', 'Chỉnh sửa tin tuyển dụng'],
-  ['/employer/jobs/:jobId/ats', 'Quy trình ATS'],
+  ['/employer/jobs/:jobId/ats', 'Quy trình tuyển dụng'],
   ['/employer/jobs', 'Quản lý tin tuyển dụng'],
   ['/employer/interviews/schedule', 'Lên lịch phỏng vấn'],
   ['/employer/interviews', 'Lịch phỏng vấn'],
   ['/employer/offers/new', 'Tạo lời mời nhận việc'],
+  ['/employer/offers/:offerId/edit', 'Chỉnh sửa lời mời nhận việc'],
   ['/employer/offers', 'Lời mời nhận việc'],
   ['/admin/jobs/approval', 'Duyệt tin tuyển dụng'],
-  ['/admin/recruiters', 'Quản lý Recruiter'],
+  ['/admin/recruiters', 'Quản lý nhà tuyển dụng'],
   ['/admin/tenants', 'Quản lý tenant'],
-  ['/admin/audit-logs', 'Audit log'],
+  ['/admin/audit-logs', 'Nhật ký hệ thống'],
   ['/candidate/applications', 'Hồ sơ đã nộp'],
   ['/candidate/interviews', 'Lịch phỏng vấn'],
   ['/candidate/offers', 'Lời mời nhận được'],

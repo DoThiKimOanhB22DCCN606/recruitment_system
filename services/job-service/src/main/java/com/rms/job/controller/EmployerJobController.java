@@ -27,7 +27,6 @@ public class EmployerJobController {
 
     @GetMapping
     public ResponseEntity<PageResponse<JobSummaryResponse>> listForTenant(
-            @RequestParam(required = false) Long companyId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal UserPrincipal principal) {
@@ -35,7 +34,7 @@ public class EmployerJobController {
             throw new AccessDeniedException("Employer account must belong to a tenant");
         }
         return ResponseEntity.ok(PageResponse.from(jobService.listJobs(
-                principal.tenantId(), principal.role(), companyId, PageRequest.of(page, size))));
+                principal.tenantId(), principal.role(), PageRequest.of(page, size))));
     }
 
     @GetMapping("/{id}")

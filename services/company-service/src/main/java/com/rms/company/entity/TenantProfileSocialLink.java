@@ -4,15 +4,15 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "company_social_links")
+@Table(schema = "iam_db", name = "tenant_profile_social_links")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
-public class CompanySocialLink {
+public class TenantProfileSocialLink {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "company_id", nullable = false)
-    private Company company;
+    @JoinColumn(name = "tenant_profile_id", nullable = false)
+    private TenantProfile profile;
 
     @Column(nullable = false)
     private String platform;

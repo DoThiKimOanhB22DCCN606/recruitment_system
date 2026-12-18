@@ -34,8 +34,17 @@ public class JobSearchIndexInitializer implements ApplicationRunner {
                 .map(jobMapper::toDocument)
                 .toList();
         if (!documents.isEmpty()) {
-            jobSearchRepository.saveAll(documents);
+            try {
+                jobSearchRepository.saveAll(documents);
+                log.info("Indexed {} published or closed jobs for search", documents.size());
+            } catch (Exception e) {
+                // Search is an auxiliary capability. A slow/unavailable Elasticsearch
+                // node must not prevent the transactional job API from starting.
+                log.warn("Unable to initialize Elasticsearch job index; continuing without startup indexing: {}",
+                        e.getMessage());
+            }
+        } else {
+            log.info("No published or closed jobs to index");
         }
-        log.info("Indexed {} published or closed jobs for search", documents.size());
     }
 }

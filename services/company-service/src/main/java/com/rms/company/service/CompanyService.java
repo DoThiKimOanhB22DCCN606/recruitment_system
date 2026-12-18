@@ -19,19 +19,7 @@ public interface CompanyService {
     CompanyProfileResponse deleteLogo(UUID tenantId, UUID userId);
     InternalCompanyResponse getInternalCompanyByTenant(UUID tenantId, UUID userId);
 
-    CompanyProfileResponse getProfile(UUID ownerUserUuid);
-    CompanyProfileResponse getProfile(Long ownerUserId);
-
     CompanyProfileResponse getById(Long companyId);
-
-    CompanyProfileResponse updateProfile(UUID ownerUserUuid, CompanyProfileUpdateRequest request);
-    CompanyProfileResponse updateProfile(Long ownerUserId, CompanyProfileUpdateRequest request);
-
-    CompanyProfileResponse uploadLogo(UUID ownerUserUuid, MultipartFile file);
-    CompanyProfileResponse uploadLogo(Long ownerUserId, MultipartFile file);
-
-    CompanyProfileResponse deleteLogo(UUID ownerUserUuid);
-    CompanyProfileResponse deleteLogo(Long ownerUserId);
-
     InternalCompanyResponse getInternalCompany(Long companyId);
+    void initializeProfile(UUID tenantId, UUID userId, String email);
 }

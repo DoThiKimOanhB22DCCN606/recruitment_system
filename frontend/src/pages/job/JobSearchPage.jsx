@@ -13,7 +13,6 @@ import { LoadingState, ErrorState } from '../../components/common/LoadingState';
 import { formatMoney } from '../../utils/money';
 import JobCompanyHeader from '../../components/job/JobCompanyHeader';
 
-const EMPLOYMENT_TYPES = ['FULL_TIME', 'PART_TIME', 'CONTRACT', 'INTERNSHIP'];
 const WORK_TYPES = [
   { value: 'ONSITE', label: 'Tại văn phòng' },
   { value: 'HYBRID', label: 'Linh hoạt' },
@@ -22,7 +21,7 @@ const WORK_TYPES = [
 const EMPLOYMENT_LABELS = {
   FULL_TIME: 'Toàn thời gian',
   PART_TIME: 'Bán thời gian',
-  CONTRACT: 'Hợp đồng',
+  CONTRACT: 'Theo hợp đồng',
   INTERNSHIP: 'Thực tập',
 };
 
@@ -37,7 +36,7 @@ export default function JobSearchPage() {
   const changeTab = (_, value) => setSearchParams(value === RECOMMENDED_TAB ? { tab: RECOMMENDED_TAB } : {}, { replace: true });
 
   return (
-    <Container maxWidth="lg" disableGutters sx={{ pb: 3 }}>
+    <Container maxWidth="lg" disableGutters sx={{ ml: 0, pl: { xs: 0, md: 1.5 }, pb: 3 }}>
       <Typography variant="h5" fontWeight={700} sx={{ mb: isCandidate ? 1 : 2.5 }}>
         Việc làm
       </Typography>
@@ -108,7 +107,9 @@ function JobSearch() {
           <Grid item xs={12} sm={6} md={3}>
             <TextField select fullWidth label="Loại hình" value={filters.employmentType} onChange={update('employmentType')}>
               <MenuItem value="">Tất cả</MenuItem>
-              {EMPLOYMENT_TYPES.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+              {Object.entries(EMPLOYMENT_LABELS).map(([value, label]) => (
+                <MenuItem key={value} value={value}>{label}</MenuItem>
+              ))}
             </TextField>
           </Grid>
           <Grid item xs={12} sm={6} md={3}>

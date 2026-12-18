@@ -20,8 +20,9 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { candidateApi } from '../../api/candidateApi';
 import { atsApi } from '../../api/atsApi';
+import { CV_FILE_ACCEPT, CV_FILE_HINT, getCvUploadError, validateCvFile } from '../../utils/cvUpload';
 
-export default function ApplyModal({ open, onClose, job, onSuccess }) {
+export default function ApplyModal({ open, onClose, job, onSuccess, onAlreadyApplied, alreadyApplied = false }) {
   const [cvs, setCvs] = useState([]);
   const [selectedCvId, setSelectedCvId] = useState('');
   const [coverLetter, setCoverLetter] = useState('');
@@ -61,7 +62,14 @@ export default function ApplyModal({ open, onClose, job, onSuccess }) {
 
   const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+
+    const validationError = validateCvFile(file);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
 
     setUploading(true);
     setError(null);
@@ -72,7 +80,7 @@ export default function ApplyModal({ open, onClose, job, onSuccess }) {
         setSelectedCvId(String(newCv.id));
       }
     } catch (err) {
-      setError(err.message || 'Tải lên CV thất bại. Hỗ trợ tệp PDF, DOC, DOCX dưới 5MB.');
+      setError(getCvUploadError(err));
     } finally {
       setUploading(false);
     }
@@ -80,6 +88,7 @@ export default function ApplyModal({ open, onClose, job, onSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (alreadyApplied) return;
     if (!selectedCvId) {
       setError('Vui lòng chọn hoặc tải lên một CV để ứng tuyển.');
       return;
@@ -116,6 +125,7 @@ export default function ApplyModal({ open, onClose, job, onSuccess }) {
       const msg = err.message || '';
       if (msg.includes('ERR_DUPLICATE_APPLICATION') || msg.includes('already applied')) {
         setError('Bạn đã nộp hồ sơ ứng tuyển vào vị trí này trước đó.');
+        onAlreadyApplied?.();
       } else {
         setError(msg || 'Nộp hồ sơ thất bại. Vui lòng kiểm tra lại.');
       }
@@ -191,7 +201,7 @@ export default function ApplyModal({ open, onClose, job, onSuccess }) {
               </Alert>
             )}
 
-            <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 3 }}>
+            <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={1} sx={{ mb: 3 }}>
               <Button
                 variant="outlined"
                 component="label"
@@ -199,14 +209,16 @@ export default function ApplyModal({ open, onClose, job, onSuccess }) {
                 disabled={uploading}
                 size="small"
               >
-                {uploading ? 'Đang tải lên...' : 'Tải lên CV mới (.pdf, .docx)'}
+                {uploading ? 'Đang tải lên...' : 'Tải lên CV mới'}
                 <input
                   type="file"
                   hidden
-                  accept=".pdf,.doc,.docx"
+                  disabled={uploading}
+                  accept={CV_FILE_ACCEPT}
                   onChange={handleFileUpload}
                 />
               </Button>
+              <Typography variant="caption" color="text.secondary">{CV_FILE_HINT}</Typography>
             </Stack>
 
             <Divider sx={{ my: 2 }} />
@@ -240,7 +252,7 @@ export default function ApplyModal({ open, onClose, job, onSuccess }) {
             <Button
               variant="contained"
               onClick={handleSubmit}
-              disabled={submitting || uploading || (!selectedCvId && cvs.length === 0)}
+              disabled={alreadyApplied || submitting || uploading || (!selectedCvId && cvs.length === 0)}
             >
               {submitting ? 'Đang gửi...' : 'Nộp hồ sơ'}
             </Button>

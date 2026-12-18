@@ -5,13 +5,11 @@ import com.rms.iam.dto.request.RegisterRequest;
 import com.rms.iam.dto.response.AuthResponse;
 import com.rms.iam.entity.User;
 import com.rms.iam.entity.UserStatus;
-import com.rms.iam.repository.EmailVerificationTokenRepository;
 import com.rms.iam.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -49,15 +47,8 @@ public class AuthServiceIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
-    @Autowired
-    private EmailVerificationTokenRepository emailVerificationTokenRepository;
-
-    @MockBean
-    private RegistrationOtpEmailService registrationOtpEmailService;
-
     @AfterEach
     void cleanUp() {
-        emailVerificationTokenRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -73,7 +64,6 @@ public class AuthServiceIntegrationTest {
 
         Optional<User> savedUser = userRepository.findByEmail("integration@test.com");
         assertThat(savedUser).isPresent();
-        assertThat(savedUser.get().getStatus()).isEqualTo(UserStatus.PENDING_VERIFICATION);
-        assertThat(emailVerificationTokenRepository.count()).isEqualTo(1);
+        assertThat(savedUser.get().getStatus()).isEqualTo(UserStatus.ACTIVE);
     }
 }

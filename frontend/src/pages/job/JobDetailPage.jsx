@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Box, Typography, Card, CardContent, Chip, Stack, Divider, Button, Tooltip, Alert } from '@mui/material';
 import { jobApi } from '../../api/jobApi';
+import { atsApi } from '../../api/atsApi';
 import { useAuth } from '../../context/AuthContext';
 import { LoadingState, ErrorState } from '../../components/common/LoadingState';
 import StatusChip from '../../components/common/StatusChip';
 import ApplyModal from '../../components/job/ApplyModal';
+import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, WORK_TYPES, getJobOptionLabel } from '../../utils/jobOptions';
 import { formatMoney } from '../../utils/money';
 import JobCompanyHeader from '../../components/job/JobCompanyHeader';
 
@@ -19,9 +21,25 @@ export default function JobDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const { user, isAuthenticated, role } = useAuth();
-  const [applyModalOpen, setApplyModalOpen] = useState(false);
-  const [applied, setApplied] = useState(false);
+  const [openApplication, setOpenApplication] = useState(null);
+  const isCandidate = role === 'CANDIDATE';
+  const applicationKey = ['candidate-has-applied', user?.userId, id];
+  const modalKey = `${user?.userId ?? ''}:${id}`;
+  const applicationCheck = useQuery({
+    queryKey: applicationKey,
+    queryFn: () => atsApi.hasCandidateApplied(id),
+    enabled: isCandidate,
+    staleTime: 0,
+  });
+  const applied = applicationCheck.data === true;
+  const checkingApplication = applicationCheck.isFetching || applicationCheck.isPending;
+
+  const markApplied = () => {
+    queryClient.cancelQueries({ queryKey: applicationKey, exact: true });
+    queryClient.setQueryData(applicationKey, true);
+  };
 
   const { data: job, isLoading, isError } = useQuery({
     queryKey: ['job', id],
@@ -32,7 +50,6 @@ export default function JobDetailPage() {
   if (isError || !job) return <ErrorState />;
 
   const isEmployer = role === 'HR_ADMIN' || role === 'RECRUITER' || role === 'SYS_ADMIN';
-  const isCandidate = role === 'CANDIDATE';
   const isClosed = job.status === 'CLOSED';
 
   const handleApplyClick = () => {
@@ -40,12 +57,12 @@ export default function JobDetailPage() {
       navigate('/login', { state: { from: location } });
       return;
     }
-    if (isClosed) return;
-    setApplyModalOpen(true);
+    if (isClosed || checkingApplication || applicationCheck.data !== false || applicationCheck.isError) return;
+    setOpenApplication(modalKey);
   };
 
   return (
-    <Card sx={{ maxWidth: 1200, mx: 'auto' }}>
+    <Card>
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
           <JobCompanyHeader job={job} logoSize={72}>
@@ -57,11 +74,11 @@ export default function JobDetailPage() {
         {isClosed && <Alert severity="info" sx={{ mt: 2 }}>Vị trí này đã ngừng tuyển. Các hồ sơ đã nộp vẫn được giữ nguyên.</Alert>}
 
         <Stack direction="row" spacing={1} sx={{ my: 2, flexWrap: 'wrap' }}>
-          <Chip label={job.employmentType} />
-          {job.experienceLevel && <Chip label={job.experienceLevel} variant="outlined" />}
+          {job.employmentType && <Chip label={getJobOptionLabel(EMPLOYMENT_TYPES, job.employmentType)} />}
+          {job.experienceLevel && <Chip label={getJobOptionLabel(EXPERIENCE_LEVELS, job.experienceLevel)} variant="outlined" />}
           {job.workType && (
             <Chip
-              label={job.workType}
+              label={getJobOptionLabel(WORK_TYPES, job.workType)}
               color={job.workType === 'REMOTE' ? 'secondary' : job.workType === 'HYBRID' ? 'primary' : 'default'}
             />
           )}
@@ -94,7 +111,11 @@ export default function JobDetailPage() {
           )}
         </Stack>
 
-        {isClosed ? (
+        {isCandidate && applied ? (
+          <Button variant="contained" size="large" disabled sx={{ mt: 2, fontWeight: 700 }}>
+            Đã nộp đơn ứng tuyển
+          </Button>
+        ) : isClosed ? (
           <Button variant="outlined" size="large" disabled sx={{ mt: 2 }}>
             Vị trí này đã ngừng tuyển
           </Button>
@@ -110,12 +131,11 @@ export default function JobDetailPage() {
           <Button
             variant="contained"
             size="large"
-            color={applied ? 'success' : 'primary'}
             sx={{ mt: 2, fontWeight: 700 }}
             onClick={handleApplyClick}
-            disabled={applied}
+            disabled={checkingApplication || applicationCheck.isError || applicationCheck.data !== false}
           >
-            {applied ? 'Đã nộp đơn ứng tuyển' : 'Ứng tuyển ngay'}
+            {checkingApplication ? 'Đang kiểm tra hồ sơ…' : 'Ứng tuyển ngay'}
           </Button>
         ) : (
           <Tooltip title="Chỉ tài khoản Candidate mới được nộp hồ sơ">
@@ -127,14 +147,27 @@ export default function JobDetailPage() {
           </Tooltip>
         )}
 
-        <ApplyModal
-          open={applyModalOpen}
-          onClose={() => setApplyModalOpen(false)}
-          job={job}
-          onSuccess={() => {
-            setApplied(true);
-          }}
-        />
+        {isCandidate && !isClosed && !applied && applicationCheck.isError && (
+          <Alert severity="warning" sx={{ mt: 2 }} action={
+            <Button color="inherit" onClick={() => applicationCheck.refetch()} disabled={applicationCheck.isFetching}>
+              Thử lại
+            </Button>
+          }>
+            Chưa kiểm tra được bạn đã nộp hồ sơ hay chưa.
+          </Alert>
+        )}
+
+        {isCandidate && (
+          <ApplyModal
+            key={modalKey}
+            open={openApplication === modalKey}
+            onClose={() => setOpenApplication(null)}
+            job={job}
+            onSuccess={markApplied}
+            onAlreadyApplied={markApplied}
+            alreadyApplied={applied}
+          />
+        )}
       </CardContent>
     </Card>
   );

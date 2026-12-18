@@ -97,7 +97,7 @@ export default function EmployerJobListPage() {
                   to={`/employer/jobs/${job.id}/ats`}
                   sx={{ mr: 1, textTransform: 'none' }}
                 >
-                  Quy trình ATS
+                  Quy trình tuyển dụng
                 </Button>
                 {job.status === 'DRAFT' && role === 'HR_ADMIN' && (
                   <IconButton title="Publish" onClick={() => publishMutation.mutate(job.id)}>

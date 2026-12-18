@@ -52,7 +52,7 @@ public final class InterviewDtos {
             @NotNull LocalTime endTime) {
     }
 
-    public record SelectTimeSlotRequest(@NotNull @Min(0) Integer slotIndex) {
+    public record SelectTimeSlotRequest(@NotNull @Min(0) Integer slotIndex, Instant updatedAt) {
     }
 
     public record UpdateInterviewRequest(
@@ -62,7 +62,12 @@ public final class InterviewDtos {
             InterviewType interviewType,
             @Size(max = 500) String locationOrUrl,
             @Size(max = 2000) String notes,
-            @Size(min = 1, max = 10) Set<UUID> interviewerIds) {
+            @Size(min = 1, max = 10) Set<UUID> interviewerIds,
+            @Size(max = 10) List<@Size(max = 320) String> interviewerEmails,
+            @Size(max = 500) String meetingUrl,
+            @Size(max = 500) String location,
+            @Size(min = 1, max = 10) List<@NotNull @Valid TimeSlotRequest> timeSlots,
+            Instant updatedAt) {
     }
 
     public record InterviewResponse(
@@ -75,9 +80,12 @@ public final class InterviewDtos {
             int durationMinutes,
             InterviewType interviewType,
             String locationOrUrl,
+            String location,
+            String meetingUrl,
             String notes,
             InterviewStatus status,
             Set<UUID> interviewerIds,
+            List<String> interviewerEmails,
             List<TimeSlotOption> timeSlots,
             Integer candidateSelectedSlotIndex,
             UUID createdBy,
@@ -85,12 +93,17 @@ public final class InterviewDtos {
             Instant updatedAt) {
 
         public static InterviewResponse from(Interview interview) {
+            return from(interview, null);
+        }
+
+        public static InterviewResponse from(Interview interview, List<String> interviewerEmails) {
             return new InterviewResponse(
                     interview.getId(), interview.getApplicationId(), interview.getTenantId(),
                     interview.getCandidateId(),
                     interview.getScheduledDate(), interview.getStartTime(), interview.getDurationMinutes(),
-                    interview.getInterviewType(), interview.getLocationOrUrl(), interview.getNotes(),
-                    interview.getStatus(), interview.getParticipantIds(),
+                    interview.getInterviewType(), interview.getLocationOrUrl(), interview.getLocation(),
+                    interview.getMeetingUrl(), interview.getNotes(),
+                    interview.getStatus(), interview.getParticipantIds(), interviewerEmails,
                     interview.getTimeSlots().stream()
                             .map(slot -> new TimeSlotOption(slot.getDate(), slot.getStartTime(), slot.getEndTime()))
                             .toList(),

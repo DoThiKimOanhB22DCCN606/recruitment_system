@@ -29,9 +29,6 @@ public class Job {
     @Column(name = "recruiter_id")
     private java.util.UUID recruiterId;
 
-    @Column(name = "company_id")
-    private Long companyId;
-
     @Column(name = "company_name")
     private String companyName;
 

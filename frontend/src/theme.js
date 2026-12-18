@@ -1,4 +1,4 @@
-import { createTheme, alpha } from '@mui/material/styles';
+import { createTheme } from '@mui/material/styles';
 
 // Design tokens taken from the reference design (red brand, Inter, light grey canvas,
 // white rounded-xl surfaces, pill badges). Every page reads colours from here.
@@ -133,8 +133,8 @@ const theme = createTheme({
           backgroundColor: '#FFFFFF',
           '& .MuiOutlinedInput-notchedOutline': { borderColor: gray[300] },
           '&:hover:not(.Mui-disabled):not(.Mui-error) .MuiOutlinedInput-notchedOutline': { borderColor: gray[400] },
-          '&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline': { borderColor: brand.light, borderWidth: 1 },
-          '&.Mui-focused:not(.Mui-error)': { boxShadow: `0 0 0 2px ${alpha(brand.light, 0.35)}` },
+          // Use the notched border so the focus indicator leaves room for the label.
+          '&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline': { borderColor: brand.main, borderWidth: 2 },
         },
       },
     },

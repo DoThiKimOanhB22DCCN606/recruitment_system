@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
@@ -22,6 +23,7 @@ import com.rms.ats.exception.ApiExceptionHandler.ApiException;
 import com.rms.ats.dto.ApplicationDtos.SubmitApplicationRequest;
 import com.rms.ats.config.RequestContext;
 import com.rms.ats.entity.Application;
+import com.rms.ats.entity.ApplicationStatus;
 import com.rms.ats.entity.PipelineStage;
 import com.rms.ats.client.InternalServiceClient;
 import com.rms.ats.messaging.NotificationPublisher;
@@ -61,6 +63,36 @@ class ApplicationServiceTest {
     @AfterEach
     void clearContext() {
         RequestContext.clear();
+    }
+
+    @Test
+    void internalApplicationContextUsesOnlyTheEmployerTenantAndDoesNotEnrichTheResponse() {
+        UUID applicationId = UUID.randomUUID();
+        RequestContext.set(UUID.randomUUID(), TENANT_ID, "RECRUITER");
+        Application application = new Application();
+        application.setTenantId(TENANT_ID);
+        application.setCandidateId(CANDIDATE_ID);
+        application.setStatus(ApplicationStatus.ACTIVE);
+        when(applications.findByIdAndTenantId(applicationId, TENANT_ID)).thenReturn(Optional.of(application));
+
+        var context = service.getInternalContext(applicationId);
+
+        assertThat(context.tenantId()).isEqualTo(TENANT_ID);
+        assertThat(context.candidateId()).isEqualTo(CANDIDATE_ID);
+        assertThat(context.status()).isEqualTo(ApplicationStatus.ACTIVE);
+        verifyNoInteractions(internalClient);
+    }
+
+    @Test
+    void internalApplicationContextReturnsNotFoundOutsideTheEmployerTenant() {
+        UUID applicationId = UUID.randomUUID();
+        RequestContext.set(UUID.randomUUID(), TENANT_ID, "RECRUITER");
+        when(applications.findByIdAndTenantId(applicationId, TENANT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getInternalContext(applicationId))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("not found in this tenant");
+        verifyNoInteractions(internalClient);
     }
 
     @Test
@@ -282,6 +314,31 @@ class ApplicationServiceTest {
         verify(notifications, org.mockito.Mockito.times(2)).publish(argThat(event ->
                 event.message().contains("Ứng viên Nguyễn Thị Lan đã ứng tuyển")
                         && event.message().contains("Lập trình viên Java")));
+    }
+
+    @Test
+    void offerDeclinedNotifiesTheRecruiterResponsibleForTheJob() {
+        UUID applicationId = UUID.randomUUID();
+        UUID recruiterId = UUID.randomUUID();
+        Application application = new Application();
+        application.setId(applicationId);
+        application.setTenantId(TENANT_ID);
+        application.setCandidateId(CANDIDATE_ID);
+        application.setCvId(new UUID(1L, CV_NUMERIC_ID));
+        application.setJobId(JOB_ID);
+        when(applications.findByIdAndTenantId(applicationId, TENANT_ID)).thenReturn(Optional.of(application));
+        when(internalClient.getJobStatus(JOB_ID)).thenReturn(new InternalServiceClient.JobStatus(
+                JOB_NUMERIC_ID, TENANT_ID, "PUBLISHED", recruiterId, "Lập trình viên Java"));
+        when(internalClient.getCv(CV_NUMERIC_ID, CANDIDATE_ID)).thenReturn(new InternalServiceClient.CvDetails(
+                CV_NUMERIC_ID, CANDIDATE_ID, "Nguyễn Thị Lan", null, null, null, true, "application/pdf"));
+
+        service.handleOfferDeclined(applicationId, TENANT_ID);
+
+        verify(notifications).publish(argThat(event -> recruiterId.equals(event.recipientUserId())
+                && "OFFER_DECLINED".equals(event.actionType())
+                && event.title().equals("Ứng viên đã từ chối lời mời nhận việc")
+                && event.message().contains("Nguyễn Thị Lan")
+                && event.message().contains("Lập trình viên Java")));
     }
 
     @Test

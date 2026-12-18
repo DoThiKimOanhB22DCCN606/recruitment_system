@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Box, Typography, Table, TableHead, TableRow, TableCell, TableBody, Button, Stack,
+  Alert, Dialog, DialogActions, DialogContent, DialogTitle, TextField,
 } from '@mui/material';
 import { jobApi } from '../../api/jobApi';
 import { LoadingState, ErrorState } from '../../components/common/LoadingState';
@@ -16,6 +17,8 @@ import SectionCard from '../../components/common/SectionCard';
  */
 export default function JobApprovalPage() {
   const queryClient = useQueryClient();
+  const [rejectedJob, setRejectedJob] = useState(null);
+  const [reason, setReason] = useState('');
   const { data, isLoading, isError } = useQuery({
     queryKey: ['employer-jobs'],
     queryFn: () => jobApi.listForEmployer({}),
@@ -25,6 +28,31 @@ export default function JobApprovalPage() {
     mutationFn: ({ id, targetStatus, note }) => jobApi.changeStatus(id, { targetStatus, note }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employer-jobs'] }),
   });
+
+  const reject = useMutation({
+    mutationFn: ({ id, note }) => jobApi.changeStatus(id, { targetStatus: 'DRAFT', note }),
+    onSuccess: () => {
+      setRejectedJob(null);
+      return queryClient.invalidateQueries({ queryKey: ['employer-jobs'] });
+    },
+  });
+
+  const openRejectDialog = (job) => {
+    reject.reset();
+    setReason('');
+    setRejectedJob(job);
+  };
+
+  const closeRejectDialog = () => {
+    if (!reject.isPending) setRejectedJob(null);
+  };
+
+  const submitRejection = (event) => {
+    event.preventDefault();
+    const note = reason.trim();
+    if (!rejectedJob || !note || reject.isPending) return;
+    reject.mutate({ id: rejectedJob.id, note });
+  };
 
   if (isLoading) return <LoadingState />;
   if (isError) return <ErrorState />;
@@ -54,11 +82,13 @@ export default function JobApprovalPage() {
               <TableCell align="right">
                 <Stack direction="row" spacing={1} justifyContent="flex-end">
                   <Button size="small" variant="contained" color="success"
+                    disabled={decide.isPending || reject.isPending}
                     onClick={() => decide.mutate({ id: job.id, targetStatus: 'PUBLISHED', note: 'Approved' })}>
                     Duyệt
                   </Button>
                   <Button size="small" variant="outlined" color="error"
-                    onClick={() => decide.mutate({ id: job.id, targetStatus: 'DRAFT', note: 'Rejected' })}>
+                    disabled={decide.isPending || reject.isPending}
+                    onClick={() => openRejectDialog(job)}>
                     Từ chối
                   </Button>
                 </Stack>
@@ -73,6 +103,40 @@ export default function JobApprovalPage() {
         </TableBody>
       </Table>
       </SectionCard>
+
+      <Dialog open={Boolean(rejectedJob)} onClose={closeRejectDialog} fullWidth maxWidth="sm"
+        aria-labelledby="reject-job-title">
+        <Box component="form" onSubmit={submitRejection}>
+          <DialogTitle id="reject-job-title">Từ chối tin tuyển dụng</DialogTitle>
+          <DialogContent>
+            <Stack spacing={2} sx={{ pt: 1 }}>
+              <Typography variant="body2">{rejectedJob?.title}</Typography>
+              <TextField
+                label="Lý do từ chối"
+                required
+                autoFocus
+                fullWidth
+                multiline
+                minRows={3}
+                inputProps={{ maxLength: 500 }}
+                disabled={reject.isPending}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+              {reject.isError && (
+                <Alert severity="error">Không thể gửi lý do từ chối. Vui lòng thử lại.</Alert>
+              )}
+            </Stack>
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={closeRejectDialog} disabled={reject.isPending}>Hủy</Button>
+            <Button type="submit" variant="contained" color="error"
+              disabled={!reason.trim() || reject.isPending}>
+              {reject.isPending ? 'Đang gửi…' : 'Gửi'}
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
     </Box>
   );
 }

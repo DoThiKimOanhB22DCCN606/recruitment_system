@@ -18,7 +18,7 @@ public interface JobService {
 
     JobResponse getJobById(Long jobId, UUID tenantId, String role);
 
-    Page<JobSummaryResponse> listJobs(UUID tenantId, String role, Long companyId, Pageable pageable);
+    Page<JobSummaryResponse> listJobs(UUID tenantId, String role, Pageable pageable);
 
     Page<JobSummaryResponse> search(JobSearchRequest request);
 

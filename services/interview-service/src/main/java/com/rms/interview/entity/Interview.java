@@ -44,6 +44,10 @@ public class Interview {
     private InterviewType interviewType;
     @Column(length = 500)
     private String locationOrUrl;
+    @Column(length = 500)
+    private String location;
+    @Column(length = 500)
+    private String meetingUrl;
     @Column(length = 2000)
     private String notes;
     @Enumerated(EnumType.STRING)

@@ -66,21 +66,28 @@ public class CompanyRegistrationService {
         user.setPendingContactEmail(null);
         user.setPendingTaxCode(null);
         userRepository.save(user);
-        CompanyApprovalEmail email = new CompanyApprovalEmail();
-        email.setUserId(user.getId());
-        email.setRecipientEmail(user.getEmail());
-        email.setCompanyName(tenant.getName());
-        approvalEmails.save(email);
+        queueDecisionEmail(user, tenant.getName(), null);
         eventPublisher.publishUserCreatedEvent(user.getId(), user.getEmail(), user.getRole().name(),
                 tenant.getId(), user.getFullName());
         return tenant;
     }
 
     @Transactional
-    public void reject(UUID userId) {
+    public void reject(UUID userId, String reason) {
         User user = pendingUser(userId);
         user.setStatus(UserStatus.REJECTED);
         userRepository.save(user);
+        queueDecisionEmail(user, user.getPendingCompanyName(), reason.strip());
+    }
+
+    private void queueDecisionEmail(User user, String companyName, String rejectionReason) {
+        CompanyApprovalEmail email = new CompanyApprovalEmail();
+        email.setUserId(user.getId());
+        email.setRecipientEmail(user.getEmail());
+        email.setCompanyName(companyName);
+        email.setRejected(rejectionReason != null);
+        email.setRejectionReason(rejectionReason);
+        approvalEmails.save(email);
     }
 
     private User pendingUser(UUID userId) {

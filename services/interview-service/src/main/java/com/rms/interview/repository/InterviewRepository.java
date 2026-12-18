@@ -10,9 +10,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.rms.interview.entity.Interview;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 
 public interface InterviewRepository extends JpaRepository<Interview, UUID> {
     Optional<Interview> findByIdAndTenantId(UUID id, UUID tenantId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from Interview i where i.id = :id")
+    Optional<Interview> findForUpdate(@Param("id") UUID id);
     List<Interview> findByTenantIdOrderByScheduledDateAscStartTimeAsc(UUID tenantId);
     List<Interview> findByApplicationIdAndTenantIdOrderByScheduledDateAscStartTimeAsc(
             UUID applicationId, UUID tenantId);

@@ -33,14 +33,22 @@ public class InternalServiceClient {
     }
 
     public ApplicationDetails getApplication(UUID applicationId) {
+        return readApplication("/internal/applications/{id}", applicationId, ApplicationDetails.class);
+    }
+
+    public ApplicationContext getApplicationContext(UUID applicationId) {
+        return readApplication("/internal/applications/{id}/context", applicationId, ApplicationContext.class);
+    }
+
+    private <T> T readApplication(String path, UUID applicationId, Class<T> responseType) {
         return restClient.get()
-                .uri(atsServiceUrl + "/internal/applications/{id}", applicationId)
+                .uri(atsServiceUrl + path, applicationId)
                 .header("X-Internal-Secret", internalSecret)
                 .header("X-User-Id", RequestContext.userId().toString())
                 .header("X-Tenant-Id", RequestContext.requireTenantId().toString())
                 .header("X-User-Role", RequestContext.role())
                 .retrieve()
-                .body(ApplicationDetails.class);
+                .body(responseType);
     }
 
     public List<UUID> getCandidateApplicationIds(UUID candidateId) {
@@ -82,6 +90,9 @@ public class InternalServiceClient {
                 .body(UserDetails.class);
     }
 
+    public record ApplicationContext(UUID tenantId, UUID candidateId, String status) {
+    }
+
     public record ApplicationDetails(
             UUID id,
             UUID tenantId,
@@ -99,6 +110,10 @@ public class InternalServiceClient {
                                   UUID currentStageId, String currentStageName) {
             this(id, tenantId, jobId, candidateId, cvId, coverLetter, status,
                     currentStageId, currentStageName, null, null);
+        }
+
+        public ApplicationContext context() {
+            return new ApplicationContext(tenantId, candidateId, status);
         }
     }
 

@@ -69,4 +69,51 @@ class NotificationServiceTest {
         assertThat(old.getMessage()).isEqualTo("A candidate submitted an application");
         verify(notifications).findByRecipientUserIdAndCreatedAtAfterOrderByCreatedAtDesc(eq(recipientId), any());
     }
+
+    @Test
+    void interviewDetailsAndJobDecisionRemainVisibleWhenReadingNotifications() {
+        var repository = mock(NotificationRepository.class);
+        var service = new NotificationService(repository, mock(ApplicationRepository.class),
+                mock(ApplicationStageHistoryRepository.class), mock(PipelineStageRepository.class),
+                mock(InternalServiceClient.class));
+        UUID recipientId = UUID.randomUUID();
+        RequestContext.set(recipientId, UUID.randomUUID(), "RECRUITER");
+
+        var update = new Notification();
+        update.setActionType("INTERVIEW_UPDATED");
+        update.setMessage("Nhà tuyển dụng An đã cập nhật lịch phỏng vấn của bạn lúc 09:00 ngày 17/12/2026.");
+        var cancellation = new Notification();
+        cancellation.setActionType("INTERVIEW_CANCELLED");
+        cancellation.setMessage("Nhà tuyển dụng An đã hủy lịch phỏng vấn của bạn lúc 09:00 ngày 17/12/2026.");
+        var legacyCancellation = new Notification();
+        legacyCancellation.setActionType("INTERVIEW_CANCELLED");
+        legacyCancellation.setMessage("Interview cancelled");
+        var decision = new Notification();
+        decision.setActionType("JOB_APPROVAL_REJECTED");
+        decision.setMessage("Tin tuyển dụng “Lập trình viên Java” chưa được duyệt và đã được trả về bản nháp.");
+        when(repository.findByRecipientUserIdAndCreatedAtAfterOrderByCreatedAtDesc(eq(recipientId), any()))
+                .thenReturn(List.of(update, cancellation, legacyCancellation, decision));
+
+        assertThat(service.list()).extracting(Notification::getMessage).containsExactly(
+                update.getMessage(), cancellation.getMessage(),
+                "Lịch phỏng vấn đã bị hủy. Xem mục Lịch phỏng vấn để biết chi tiết.", decision.getMessage());
+    }
+
+    @Test
+    void offerDeclinedNotificationRemainsDetailedAndVietnamese() {
+        UUID recipientId = UUID.randomUUID();
+        RequestContext.set(recipientId, UUID.randomUUID(), "RECRUITER");
+        var repository = mock(NotificationRepository.class);
+        var notification = new Notification();
+        notification.setActionType("OFFER_DECLINED");
+        notification.setTitle("Ứng viên đã từ chối lời mời nhận việc");
+        notification.setMessage("Ứng viên Nguyễn Thị Lan đã từ chối lời mời nhận việc cho vị trí \"Lập trình viên Java\".");
+        when(repository.findByRecipientUserIdAndCreatedAtAfterOrderByCreatedAtDesc(eq(recipientId), any()))
+                .thenReturn(List.of(notification));
+        var service = new NotificationService(repository, mock(ApplicationRepository.class),
+                mock(ApplicationStageHistoryRepository.class), mock(PipelineStageRepository.class),
+                mock(InternalServiceClient.class));
+
+        assertThat(service.list().get(0).getMessage()).contains("Nguyễn Thị Lan", "Lập trình viên Java");
+    }
 }

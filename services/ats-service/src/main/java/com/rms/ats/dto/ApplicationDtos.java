@@ -28,6 +28,9 @@ public final class ApplicationDtos {
             @Size(max = 500) String reason) {
     }
 
+    public record ApplicationContext(UUID tenantId, UUID candidateId, ApplicationStatus status) {
+    }
+
     public record ApplicationResponse(
             UUID id,
             UUID tenantId,

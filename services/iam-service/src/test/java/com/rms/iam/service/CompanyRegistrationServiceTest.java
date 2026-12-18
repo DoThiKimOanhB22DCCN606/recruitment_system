@@ -55,11 +55,16 @@ class CompanyRegistrationServiceTest {
         User user = pendingUser(id);
         when(users.findByIdForUpdate(id)).thenReturn(Optional.of(user));
 
-        service.reject(id);
+        service.reject(id, "  Mã số thuế không khớp.  ");
 
         assertEquals(UserStatus.REJECTED, user.getStatus());
         assertNull(user.getTenant());
-        verifyNoInteractions(tenants, events, approvalEmails);
+        verifyNoInteractions(tenants, events);
+        verify(approvalEmails).save(argThat(email -> email.isRejected()
+                && email.getUserId().equals(id)
+                && email.getRecipientEmail().equals(user.getEmail())
+                && email.getCompanyName().equals("Example Co")
+                && email.getRejectionReason().equals("Mã số thuế không khớp.")));
     }
 
     private User pendingUser(UUID id) {

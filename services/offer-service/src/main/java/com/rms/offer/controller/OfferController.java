@@ -3,6 +3,7 @@ package com.rms.offer.controller;
 import com.rms.offer.dto.OfferRequest;
 import com.rms.offer.entity.Offer;
 import com.rms.offer.service.OfferService;
+import com.rms.common.exception.RmsException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -18,6 +20,16 @@ import java.util.UUID;
 public class OfferController {
 
     private final OfferService offerService;
+
+    @ExceptionHandler(RmsException.class)
+    public ResponseEntity<Map<String, String>> handleOfferError(RmsException ex) {
+        HttpStatus status = switch (ex.getErrorCode()) {
+            case ERR_SERVICE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+            case ERR_OFFER_ALREADY_EXISTS -> HttpStatus.CONFLICT;
+            default -> HttpStatus.BAD_REQUEST;
+        };
+        return ResponseEntity.status(status).body(Map.of("message", ex.getMessage(), "code", ex.getErrorCode().name()));
+    }
 
     public OfferController(OfferService offerService) {
         this.offerService = offerService;
@@ -56,7 +68,7 @@ public class OfferController {
     }
 
     @GetMapping("/{offerId}")
-    @PreAuthorize("hasAuthority('HR_ADMIN') or hasAuthority('CANDIDATE')")
+    @PreAuthorize("hasAuthority('HR_ADMIN') or hasAuthority('RECRUITER') or hasAuthority('CANDIDATE')")
     public Offer getOffer(
             @PathVariable UUID offerId,
             @RequestHeader("X-Tenant-Id") UUID tenantId,
@@ -75,7 +87,7 @@ public class OfferController {
     }
 
     @PatchMapping("/{offerId}")
-    @PreAuthorize("hasAuthority('HR_ADMIN')")
+    @PreAuthorize("hasAuthority('HR_ADMIN') or hasAuthority('RECRUITER')")
     public Offer updateOffer(
             @PathVariable UUID offerId,
             @RequestHeader("X-Tenant-Id") UUID tenantId,

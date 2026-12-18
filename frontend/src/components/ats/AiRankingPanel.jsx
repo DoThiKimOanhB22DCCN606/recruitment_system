@@ -22,6 +22,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { atsApi } from '../../api/atsApi';
+import { getAtsStageLabel } from '../../utils/atsStageLabels';
 import { formatMatchPercentage, matchRelevance } from '../../utils/matchRelevance';
 import MatchExplanation from './MatchExplanation';
 
@@ -173,7 +174,7 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
                         </Stack>
                       </Tooltip>
                     </TableCell>
-                    <TableCell>{stageName(application)}</TableCell>
+                    <TableCell>{getAtsStageLabel(stageName(application))}</TableCell>
                     <TableCell>
                       <Chip size="small" variant="outlined" label={status.label} color={status.color} />
                     </TableCell>

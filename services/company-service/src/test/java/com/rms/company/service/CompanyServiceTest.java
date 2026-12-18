@@ -1,237 +1,180 @@
 package com.rms.company.service;
 
-import com.rms.company.client.TenantClient;
+import com.rms.common.exception.ErrorCode;
+import com.rms.common.exception.RmsException;
 import com.rms.company.dto.request.CompanyProfileUpdateRequest;
-import com.rms.company.dto.response.CompanyProfileResponse;
-import com.rms.company.entity.Company;
+import com.rms.company.entity.TenantProfile;
+import com.rms.company.entity.TenantProfileOwner;
+import com.rms.company.exception.ResourceNotFoundException;
 import com.rms.company.messaging.UserCreatedEventListener;
 import com.rms.company.minio.MinioStorageService;
-import com.rms.company.repository.CompanyRepository;
+import com.rms.company.repository.TenantProfileOwnerRepository;
+import com.rms.company.repository.TenantProfileRepository;
 import com.rms.company.service.impl.CompanyServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class CompanyServiceTest {
+    private static final long PROFILE_ID = 42L;
+    private static final byte[] PNG = {(byte) 0x89, 0x50, 0x4E, 0x47};
 
-    @Mock private CompanyRepository companyRepository;
-    @Mock private MinioStorageService minioStorageService;
-    @Mock private TenantClient tenantClient;
+    @Mock private TenantProfileRepository profiles;
+    @Mock private TenantProfileOwnerRepository tenants;
+    @Mock private MinioStorageService storage;
 
-    private CompanyService companyService;
-    private UserCreatedEventListener eventListener;
+    private CompanyService service;
+    private TenantProfileOwner tenant;
+    private TenantProfile profile;
+    private UUID userId;
 
     @BeforeEach
     void setUp() {
-        companyService = new CompanyServiceImpl(
-                companyRepository,
-                minioStorageService,
-                new CompanyMapper(minioStorageService),
-                tenantClient
-        );
-        eventListener = new UserCreatedEventListener(companyRepository, tenantClient);
+        service = new CompanyServiceImpl(profiles, storage, new CompanyMapper(storage), tenants);
+        userId = UUID.randomUUID();
+        tenant = new TenantProfileOwner();
+        tenant.setId(UUID.randomUUID());
+        tenant.setName("Tenant name");
+        profile = TenantProfile.builder().id(PROFILE_ID).tenant(tenant).ownerUserUuid(userId)
+                .legacyName("Old company name").build();
     }
 
     @Test
-    void getProfileCreatesCompanyIfAbsent() {
-        when(companyRepository.findByOwnerUserId(500L)).thenReturn(Optional.empty());
-        when(companyRepository.save(any(Company.class))).thenAnswer(inv -> {
-            Company c = inv.getArgument(0);
-            c.setId(10L);
-            return c;
-        });
-
-        CompanyProfileResponse response = companyService.getProfile(500L);
-
-        assertThat(response.getId()).isEqualTo(10L);
-        verify(companyRepository).save(any(Company.class));
+    void hrsInTheSameTenantShareTheSameProfile() {
+        existingProfileForUpdate();
+        assertThat(service.getProfile(tenant.getId(), userId).getId()).isEqualTo(PROFILE_ID);
+        assertThat(service.getProfile(tenant.getId(), UUID.randomUUID()).getId()).isEqualTo(PROFILE_ID);
+        verify(profiles, never()).save(any());
     }
 
     @Test
-    void updateProfileUpdatesFields() {
-        Company existing = Company.builder()
-                .id(1L)
-                .ownerUserId(500L)
-                .name("Old Name")
-                .build();
+    void noProfileIsCreatedWithoutATenant() {
+        when(tenants.lockById(tenant.getId())).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.getProfile(tenant.getId(), userId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(profiles);
+    }
 
-        when(companyRepository.findByOwnerUserId(500L)).thenReturn(Optional.of(existing));
-        when(companyRepository.save(any(Company.class))).thenAnswer(inv -> inv.getArgument(0));
-
+    @Test
+    void updatesTheTenantNameAndTaxCodeAndItsProfileDetailsTogether() {
+        existingProfileForUpdate();
+        when(profiles.save(profile)).thenReturn(profile);
         CompanyProfileUpdateRequest request = new CompanyProfileUpdateRequest();
-        request.setName("Tech Corp");
-        request.setDescription("Innovative solutions");
-        request.setIndustry("Technology");
+        request.setName("  New name  ");
+        request.setTaxCode("TAX-001");
+        request.setDescription("About the company");
+        CompanyProfileUpdateRequest.LocationRequest office = new CompanyProfileUpdateRequest.LocationRequest();
+        office.setAddress("Office");
+        request.setLocations(List.of(office));
 
-        CompanyProfileResponse response = companyService.updateProfile(500L, request);
+        var result = service.updateProfile(tenant.getId(), userId, request);
 
-        assertThat(response.getName()).isEqualTo("Tech Corp");
-        assertThat(response.getDescription()).isEqualTo("Innovative solutions");
-        verify(companyRepository).save(existing);
+        assertThat(tenant.getName()).isEqualTo("New name");
+        assertThat(tenant.getTaxCode()).isEqualTo("TAX-001");
+        assertThat(result.getDescription()).isEqualTo("About the company");
+        assertThat(profile.getLocations().getFirst().getProfile()).isSameAs(profile);
+        assertThat(result.getLocations().getFirst().getAddress()).isEqualTo("Office");
     }
 
     @Test
-    void existingTenantCompanyUsesApprovedTenantName() {
-        UUID tenantId = UUID.randomUUID();
-        UUID userId = UUID.randomUUID();
-        Company existing = Company.builder().id(4L).tenantId(tenantId)
-                .ownerUserUuid(userId).name("New Company").build();
-        when(tenantClient.getName(tenantId)).thenReturn("RMS Demo Company");
-        when(companyRepository.findByTenantId(tenantId)).thenReturn(Optional.of(existing));
-        when(companyRepository.save(existing)).thenReturn(existing);
-
-        CompanyProfileResponse response = companyService.getProfile(tenantId, userId);
-
-        assertThat(response.getName()).isEqualTo("RMS Demo Company");
-        verify(companyRepository).save(existing);
+    void registrationEventCreatesAProfileForTheTenant() {
+        when(tenants.lockById(tenant.getId())).thenReturn(Optional.of(tenant));
+        var listener = new UserCreatedEventListener(service);
+        listener.onUserCreated(new UserCreatedEventListener.UserCreatedEvent(
+                "USER_CREATED", userId, "hr@example.test", "HR_ADMIN", tenant.getId(), "correlation", Instant.now()));
+        verify(profiles).save(argThat(item -> item.getTenant() == tenant
+                && userId.equals(item.getOwnerUserUuid()) && "hr@example.test".equals(item.getEmail())));
     }
 
     @Test
-    void profileNameChangeUpdatesTenantName() {
-        UUID tenantId = UUID.randomUUID();
-        UUID userId = UUID.randomUUID();
-        Company existing = Company.builder().id(4L).tenantId(tenantId)
-                .ownerUserUuid(userId).name("Old Company").build();
-        when(tenantClient.getName(tenantId)).thenReturn("Old Company");
-        when(companyRepository.findByTenantId(tenantId)).thenReturn(Optional.of(existing));
-        when(companyRepository.save(existing)).thenReturn(existing);
-        CompanyProfileUpdateRequest request = new CompanyProfileUpdateRequest();
-        request.setName("New Company Name");
-
-        CompanyProfileResponse response = companyService.updateProfile(tenantId, userId, request);
-
-        assertThat(response.getName()).isEqualTo("New Company Name");
-        verify(tenantClient).updateName(tenantId, "New Company Name");
+    void publicProfileUsesTenantNameAndHidesPrivateFields() {
+        tenant.setName("Renamed by administrator");
+        tenant.setTaxCode("PRIVATE");
+        when(profiles.findById(PROFILE_ID)).thenReturn(Optional.of(profile));
+        var result = service.getById(PROFILE_ID);
+        assertThat(result.getName()).isEqualTo("Renamed by administrator");
+        assertThat(result.getTaxCode()).isNull();
+        assertThat(result.getOwnerUserUuid()).isNull();
     }
 
     @Test
-    void eventListenerAutoCreatesCompanyOnEmployerRegistered() {
-        UUID userId = UUID.randomUUID();
-        when(companyRepository.findByOwnerUserUuid(userId)).thenReturn(Optional.empty());
-        UUID tenantId = UUID.randomUUID();
-        when(tenantClient.getName(tenantId)).thenReturn("ACME Corp");
-
-        UserCreatedEventListener.UserCreatedEvent event = new UserCreatedEventListener.UserCreatedEvent(
-                "USER_REGISTERED",
-                userId,
-                "recruiter@acme.com",
-                "HR_ADMIN",
-                tenantId,
-                "corr-1",
-                Instant.now()
-        );
-
-        eventListener.onUserCreated(event);
-
-        verify(companyRepository).save(argThat(c -> c.getName().equals("ACME Corp") && userId.equals(c.getOwnerUserUuid())));
+    void publicProfileKeepsExistingNumericIdsForLegacyUnlinkedCompanyRecords() {
+        TenantProfile legacy = TenantProfile.builder().id(PROFILE_ID).legacyName("Historical name").build();
+        when(profiles.findById(PROFILE_ID)).thenReturn(Optional.of(legacy));
+        assertThat(service.getById(PROFILE_ID).getName()).isEqualTo("Historical name");
     }
 
     @Test
-    void getProfileWithUuidCreatesCompanyIfAbsent() {
-        UUID userUuid = UUID.randomUUID();
-        when(companyRepository.findByOwnerUserUuid(userUuid)).thenReturn(Optional.empty());
-        when(companyRepository.save(any(Company.class))).thenAnswer(inv -> {
-            Company c = inv.getArgument(0);
-            c.setId(10L);
-            return c;
-        });
+    void brandingAndBothLogoEndpointsReadTheSameTenantProfile() {
+        profile.setLogoObjectKey("logo.png");
+        when(tenants.findById(tenant.getId())).thenReturn(Optional.of(tenant));
+        when(profiles.findByTenant_Id(tenant.getId())).thenReturn(Optional.of(profile));
+        when(storage.downloadLogo("logo.png")).thenReturn(PNG);
 
-        CompanyProfileResponse response = companyService.getProfile(userUuid);
-
-        assertThat(response.getId()).isEqualTo(10L);
-        assertThat(response.getOwnerUserUuid()).isEqualTo(userUuid);
-        verify(companyRepository).save(any(Company.class));
+        var brand = service.getBrandByTenant(tenant.getId());
+        assertThat(brand.name()).isEqualTo("Tenant name");
+        assertThat(brand.hasLogo()).isTrue();
+        assertThat(service.getLogo(tenant.getId(), userId)).isEqualTo(PNG);
+        assertThat(service.getPublicLogoByTenant(tenant.getId())).isEqualTo(PNG);
     }
 
     @Test
-    void uploadValidPngLogoSuccess() {
-        Company company = Company.builder().id(1L).ownerUserId(500L).build();
-        when(companyRepository.findByOwnerUserId(500L)).thenReturn(Optional.of(company));
-        when(companyRepository.save(any(Company.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(minioStorageService.uploadLogo(eq(1L), any())).thenReturn("logos/1/logo.png");
+    void replacingLogoRemovesTheOldObjectOnlyAfterCommit() {
+        existingProfileForUpdate();
+        profile.setLogoObjectKey("old.png");
+        when(profiles.save(profile)).thenReturn(profile);
+        when(storage.uploadLogo(eq(PROFILE_ID), any())).thenReturn("new.png");
 
-        byte[] pngBytes = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
-        org.springframework.mock.web.MockMultipartFile file =
-                new org.springframework.mock.web.MockMultipartFile("file", "logo.png", "image/png", pngBytes);
-
-        CompanyProfileResponse response = companyService.uploadLogo(500L, file);
-
-        assertThat(response).isNotNull();
-        verify(minioStorageService).uploadLogo(eq(1L), any());
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.uploadLogo(tenant.getId(), userId, logo(PNG));
+            assertThat(profile.getLogoObjectKey()).isEqualTo("new.png");
+            verify(storage, never()).deleteObject(any());
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(callback -> callback.afterCompletion(TransactionSynchronization.STATUS_COMMITTED));
+            verify(storage).deleteObject("old.png");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     @Test
-    void getLogoReadsTheAuthenticatedTenantsStoredObject() {
-        UUID tenantId = UUID.randomUUID();
-        UUID userId = UUID.randomUUID();
-        String objectKey = "companies/4/logo/current.png";
-        byte[] png = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47};
-        Company company = Company.builder().id(4L).tenantId(tenantId)
-                .ownerUserUuid(userId).name("RMS Demo Company")
-                .logoObjectKey(objectKey).build();
-        when(tenantClient.getName(tenantId)).thenReturn("RMS Demo Company");
-        when(companyRepository.findByTenantId(tenantId)).thenReturn(Optional.of(company));
-        when(minioStorageService.downloadLogo(objectKey)).thenReturn(png);
-
-        assertThat(companyService.getLogo(tenantId, userId)).isEqualTo(png);
-        verify(minioStorageService).downloadLogo(objectKey);
+    void uploadLogoRejectsFilesOverTwoMegabytes() {
+        existingProfileForUpdate();
+        assertThatThrownBy(() -> service.uploadLogo(tenant.getId(), userId, logo(new byte[2_097_153])))
+                .isInstanceOfSatisfying(RmsException.class,
+                        failure -> assertThat(failure.getErrorCode()).isEqualTo(ErrorCode.ERR_FILE_TOO_LARGE));
     }
 
     @Test
-    void publicBrandAndLogoComeFromTheSameTenantProfile() {
-        UUID tenantId = UUID.randomUUID();
-        String objectKey = "companies/4/logo/current.png";
-        byte[] png = new byte[] {(byte) 0x89, 0x50, 0x4E, 0x47};
-        Company company = Company.builder().id(4L).tenantId(tenantId)
-                .name("RMS Demo Company").logoObjectKey(objectKey).build();
-        when(companyRepository.findByTenantId(tenantId)).thenReturn(Optional.of(company));
-        when(minioStorageService.downloadLogo(objectKey)).thenReturn(png);
-
-        assertThat(companyService.getBrandByTenant(tenantId).name()).isEqualTo("RMS Demo Company");
-        assertThat(companyService.getBrandByTenant(tenantId).hasLogo()).isTrue();
-        assertThat(companyService.getPublicLogoByTenant(tenantId)).isEqualTo(png);
+    void uploadLogoRejectsInvalidMagicBytes() {
+        existingProfileForUpdate();
+        assertThatThrownBy(() -> service.uploadLogo(tenant.getId(), userId, logo(new byte[] {1, 2, 3, 4})))
+                .isInstanceOfSatisfying(RmsException.class,
+                        failure -> assertThat(failure.getErrorCode()).isEqualTo(ErrorCode.ERR_INVALID_FILE_TYPE));
     }
 
-    @Test
-    void uploadLogoFailsWhenSizeExceeds2Mb() {
-        Company company = Company.builder().id(1L).ownerUserId(500L).build();
-        when(companyRepository.findByOwnerUserId(500L)).thenReturn(Optional.of(company));
-
-        byte[] largeBytes = new byte[2_097_153]; // 2MB + 1 byte
-        largeBytes[0] = (byte) 0x89; largeBytes[1] = 0x50; largeBytes[2] = 0x4E; largeBytes[3] = 0x47;
-        org.springframework.mock.web.MockMultipartFile file =
-                new org.springframework.mock.web.MockMultipartFile("file", "large.png", "image/png", largeBytes);
-
-        assertThatThrownBy(() -> companyService.uploadLogo(500L, file))
-                .isInstanceOf(com.rms.common.exception.RmsException.class)
-                .satisfies(e -> assertThat(((com.rms.common.exception.RmsException) e).getErrorCode())
-                        .isEqualTo(com.rms.common.exception.ErrorCode.ERR_FILE_TOO_LARGE));
+    private void existingProfileForUpdate() {
+        when(tenants.lockById(tenant.getId())).thenReturn(Optional.of(tenant));
+        when(profiles.findByTenant_Id(tenant.getId())).thenReturn(Optional.of(profile));
     }
 
-    @Test
-    void uploadLogoFailsWhenMagicBytesAreInvalid() {
-        Company company = Company.builder().id(1L).ownerUserId(500L).build();
-        when(companyRepository.findByOwnerUserId(500L)).thenReturn(Optional.of(company));
-
-        byte[] fakeBytes = "NOT AN IMAGE".getBytes();
-        org.springframework.mock.web.MockMultipartFile file =
-                new org.springframework.mock.web.MockMultipartFile("file", "fake.png", "image/png", fakeBytes);
-
-        assertThatThrownBy(() -> companyService.uploadLogo(500L, file))
-                .isInstanceOf(com.rms.common.exception.RmsException.class)
-                .satisfies(e -> assertThat(((com.rms.common.exception.RmsException) e).getErrorCode())
-                        .isEqualTo(com.rms.common.exception.ErrorCode.ERR_INVALID_FILE_TYPE));
+    private MockMultipartFile logo(byte[] bytes) {
+        return new MockMultipartFile("file", "logo.png", "image/png", bytes);
     }
 }

@@ -13,7 +13,6 @@ import java.util.List;
 
 public interface JobRepository extends JpaRepository<Job, Long> {
 
-    List<Job> findByCompanyId(Long companyId);
     List<Job> findByTenantId(java.util.UUID tenantId);
     Page<Job> findByTenantId(java.util.UUID tenantId, Pageable pageable);
     Page<Job> findByTenantIdAndStatus(java.util.UUID tenantId, JobStatus status, Pageable pageable);

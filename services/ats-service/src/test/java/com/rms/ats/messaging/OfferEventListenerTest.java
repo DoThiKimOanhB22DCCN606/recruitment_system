@@ -2,44 +2,38 @@ package com.rms.ats.messaging;
 
 import com.rms.ats.service.ApplicationService;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.UUID;
 
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 
-@ExtendWith(MockitoExtension.class)
 class OfferEventListenerTest {
 
-    @Mock
-    private ApplicationService applicationService;
-
-    @InjectMocks
-    private OfferEventListener listener;
-
     @Test
-    void onOfferExpiredInvokesApplicationService() {
-        UUID offerId = UUID.randomUUID();
+    void declinedOfferStatusIsForwardedToAts() {
+        ApplicationService service = mock(ApplicationService.class);
+        OfferEventListener listener = new OfferEventListener(service);
         UUID applicationId = UUID.randomUUID();
         UUID tenantId = UUID.randomUUID();
 
-        OfferEventListener.OfferExpiredEvent event =
-                new OfferEventListener.OfferExpiredEvent(offerId, applicationId, tenantId);
+        listener.onOfferStatusChanged(new OfferEventListener.OfferStatusChangedEvent(
+                UUID.randomUUID(), applicationId, tenantId, "SENT", "DECLINED"));
 
-        listener.onOfferExpired(event);
-
-        verify(applicationService).handleOfferExpired(offerId, applicationId, tenantId);
+        verify(service).handleOfferDeclined(applicationId, tenantId);
     }
 
     @Test
-    void onOfferExpiredIgnoresNullEventOrNullAppId() {
-        listener.onOfferExpired(null);
-        listener.onOfferExpired(new OfferEventListener.OfferExpiredEvent(UUID.randomUUID(), null, UUID.randomUUID()));
+    void unrelatedOfferStatusChangesDoNotCreateDeclinedNotifications() {
+        ApplicationService service = mock(ApplicationService.class);
+        OfferEventListener listener = new OfferEventListener(service);
 
-        verify(applicationService, never()).handleOfferExpired(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        listener.onOfferStatusChanged(new OfferEventListener.OfferStatusChangedEvent(
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "DRAFT", "SENT"));
+        listener.onOfferStatusChanged(new OfferEventListener.OfferStatusChangedEvent(
+                UUID.randomUUID(), null, UUID.randomUUID(), "SENT", "DECLINED"));
+
+        verifyNoInteractions(service);
     }
 }

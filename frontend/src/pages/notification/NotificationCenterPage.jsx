@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatDateTime } from '../../utils/dates';
 import {
   Container,
   Typography,
@@ -41,15 +42,15 @@ export default function NotificationCenterPage() {
 
   useEffect(() => {
     fetchNotifications(true);
-    const intervalId = window.setInterval(() => fetchNotifications(), 30000);
-    return () => window.clearInterval(intervalId);
+    const refresh = () => fetchNotifications();
+    window.addEventListener('notifications-updated', refresh);
+    return () => window.removeEventListener('notifications-updated', refresh);
   }, []);
 
   const handleMarkAllRead = async () => {
     try {
       await notificationApi.markAllAsRead();
       window.dispatchEvent(new Event('notifications-updated'));
-      fetchNotifications();
     } catch (e) {
       setError(e.message || 'Không thể đánh dấu đã đọc tất cả.');
     }
@@ -59,14 +60,13 @@ export default function NotificationCenterPage() {
     try {
       await notificationApi.markAsRead(id);
       window.dispatchEvent(new Event('notifications-updated'));
-      fetchNotifications();
     } catch (e) {
       setError(e.message || 'Không thể đánh dấu thông báo đã đọc.');
     }
   };
 
   return (
-    <Container maxWidth="md" disableGutters>
+    <Container maxWidth="md" disableGutters sx={{ ml: 0 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
         <Typography variant="h5" fontWeight={700}>
           Trung tâm thông báo
@@ -139,7 +139,7 @@ export default function NotificationCenterPage() {
                           </Button>
                         )}
                         <Typography variant="caption" color="text.secondary">
-                          {item.createdAt ? new Date(item.createdAt).toLocaleString('vi-VN') : 'Vừa xong'}
+                          {item.createdAt ? formatDateTime(item.createdAt, true) : 'Vừa xong'}
                         </Typography>
                       </>
                     }

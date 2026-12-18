@@ -1,8 +1,10 @@
 package com.rms.job.service;
 
 import com.rms.job.dto.request.JobCreateRequest;
+import com.rms.job.dto.request.JobSearchRequest;
 import com.rms.job.dto.request.JobStatusChangeRequest;
 import com.rms.job.dto.response.JobResponse;
+import com.rms.job.document.JobDocument;
 import com.rms.job.entity.Job;
 import com.rms.job.entity.JobStatus;
 import com.rms.job.messaging.JobEventPublisher;
@@ -15,9 +17,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -41,7 +45,7 @@ class JobServiceImplTest {
     @Mock private com.rms.job.repository.search.JobSearchRepository jobSearchRepository;
     @Mock private JobEventPublisher jobEventPublisher;
     @Mock private com.rms.job.client.AtsClient atsClient;
-    @Mock private com.rms.job.client.CompanyClient companyClient;
+    @Mock private com.rms.job.client.TenantClient tenantClient;
 
     private JobService jobService;
 
@@ -56,11 +60,10 @@ class JobServiceImplTest {
                 new JobMapper(),
                 jobEventPublisher,
                 atsClient,
-                companyClient,
+                tenantClient,
                 new com.fasterxml.jackson.databind.ObjectMapper()
         );
-        lenient().when(companyClient.getCompanyByTenant(eq(TENANT_ID), any(UUID.class)))
-                .thenReturn(new com.rms.job.client.CompanyClient.CompanyInfo(42L, "Shared Company", null, true));
+        lenient().when(tenantClient.getName(TENANT_ID)).thenReturn("Shared Company");
     }
 
     @Test
@@ -104,9 +107,24 @@ class JobServiceImplTest {
 
         assertThat(response.getStatus()).isEqualTo(JobStatus.DRAFT);
         assertThat(response.getTenantId()).isEqualTo(TENANT_ID);
-        assertThat(response.getCompanyId()).isEqualTo(42L);
         assertThat(response.getCompanyName()).isEqualTo("Shared Company");
+        verify(tenantClient).getName(TENANT_ID);
         verify(jobEventPublisher).publishJobCreated(eq(101L), eq(TENANT_ID), eq("Senior Java Engineer"), eq(HR_ADMIN_ID));
+    }
+
+    @Test
+    void searchUsesTheStoredTenantAfterLegacyOwnershipMigration() {
+        JobSearchRequest request = new JobSearchRequest();
+        UUID oldTenant = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        JobDocument document = JobDocument.builder().jobId(101L).tenantId(oldTenant).title("Indexed job").build();
+        when(jobSearchRepository.search(request)).thenReturn(new PageImpl<>(List.of(document)));
+        when(jobRepository.findAllById(List.of(101L)))
+                .thenReturn(List.of(Job.builder().id(101L).tenantId(TENANT_ID).build()));
+
+        var searchResult = jobService.search(request).getContent().getFirst();
+
+        assertThat(searchResult.getTenantId()).isEqualTo(TENANT_ID);
+        assertThat(searchResult.getTitle()).isEqualTo("Indexed job");
     }
 
     @Test
@@ -163,7 +181,8 @@ class JobServiceImplTest {
         JobResponse response = jobService.changeStatus(103L, request, HR_ADMIN_ID, TENANT_ID, "HR_ADMIN");
 
         assertThat(response.getStatus()).isEqualTo(JobStatus.PUBLISHED);
-        verify(jobEventPublisher).publishApprovalOutcome(eq(103L), eq(TENANT_ID), eq(RECRUITER_ID), eq("APPROVED"), isNull());
+        verify(jobEventPublisher).publishApprovalOutcome(eq(103L), eq(TENANT_ID), eq(RECRUITER_ID),
+                eq("APPROVED"), eq("DevOps Engineer"), isNull());
     }
 
     @Test
@@ -222,7 +241,8 @@ class JobServiceImplTest {
         JobResponse response = jobService.changeStatus(104L, request, HR_ADMIN_ID, TENANT_ID, "HR_ADMIN");
 
         assertThat(response.getStatus()).isEqualTo(JobStatus.DRAFT);
-        verify(jobEventPublisher).publishApprovalOutcome(eq(104L), eq(TENANT_ID), eq(RECRUITER_ID), eq("REJECTED"), eq("Salary range does not meet departmental budget."));
+        verify(jobEventPublisher).publishApprovalOutcome(eq(104L), eq(TENANT_ID), eq(RECRUITER_ID),
+                eq("REJECTED"), eq("Marketing Lead"), eq("Salary range does not meet departmental budget."));
     }
 
     @Test

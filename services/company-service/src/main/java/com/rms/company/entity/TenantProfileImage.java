@@ -7,15 +7,15 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "company_images")
+@Table(schema = "iam_db", name = "tenant_profile_images")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
-public class CompanyImage {
+public class TenantProfileImage {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "company_id", nullable = false)
-    private Company company;
+    @JoinColumn(name = "tenant_profile_id", nullable = false)
+    private TenantProfile profile;
 
     @Column(name = "object_key", nullable = false)
     private String objectKey;

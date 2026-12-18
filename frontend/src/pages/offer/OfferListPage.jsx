@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatDate } from '../../utils/dates';
 import {
   Container,
   Typography,
@@ -138,7 +139,7 @@ export default function OfferListPage() {
   };
 
   return (
-    <Container maxWidth="lg" disableGutters>
+    <Container maxWidth="lg" disableGutters sx={{ ml: 0 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
         <div>
           <Typography variant="h5" fontWeight={700}>
@@ -203,11 +204,21 @@ export default function OfferListPage() {
                       {formatMoney(item.proposedSalary ?? 0)} {item.currency || 'VND'}
                     </Typography>
                   </TableCell>
-                  <TableCell>{item.startDate || 'Thoả thuận'}</TableCell>
-                  <TableCell>{item.expiryDate || '7 ngày'}</TableCell>
+                  <TableCell>{item.startDate ? formatDate(item.startDate) : 'Thoả thuận'}</TableCell>
+                  <TableCell>{item.expiryDate ? formatDate(item.expiryDate) : '7 ngày'}</TableCell>
                   <TableCell>{getStatusChip(item.status)}</TableCell>
                   <TableCell align="right">
                     <Stack direction="row" spacing={1} justifyContent="flex-end">
+                      {isEmployer && item.status === 'DRAFT' && (
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          component={RouterLink}
+                          to={`/employer/offers/${item.id}/edit`}
+                        >
+                          Chỉnh sửa
+                        </Button>
+                      )}
                       {isEmployer && item.status === 'DRAFT' && (
                         <Button
                           size="small"

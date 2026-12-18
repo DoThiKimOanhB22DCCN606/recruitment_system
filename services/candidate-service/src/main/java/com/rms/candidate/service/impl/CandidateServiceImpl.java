@@ -200,7 +200,7 @@ public class CandidateServiceImpl implements CandidateService {
         if (file == null || file.isEmpty() || file.getSize() > 5_242_880) {
             throw new com.rms.common.exception.RmsException(
                     com.rms.common.exception.ErrorCode.ERR_FILE_TOO_LARGE,
-                    "File size exceeds 5MB limit");
+                    "Tệp CV vượt quá 5 MB. Vui lòng chọn tệp khác.");
         }
 
         try (var is = file.getInputStream()) {
@@ -209,7 +209,7 @@ public class CandidateServiceImpl implements CandidateService {
             if (read < 4 || header[0] != 0x25 || header[1] != 0x50 || header[2] != 0x44 || header[3] != 0x46) {
                 throw new com.rms.common.exception.RmsException(
                         com.rms.common.exception.ErrorCode.ERR_INVALID_FILE_TYPE,
-                        "Invalid file format: only valid PDF files are permitted");
+                        "Tệp PDF không hợp lệ. Vui lòng chọn tệp PDF khác.");
             }
         } catch (com.rms.common.exception.RmsException e) {
             throw e;

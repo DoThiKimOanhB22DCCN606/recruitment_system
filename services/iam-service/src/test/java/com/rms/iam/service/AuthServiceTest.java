@@ -10,15 +10,12 @@ import com.rms.iam.entity.User;
 import com.rms.iam.entity.UserStatus;
 import com.rms.iam.mapper.UserMapper;
 import com.rms.iam.messaging.IamEventPublisher;
-import com.rms.iam.repository.EmailVerificationTokenRepository;
 import com.rms.iam.repository.PasswordResetTokenRepository;
 import com.rms.iam.repository.RefreshTokenRepository;
-import com.rms.iam.repository.TenantRepository;
 import com.rms.iam.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -39,12 +36,6 @@ class AuthServiceTest {
     private UserRepository userRepository;
 
     @Mock
-    private TenantRepository tenantRepository;
-
-    @Mock
-    private EmailVerificationTokenRepository emailVerificationTokenRepository;
-
-    @Mock
     private RefreshTokenRepository refreshTokenRepository;
 
     @Mock
@@ -60,9 +51,6 @@ class AuthServiceTest {
     private IamEventPublisher iamEventPublisher;
 
     @Mock
-    private RegistrationOtpEmailService registrationOtpEmailService;
-
-    @Mock
     private TokenBlacklistService tokenBlacklistService;
 
     @Mock
@@ -74,14 +62,11 @@ class AuthServiceTest {
     void setUp() {
         authService = new AuthService(
                 userRepository,
-                tenantRepository,
-                emailVerificationTokenRepository,
                 refreshTokenRepository,
                 passwordResetTokenRepository,
                 passwordEncoder,
                 jwtTokenProvider,
                 iamEventPublisher,
-                registrationOtpEmailService,
                 tokenBlacklistService,
                 userMapper,
                 5, // maxAttempts
@@ -182,6 +167,7 @@ class AuthServiceTest {
 
         assertTrue(rt.isRevoked());
         verify(refreshTokenRepository).save(rt);
+        verifyNoInteractions(tokenBlacklistService);
     }
 
     @Test
@@ -212,7 +198,6 @@ class AuthServiceTest {
         assertTrue(prt.isUsed());
         verify(passwordResetTokenRepository).save(prt);
         verify(passwordResetTokenRepository).invalidateAllByUserId(userId);
-        verify(emailVerificationTokenRepository).invalidateAllByUserId(userId);
         verify(refreshTokenRepository).revokeAllByUserId(userId);
     }
 }

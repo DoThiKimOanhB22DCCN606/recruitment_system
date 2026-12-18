@@ -53,18 +53,6 @@ public class AuthController {
         return authResponse;
     }
 
-    @PostMapping("/verify-email")
-    @ResponseStatus(HttpStatus.OK)
-    public void verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
-        authService.verifyEmail(request);
-    }
-
-    @PostMapping("/resend-verification")
-    @ResponseStatus(HttpStatus.OK)
-    public void resendVerification(@Valid @RequestBody ForgotPasswordRequest request) {
-        authService.resendVerification(request.getEmail());
-    }
-
     @PostMapping("/forgot-password")
     @ResponseStatus(HttpStatus.OK)
     public void forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {

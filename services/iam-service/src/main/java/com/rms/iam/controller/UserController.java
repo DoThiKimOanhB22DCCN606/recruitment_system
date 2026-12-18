@@ -7,11 +7,13 @@ import org.springframework.web.bind.annotation.*;
 
 import com.rms.iam.dto.request.InviteUserRequest;
 import com.rms.iam.dto.request.CreateRecruiterRequest;
+import com.rms.iam.dto.request.UpdateRecruiterRequest;
 import com.rms.iam.dto.response.UserDto;
 import com.rms.iam.service.InvitationService;
 import jakarta.validation.Valid;
 
 import java.util.UUID;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/users")
@@ -41,7 +43,29 @@ public class UserController {
     public UserDto createRecruiter(
             @Valid @RequestBody CreateRecruiterRequest request,
             @RequestHeader("X-Tenant-Id") UUID tenantId) {
-        return userService.createRecruiter(request.getEmail(), request.getPassword(), tenantId);
+        return userService.createRecruiter(request.getEmail(), request.getFullName(), request.getPassword(), tenantId);
+    }
+
+    @GetMapping("/recruiters")
+    @PreAuthorize("hasAuthority('HR_ADMIN')")
+    public List<UserDto> getRecruiters(@RequestHeader("X-Tenant-Id") UUID tenantId) {
+        return userService.getRecruiters(tenantId);
+    }
+
+    @PutMapping("/recruiters/{id}")
+    @PreAuthorize("hasAuthority('HR_ADMIN')")
+    public UserDto updateRecruiter(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateRecruiterRequest request,
+            @RequestHeader("X-Tenant-Id") UUID tenantId) {
+        return userService.updateRecruiter(id, request, tenantId);
+    }
+
+    @DeleteMapping("/recruiters/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('HR_ADMIN')")
+    public void deleteRecruiter(@PathVariable UUID id, @RequestHeader("X-Tenant-Id") UUID tenantId) {
+        userService.deleteRecruiter(id, tenantId);
     }
 
     @GetMapping("/me")

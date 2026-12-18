@@ -10,20 +10,25 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "companies")
+@Table(schema = "iam_db", name = "tenant_profiles")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Company {
+public class TenantProfile {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "tenant_id", unique = true)
-    private java.util.UUID tenantId;
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tenant_id", unique = true)
+    private TenantProfileOwner tenant;
+
+    public java.util.UUID getTenantId() {
+        return tenant == null ? null : tenant.getId();
+    }
 
     @Column(name = "owner_user_uuid", unique = true)
     private java.util.UUID ownerUserUuid;
@@ -31,8 +36,16 @@ public class Company {
     @Column(name = "owner_user_id")
     private Long ownerUserId;
 
-    @Column(nullable = false)
-    private String name;
+    @Column(name = "legacy_name")
+    private String legacyName;
+
+    public String getName() {
+        return tenant == null ? legacyName : tenant.getName();
+    }
+
+    public String getTaxCode() {
+        return tenant == null ? legacyTaxCode : tenant.getTaxCode();
+    }
 
     @Column(columnDefinition = "TEXT")
     private String description;
@@ -49,8 +62,8 @@ public class Company {
     @Column(name = "logo_object_key")
     private String logoObjectKey;
 
-    @Column(name = "tax_code")
-    private String taxCode;
+    @Column(name = "legacy_tax_code")
+    private String legacyTaxCode;
 
     @Column(name = "founded_year")
     private Integer foundedYear;
@@ -66,14 +79,14 @@ public class Company {
     private LocalDateTime updatedAt;
 
     @Builder.Default
-    @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    private List<CompanyLocation> locations = new ArrayList<>();
+    @OneToMany(mappedBy = "profile", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<TenantProfileLocation> locations = new ArrayList<>();
 
     @Builder.Default
-    @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    private List<CompanySocialLink> socialLinks = new ArrayList<>();
+    @OneToMany(mappedBy = "profile", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<TenantProfileSocialLink> socialLinks = new ArrayList<>();
 
     @Builder.Default
-    @OneToMany(mappedBy = "company", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
-    private List<CompanyImage> images = new ArrayList<>();
+    @OneToMany(mappedBy = "profile", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<TenantProfileImage> images = new ArrayList<>();
 }

@@ -35,6 +35,14 @@ public class TenantService {
                 .orElseThrow(() -> new RmsException(ErrorCode.ERR_VALIDATION_FAILED, "Tenant not found"));
     }
 
+    public Tenant requireActive(UUID id) {
+        Tenant tenant = getTenant(id);
+        if (tenant.getStatus() != TenantStatus.ACTIVE) {
+            throw new RmsException(ErrorCode.ERR_ACCOUNT_LOCKED, "Tenant is suspended");
+        }
+        return tenant;
+    }
+
     @Transactional
     public Tenant createTenant(Tenant tenant) {
         tenant.setName(tenant.getName().trim());

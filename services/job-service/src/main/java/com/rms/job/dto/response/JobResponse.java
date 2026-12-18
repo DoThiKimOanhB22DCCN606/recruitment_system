@@ -19,7 +19,6 @@ public class JobResponse {
     private Long id;
     private java.util.UUID tenantId;
     private java.util.UUID recruiterId;
-    private Long companyId;
     private String companyName;
     private Long categoryId;
     private String categoryName;

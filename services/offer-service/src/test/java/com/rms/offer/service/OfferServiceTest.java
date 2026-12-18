@@ -3,6 +3,7 @@ package com.rms.offer.service;
 import com.rms.common.exception.ErrorCode;
 import com.rms.common.exception.RmsException;
 import com.rms.offer.client.AtsServiceClient;
+import com.rms.offer.client.OfferEmailContextClient;
 import com.rms.offer.dto.OfferRequest;
 import com.rms.offer.entity.Offer;
 import com.rms.offer.entity.OfferStatus;
@@ -43,6 +44,12 @@ class OfferServiceTest {
     private OfferEventPublisher offerEventPublisher;
 
     @Mock
+    private OfferEmailContextClient offerEmailContextClient;
+
+    @Mock
+    private OfferEmailService offerEmailService;
+
+    @Mock
     private com.rms.offer.repository.AuditLogRepository auditLogRepository;
 
     @InjectMocks
@@ -73,7 +80,7 @@ class OfferServiceTest {
     }
 
     @Test
-    void createDraftOffer_Success() {
+    void createDraftOffer_SavesAndAuditsWithoutPublishing() {
         when(atsServiceClient.validateApplication(applicationId, tenantId)).thenReturn(true);
         when(offerRepository.findAllByApplicationIdAndTenantId(applicationId, tenantId)).thenReturn(Collections.emptyList());
         when(offerRepository.save(any(Offer.class))).thenAnswer(i -> {
@@ -89,8 +96,10 @@ class OfferServiceTest {
         assertEquals(offerId, offer.getId());
         verify(atsServiceClient).validateApplication(applicationId, tenantId);
         verify(offerRepository).save(any(Offer.class));
-        verify(auditLogRepository).save(any());
-        verify(offerEventPublisher).publishOfferStatusChangedEvent(eq(offerId), eq(applicationId), eq(tenantId), isNull(), eq("DRAFT"));
+        verify(auditLogRepository).save(argThat(audit ->
+                "CREATE_DRAFT".equals(audit.getAction()) && offerId.equals(audit.getOfferId())));
+        verifyNoInteractions(offerEventPublisher);
+        verifyNoInteractions(offerEmailContextClient, offerEmailService);
     }
 
     @Test
@@ -153,11 +162,14 @@ class OfferServiceTest {
         offer.setStatus(OfferStatus.DRAFT);
         offer.setApplicationId(applicationId);
 
-        when(offerRepository.findByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
+        when(offerRepository.findForUpdateByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
+        var emailContext = new OfferEmailContextClient.Context("Candidate", "candidate@example.test", "Developer", "Company");
+        when(offerEmailContextClient.get(applicationId, tenantId)).thenReturn(emailContext);
 
         offerService.sendOffer(offerId, tenantId);
 
         assertEquals(OfferStatus.SENT, offer.getStatus());
+        verify(offerEmailService).send(offer, emailContext);
         verify(offerRepository).save(offer);
         verify(auditLogRepository).save(any());
         verify(offerEventPublisher).publishOfferStatusChangedEvent(eq(offerId), eq(applicationId), eq(tenantId), eq("DRAFT"), eq("SENT"));

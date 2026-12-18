@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatDate } from '../../utils/dates';
 import {
   Container,
   Box,
@@ -23,7 +24,6 @@ import {
 import { useParams, useNavigate, Link as RouterLink } from 'react-router-dom';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import CloseIcon from '@mui/icons-material/Close';
-import DescriptionIcon from '@mui/icons-material/Description';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import DownloadIcon from '@mui/icons-material/Download';
 import EventIcon from '@mui/icons-material/Event';
@@ -32,9 +32,9 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { atsApi } from '../../api/atsApi';
 import { jobApi } from '../../api/jobApi';
+import { getAtsStageLabel } from '../../utils/atsStageLabels';
 import AppSnackbar from '../../components/common/AppSnackbar';
 import AiRankingPanel from '../../components/ats/AiRankingPanel';
-import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 
 export default function AtsBoardPage() {
   const { jobId } = useParams();
@@ -210,11 +210,10 @@ export default function AtsBoardPage() {
           <Button
             variant={showRanking ? 'contained' : 'outlined'}
             color="secondary"
-            startIcon={<AutoAwesomeIcon />}
             onClick={() => setShowRanking((current) => !current)}
             disabled={!hasApplications}
           >
-            {showRanking ? 'Ẩn xếp hạng AI' : 'Xếp hạng AI'}
+            {showRanking ? 'Ẩn xếp hạng' : 'Xếp hạng'}
           </Button>
           <Button
             variant="outlined"
@@ -297,7 +296,7 @@ export default function AtsBoardPage() {
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
                   <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: stageColor, flexShrink: 0 }} />
                   <Typography variant="subtitle2" fontWeight={600} noWrap>
-                    {stage.name}
+                    {getAtsStageLabel(stage.name)}
                   </Typography>
                 </Stack>
                 <Chip
@@ -367,7 +366,7 @@ export default function AtsBoardPage() {
                             )}
                           </Stack>
                           <Typography variant="caption" color="text.secondary" display="block">
-                            Ứng tuyển: {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString('vi-VN') : 'Mới'}
+                            Ứng tuyển: {app.appliedAt ? formatDate(app.appliedAt) : 'Mới'}
                           </Typography>
 
                           {app.candidateEmail && (
@@ -378,7 +377,6 @@ export default function AtsBoardPage() {
 
                           {app.cvFileName && (
                             <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 1 }}>
-                              <DescriptionIcon fontSize="small" color="action" />
                               <Typography variant="caption" color="text.secondary">CV:</Typography>
                               <Button
                                 size="small"
@@ -491,7 +489,7 @@ export default function AtsBoardPage() {
               if (isBackward) {
                 return (
                   <Alert severity="warning">
-                    Cảnh báo: Bạn đang chuyển ứng viên lùi về bước trước đó trong quy trình ({currentStage.name} → {targetStage.name}).
+                    Cảnh báo: Bạn đang chuyển ứng viên lùi về bước trước đó trong quy trình ({getAtsStageLabel(currentStage.name)} → {getAtsStageLabel(targetStage.name)}).
                   </Alert>
                 );
               }
@@ -507,7 +505,7 @@ export default function AtsBoardPage() {
             >
               {stages.map((s) => (
                 <MenuItem key={s.id} value={s.id}>
-                  {s.name} {s.terminal ? '(Kết thúc)' : ''}
+                  {getAtsStageLabel(s.name)} {s.terminal ? '(Kết thúc)' : ''}
                 </MenuItem>
               ))}
             </TextField>

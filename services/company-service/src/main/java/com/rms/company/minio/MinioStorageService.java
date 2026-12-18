@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -45,7 +46,7 @@ public class MinioStorageService {
     /** Uploads (or replaces) a company's logo. Returns the object key. */
     public String uploadLogo(Long companyId, MultipartFile file) {
         String objectKey = "companies/%d/logo/%s-%s".formatted(
-                companyId, System.currentTimeMillis(), sanitize(file.getOriginalFilename()));
+                companyId, UUID.randomUUID(), sanitize(file.getOriginalFilename()));
         try (InputStream is = file.getInputStream()) {
             minioClient.putObject(PutObjectArgs.builder()
                     .bucket(logoBucket)

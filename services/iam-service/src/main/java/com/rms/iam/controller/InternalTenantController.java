@@ -28,6 +28,14 @@ public class InternalTenantController {
         return new TenantName(tenantService.getTenant(id).getName());
     }
 
+    @GetMapping("/{id}/offer-sender")
+    public OfferSender getOfferSender(@PathVariable UUID id) {
+        Tenant tenant = tenantService.getTenant(id);
+        return new OfferSender(tenant.getName(), tenant.getContactEmail());
+    }
+
+    public record OfferSender(String name, String contactEmail) {}
+
     @PutMapping("/{id}/name")
     public TenantName updateName(@PathVariable UUID id, @Valid @RequestBody TenantName request) {
         return new TenantName(tenantService.updateTenantName(id, request.name()).getName());

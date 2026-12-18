@@ -12,34 +12,33 @@ import java.time.Duration;
 import java.util.UUID;
 
 @Component
-public class CompanyClient {
+public class TenantClient {
 
     private final RestTemplate restTemplate;
-    private final String companyServiceUrl;
+    private final String iamServiceUrl;
     private final String internalSecret;
 
-    public CompanyClient(RestTemplateBuilder builder,
-                         @Value("${app.internal.company-service-url:${COMPANY_SERVICE_URL:http://localhost:8087}}") String companyServiceUrl,
+    public TenantClient(RestTemplateBuilder builder,
+                         @Value("${app.internal.iam-service-url:${IAM_SERVICE_URL:http://localhost:8081}}") String iamServiceUrl,
                          @Value("${app.internal.secret:${rms.internal-secret:${INTERNAL_SECRET:uuid-internal-secret-12345}}}") String internalSecret) {
         this.restTemplate = builder
                 .setConnectTimeout(Duration.ofSeconds(3))
                 .setReadTimeout(Duration.ofSeconds(5))
                 .build();
-        this.companyServiceUrl = companyServiceUrl;
+        this.iamServiceUrl = iamServiceUrl;
         this.internalSecret = internalSecret;
     }
 
-    public CompanyInfo getCompanyByTenant(UUID tenantId, UUID userId) {
+    public String getName(UUID tenantId) {
         HttpHeaders headers = new HttpHeaders();
         headers.set("X-Internal-Secret", internalSecret);
-        String url = companyServiceUrl + "/internal/company/tenant/" + tenantId + "/resolve?userId=" + userId;
-        CompanyInfo company = restTemplate.exchange(url, HttpMethod.POST,
-                new HttpEntity<>(headers), CompanyInfo.class).getBody();
-        if (company == null || company.id() == null) {
-            throw new IllegalStateException("Company profile is unavailable for tenant " + tenantId);
+        TenantName tenant = restTemplate.exchange(iamServiceUrl + "/internal/tenants/{id}",
+                HttpMethod.GET, new HttpEntity<>(headers), TenantName.class, tenantId).getBody();
+        if (tenant == null || tenant.name() == null || tenant.name().isBlank()) {
+            throw new IllegalStateException("Tenant name is unavailable for tenant " + tenantId);
         }
-        return company;
+        return tenant.name();
     }
 
-    public record CompanyInfo(Long id, String name, String logoUrl, boolean verified) {}
+    public record TenantName(String name) {}
 }

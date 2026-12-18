@@ -17,15 +17,15 @@ You do **not** need to seed again.
    docker compose up -d --no-build
    ```
 
-3. Wait about 2–3 minutes. The AI matching service needs up to 120 s before `rms-ats` and
-   `rms-candidate` can start. The backend is ready when this command returns job data instead of
-   an error:
+3. Wait for the backend services to start. AI matching is optional and disabled by default, so
+   `rms-ats` and `rms-candidate` can start without the model folder. The backend is ready when this
+   command returns job data instead of an error:
 
    ```powershell
    curl.exe "http://localhost:8080/api/v1/jobs?page=0&size=1"
    ```
 
-   `docker compose ps` should list 14 containers as `Up` (the services with health checks show
+   `docker compose ps` should list the regular application containers as `Up` (the services with health checks show
    `healthy`). If one shows `Exited`, start it again with `docker compose up -d --no-build <name>`,
    for example `rms-ats`.
 
@@ -68,16 +68,18 @@ needed.
 2. Rebuild and restart the matching containers:
 
    ```powershell
-   docker compose build rms-ai-matching rms-candidate rms-job rms-ats
-   docker compose up -d --no-build rms-ai-matching rms-candidate rms-job rms-ats
+   docker compose build rms-candidate rms-job rms-ats
+   docker compose up -d --no-build rms-candidate rms-job rms-ats
    ```
 
-   The command above is what the AI ranking explanation and job recommendation work needs. For
-   other changes, list only what you changed. Module folder → container: `services/iam-service` →
+   This starts the regular services without the AI model. AI ranking and job recommendations require
+   the model folder `E9_biencoder_combined`; to opt in, build and start AI explicitly with
+   `docker compose --profile ai up -d --build rms-ai-matching`. For other changes, list only what you
+   changed. Module folder → container: `services/iam-service` →
    `rms-iam`, `candidate-service` → `rms-candidate`, `job-service` → `rms-job`, `ats-service` →
    `rms-ats`, `company-service` → `rms-company`, `interview-service` → `rms-interview`,
    `offer-service` → `rms-offer`, `gateway/api-gateway` → `rms-gateway`. `services/ai-matching` →
-   `rms-ai-matching` needs no Maven step. A change in `shared/rms-common` means rebuilding every
+   `rms-ai-matching` needs no Maven step and is optional. A change in `shared/rms-common` means rebuilding every
    service that uses it (iam, candidate, company, job, ats, offer, gateway).
 
 3. Frontend changes need nothing: `npm run dev` reloads automatically. If the page looks old, press
@@ -93,8 +95,9 @@ After any of the cases above, a two-minute check in the browser (password `Demo1
 | same | **Vì sao gợi ý?** on the first card | Profile sections with green/red bars, "Bổ sung: MySQL", seniority fits |
 | `hr@demo.rms` | ATS board of **Junior Java Developer** → **Xếp hạng AI** → **Vì sao?** | Ranked applicants and the same kind of explanation |
 
-If the recommendations page shows "tạm thời gián đoạn" (temporarily unavailable), the AI service
-is still starting; wait a minute and press **Cập nhật gợi ý**.
+AI ranking and job recommendations are unavailable when the optional AI service is disabled. To use
+them, provide `E9_biencoder_combined` in the repository root and start the service with the `ai`
+profile; this loads the model and uses additional memory.
 
 The AI service has two optional settings with defaults that suit the demo:
 `JOB_EMBEDDING_CACHE_SIZE` (5000 cached job texts) and `JD_MATCH_MIN_SIMILARITY` (0.5, the cut-off

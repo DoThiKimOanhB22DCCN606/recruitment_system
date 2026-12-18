@@ -6,7 +6,7 @@ import {
 import MenuIcon from '@mui/icons-material/Menu';
 import { isNavItemActive } from './navConfig';
 
-export const SIDEBAR_EXPANDED = 272;
+export const SIDEBAR_EXPANDED = 320;
 export const SIDEBAR_COLLAPSED = 88;
 export const SHELL_GAP = 16;
 
@@ -49,7 +49,7 @@ function NavItems({ items, collapsed, onNavigate }) {
               borderRadius: '6px',
               my: 0.5,
               px: 1.5,
-              minHeight: 44,
+              minHeight: collapsed ? 44 : 48,
               justifyContent: collapsed ? 'center' : 'flex-start',
               color: 'grey.900',
               '&:hover': { bgcolor: 'grey.100' },
@@ -63,7 +63,7 @@ function NavItems({ items, collapsed, onNavigate }) {
               <ListItemText
                 primary={item.label}
                 sx={{ my: 0.5 }}
-                primaryTypographyProps={{ fontSize: '0.875rem', lineHeight: 1.35, fontWeight: active ? 600 : 500 }}
+                primaryTypographyProps={{ fontSize: '1rem', lineHeight: 1.4, fontWeight: active ? 600 : 500 }}
               />
             )}
           </ListItemButton>
@@ -115,7 +115,7 @@ export default function Sidebar({ items, collapsed, onToggle, isDesktop, mobileO
       <Drawer
         open={mobileOpen}
         onClose={onMobileClose}
-        PaperProps={{ sx: { width: SIDEBAR_EXPANDED, bgcolor: 'transparent', boxShadow: 'none', border: 0, p: 2 } }}
+        PaperProps={{ sx: { width: SIDEBAR_EXPANDED, maxWidth: '100%', bgcolor: 'transparent', boxShadow: 'none', border: 0, p: 2 } }}
       >
         <SidebarPanel items={items} collapsed={false} onNavigate={onMobileClose} homePath={homePath} />
       </Drawer>

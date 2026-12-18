@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { formatDate } from '../../utils/dates';
 import {
   Container,
   Typography,
@@ -10,32 +11,27 @@ import {
   TableBody,
   Button,
   Chip,
-  Stack,
   Box,
   CircularProgress,
   Alert,
 } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import CancelIcon from '@mui/icons-material/Cancel';
 import { atsApi } from '../../api/atsApi';
 import { jobApi } from '../../api/jobApi';
 import { companyApi } from '../../api/companyApi';
-import AppSnackbar from '../../components/common/AppSnackbar';
 
 export default function CandidateApplicationsPage() {
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [toast, setToast] = useState({ open: false, severity: 'success', message: '' });
-  const closeToast = () => setToast((current) => ({ ...current, open: false }));
-  const showToast = (message, severity = 'success') => setToast({ open: true, severity, message });
 
   const fetchApplications = async () => {
     setLoading(true);
     setError(null);
     try {
       const data = await atsApi.getCandidateApplications();
-      const items = Array.isArray(data) ? data : data?.content || [];
+      const items = (Array.isArray(data) ? data : data?.content || [])
+        .filter((application) => application.status !== 'WITHDRAWN');
       const jobIds = [...new Set(items.map((application) => application.jobId).filter(Boolean))];
       const jobEntries = await Promise.all(jobIds.map(async (jobId) => {
         try {
@@ -74,22 +70,9 @@ export default function CandidateApplicationsPage() {
     fetchApplications();
   }, []);
 
-  const handleWithdraw = async (applicationId) => {
-    const reason = prompt('Nhập lý do rút hồ sơ ứng tuyển:');
-    if (reason === null) return;
-    try {
-      await atsApi.withdraw(applicationId, reason || 'Rút hồ sơ tự nguyện');
-      showToast('Bạn đã rút hồ sơ ứng tuyển.');
-      fetchApplications();
-    } catch (err) {
-      showToast(err.message || 'Không thể rút hồ sơ ứng tuyển.', 'error');
-    }
-  };
-
   const getStatusChip = (application) => {
     if (application.status === 'HIRED') return <Chip label="Đã trúng tuyển" color="success" size="small" />;
     if (application.status === 'REJECTED') return <Chip label="Đã từ chối" color="error" size="small" />;
-    if (application.status === 'WITHDRAWN') return <Chip label="Đã rút hồ sơ" size="small" />;
 
     const stage = (application.currentStageName || application.stageName || '').trim().toLowerCase();
     if (['new', 'sourced', 'mới ứng tuyển', 'đã nộp'].includes(stage)) {
@@ -108,7 +91,7 @@ export default function CandidateApplicationsPage() {
   };
 
   return (
-    <Container maxWidth="lg" disableGutters>
+    <Container maxWidth="lg" disableGutters sx={{ ml: 0 }}>
       <Typography variant="h5" fontWeight={700} gutterBottom>
         Hồ sơ ứng tuyển của tôi
       </Typography>
@@ -129,7 +112,7 @@ export default function CandidateApplicationsPage() {
       ) : applications.length === 0 ? (
         <Paper sx={{ p: 6, textAlign: 'center', borderRadius: 2 }}>
           <Typography color="text.secondary" gutterBottom>
-            Bạn chưa nộp hồ sơ ứng tuyển vào vị trí nào.
+            Không có hồ sơ ứng tuyển để hiển thị.
           </Typography>
           <Button component={RouterLink} to="/" variant="contained" sx={{ mt: 2 }}>
             Khám phá việc làm ngay
@@ -143,7 +126,6 @@ export default function CandidateApplicationsPage() {
                 <TableCell sx={{ fontWeight: 700 }}>Vị trí ứng tuyển / Công ty</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Ngày nộp</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
-                <TableCell sx={{ fontWeight: 700 }} align="right">Hành động</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -159,35 +141,16 @@ export default function CandidateApplicationsPage() {
                   </TableCell>
                   <TableCell>
                     {app.appliedAt
-                      ? new Date(app.appliedAt).toLocaleDateString('vi-VN')
+                      ? formatDate(app.appliedAt)
                       : 'Mới đây'}
                   </TableCell>
                   <TableCell>{getStatusChip(app)}</TableCell>
-                  <TableCell align="right">
-                    {app.status === 'ACTIVE' && (
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        color="error"
-                        startIcon={<CancelIcon />}
-                        onClick={() => handleWithdraw(app.id)}
-                      >
-                        Rút hồ sơ
-                      </Button>
-                    )}
-                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </Paper>
       )}
-      <AppSnackbar
-        open={toast.open}
-        severity={toast.severity}
-        message={toast.message}
-        onClose={closeToast}
-      />
     </Container>
   );
 }

@@ -21,6 +21,10 @@ export const atsApi = {
     });
   },
   getBoard: (jobId) => apiClient.get(`/api/v1/employer/jobs/${toAtsJobId(jobId)}/ats`),
+  getStageApplications: (jobId, stageId, page = 0) =>
+    apiClient.get(`/api/v1/employer/jobs/${toAtsJobId(jobId)}/ats/stages/${stageId}/applications`, {
+      params: { page, size: 50 },
+    }),
   // AI ranking scores every applicant against the job, so allow longer than the default timeout.
   getRankedMatches: (jobId) => apiClient.get(`/api/v1/employer/jobs/${toAtsJobId(jobId)}/ats/matches`, { timeout: 120000 }),
   getMatchExplanation: (jobId, applicationId) =>
@@ -28,7 +32,19 @@ export const atsApi = {
   getApplication: (applicationId) => apiClient.get(`/api/v1/applications/${applicationId}`),
   getApplicationCv: (applicationId) => apiClient.get(`/api/v1/applications/${applicationId}/cv`, { responseType: 'blob' }),
   moveStage: (applicationId, data) => apiClient.patch(`/api/v1/applications/${applicationId}/stage`, data),
-  withdraw: (applicationId, reason) => apiClient.post(`/api/v1/applications/${applicationId}/withdraw`, { reason }),
   getCandidateApplications: (page = 0, size = 20) => apiClient.get(`/api/v1/candidate/applications?page=${page}&size=${size}`),
+  hasCandidateApplied: async (jobId) => {
+    let page = 0;
+    let totalPages;
+    do {
+      const result = await atsApi.getCandidateApplications(page, 50);
+      if (result.content.some((application) => String(application.jobId) === String(jobId))) {
+        return true;
+      }
+      totalPages = result.totalPages;
+      page += 1;
+    } while (page < totalPages);
+    return false;
+  },
   getApplicationHistory: (applicationId) => apiClient.get(`/api/v1/applications/${applicationId}/stage-history`),
 };

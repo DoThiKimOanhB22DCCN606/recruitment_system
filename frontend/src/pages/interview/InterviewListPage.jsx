@@ -1,4 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { dateFormatError, formatDate, formatDateInput, formatDateTime, parseDateInput } from '../../utils/dates';
+import InterviewTimeSlots from '../../components/interview/InterviewTimeSlots';
+import { interviewTypeLabels } from '../../utils/interviewOptions';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Container,
   Typography,
@@ -26,6 +30,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import AddIcon from '@mui/icons-material/Add';
 import RateReviewIcon from '@mui/icons-material/RateReview';
 import CancelIcon from '@mui/icons-material/Cancel';
+import EditIcon from '@mui/icons-material/Edit';
 import { interviewApi } from '../../api/interviewApi';
 import { atsApi } from '../../api/atsApi';
 import { jobApi } from '../../api/jobApi';
@@ -33,9 +38,68 @@ import { companyApi } from '../../api/companyApi';
 import { useAuth } from '../../context/AuthContext';
 import AppSnackbar from '../../components/common/AppSnackbar';
 
+const recommendations = {
+  PROCEED: 'Đạt yêu cầu - Đề xuất chuyển tiếp',
+  OFFER: 'Đạt yêu cầu - Đề xuất gửi lời mời nhận việc',
+  REJECT: 'Không đạt yêu cầu',
+  SECOND_OPINION: 'Cần phỏng vấn thêm',
+};
+
+const emptySlot = { date: '', startTime: '08:00', endTime: '09:00' };
+const minutesOf = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const timeOf = (minutes) => `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+const interviewColumns = [
+  { width: '17%' },
+  { label: 'Vòng phỏng vấn', width: '12%' },
+  { label: 'Thời gian', width: '17%' },
+  { label: 'Thời lượng', width: '9%' },
+  { label: 'Địa điểm / link', width: '15%' },
+  { label: 'Trạng thái', width: '14%' },
+  { label: 'Hành động', width: '16%' },
+];
+
+const interviewTableStyles = {
+  tableLayout: 'fixed',
+  '& .MuiTableCell-root': { px: { xs: 1, md: 1.25, xl: 2 }, overflowWrap: 'anywhere' },
+  '& .MuiTableCell-head': { whiteSpace: 'normal' },
+  '& .MuiChip-root': { maxWidth: '100%', height: 'auto', minHeight: 24 },
+  '& .MuiChip-label': { whiteSpace: 'normal', py: 0.25 },
+  '@media (max-width:899.95px)': {
+    display: 'block',
+    '& .MuiTableHead-root': { display: 'none' },
+    '& .MuiTableBody-root': { display: 'block' },
+    '& .MuiTableBody-root .MuiTableRow-root': {
+      display: 'grid',
+      gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+      p: 1,
+      borderBottom: 1,
+      borderColor: 'divider',
+      '&:last-child': { borderBottom: 0 },
+    },
+    '& .MuiTableBody-root .MuiTableCell-root': {
+      display: 'block',
+      textAlign: 'left',
+      borderBottom: 0,
+      py: 0.75,
+      '&::before': {
+        content: 'attr(data-label)',
+        display: 'block',
+        color: 'text.secondary',
+        fontSize: '0.75rem',
+        mb: 0.25,
+      },
+    },
+    '& .MuiTableBody-root .MuiTableCell-root:first-of-type, & .MuiTableBody-root .MuiTableCell-root:last-of-type': {
+      gridColumn: '1 / -1',
+    },
+  },
+};
+
 export default function InterviewListPage() {
   const { hasRole, user } = useAuth();
   const isEmployer = hasRole(['HR_ADMIN', 'RECRUITER']);
+  const queryClient = useQueryClient();
 
   const [interviews, setInterviews] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,6 +116,18 @@ export default function InterviewListPage() {
   const [feedbackNotes, setFeedbackNotes] = useState('');
   const [recommendation, setRecommendation] = useState('PROCEED');
   const [submittingFeedback, setSubmittingFeedback] = useState(false);
+  const [viewingFeedback, setViewingFeedback] = useState(null);
+  const [cancellingInterview, setCancellingInterview] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
+  const feedbackQuery = useQuery({
+    queryKey: ['interview-feedback', user?.userId, viewingFeedback?.id],
+    queryFn: () => interviewApi.getFeedbacks(viewingFeedback.id),
+    enabled: isEmployer && Boolean(viewingFeedback),
+  });
+  const [editingInterview, setEditingInterview] = useState(null);
+  const [editForm, setEditForm] = useState(null);
+  const [editError, setEditError] = useState('');
+  const [savingInterview, setSavingInterview] = useState(false);
 
   const fetchInterviews = async () => {
     setLoading(true);
@@ -68,6 +144,7 @@ export default function InterviewListPage() {
             const application = response?.data || response?.application || response;
             return {
               ...item,
+              jobTitle: application?.jobTitle || item.jobTitle,
               candidateName: application?.candidateName
                 || application?.candidateFullName
                 || application?.candidate?.fullName
@@ -154,6 +231,8 @@ export default function InterviewListPage() {
       });
       setOpenFeedback(false);
       showToast('Đã lưu đánh giá phỏng vấn.');
+      queryClient.invalidateQueries({ queryKey: ['interview-feedback', user?.userId, selectedInterview.id] });
+      setViewingFeedback(selectedInterview);
       fetchInterviews();
     } catch (err) {
       showToast(err.message || 'Không thể gửi đánh giá phỏng vấn.', 'error');
@@ -162,15 +241,99 @@ export default function InterviewListPage() {
     }
   };
 
-  const handleCancelInterview = async (interviewId) => {
-    const reason = prompt('Nhập lý do hủy buổi phỏng vấn:');
-    if (reason === null) return;
+  const handleCancelInterview = async () => {
+    if (!cancellingInterview || cancelling) return;
+    setCancelling(true);
     try {
-      await interviewApi.cancel(interviewId, reason || 'Cancelled by recruiter');
+      await interviewApi.cancel(cancellingInterview.id);
+      setCancellingInterview(null);
       showToast('Đã hủy lịch phỏng vấn.');
       fetchInterviews();
     } catch (err) {
       showToast(err.message || 'Không thể hủy phỏng vấn.', 'error');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const openEditInterview = (item) => {
+    setEditingInterview(item);
+    setEditForm(null);
+    setEditError('');
+  };
+
+  const closeEditInterview = () => {
+    setEditingInterview(null);
+    setEditForm(null);
+    setEditError('');
+  };
+
+  const editingId = editingInterview?.id;
+  const editDetails = useQuery({
+    queryKey: ['interview-edit', editingId],
+    queryFn: () => interviewApi.getInterviewById(editingId),
+    enabled: Boolean(editingId),
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  useEffect(() => {
+    if (!editingId || editDetails.data?.id !== editingId || editDetails.isFetching) return;
+    const item = editDetails.data;
+    const awaitingSelection = item.status === 'AWAITING_CANDIDATE_SELECTION';
+    const startTime = String(item.startTime || '').slice(0, 5);
+    const legacyLink = /^https?:\/\//i.test(item.locationOrUrl || '');
+    setEditForm({
+      updatedAt: item.updatedAt,
+      awaitingSelection,
+      interviewType: item.interviewType || '',
+      location: item.location ?? (legacyLink ? '' : item.locationOrUrl || ''),
+      meetingUrl: item.meetingUrl ?? (legacyLink ? item.locationOrUrl : ''),
+      interviewerEmails: (item.interviewerEmails || []).join(', '),
+      slots: awaitingSelection ? item.timeSlots.map((slot) => ({
+        date: formatDateInput(slot.date), startTime: slot.startTime.slice(0, 5), endTime: slot.endTime.slice(0, 5),
+      })) : [{ date: formatDateInput(item.scheduledDate), startTime,
+        endTime: startTime ? timeOf(minutesOf(startTime) + item.durationMinutes) : '' }],
+    });
+  }, [editingId, editDetails.data, editDetails.isFetching]);
+
+  const changeEditField = (name, value) => setEditForm((form) => ({ ...form, [name]: value }));
+
+  const handleSaveInterview = async () => {
+    if (!editingInterview || !editForm || savingInterview) return;
+    setEditError('');
+    const slots = editForm.slots.map((slot) => ({ ...slot, date: parseDateInput(slot.date) }));
+    if (slots.some((slot) => !slot.date || !slot.startTime || !slot.endTime)) {
+      setEditError(dateFormatError + ' Vui lòng điền đủ giờ bắt đầu và kết thúc.');
+      return;
+    }
+    const firstSlot = slots[0];
+    const duration = (minutesOf(firstSlot.endTime) - minutesOf(firstSlot.startTime) + 1440) % 1440;
+    if (!editForm.awaitingSelection && (duration < 15 || duration > 480)) {
+      setEditError('Thời lượng phỏng vấn phải từ 15 đến 480 phút.');
+      return;
+    }
+    setSavingInterview(true);
+    try {
+      await interviewApi.update(editingInterview.id, {
+        ...(editForm.awaitingSelection ? { timeSlots: slots } : {
+          scheduledDate: firstSlot.date, startTime: firstSlot.startTime, durationMinutes: duration,
+        }),
+        interviewType: editForm.interviewType || null,
+        location: editForm.location,
+        meetingUrl: editForm.meetingUrl,
+        ...(editForm.interviewerEmails !== (editDetails.data.interviewerEmails || []).join(', ') && {
+          interviewerEmails: editForm.interviewerEmails.split(',').map((email) => email.trim()).filter(Boolean),
+        }),
+        updatedAt: editForm.updatedAt,
+      });
+      closeEditInterview();
+      showToast('Đã cập nhật lịch phỏng vấn. Ứng viên đã được thông báo.');
+      await fetchInterviews();
+    } catch (err) {
+      setEditError(err.message || 'Không thể cập nhật lịch phỏng vấn.');
+    } finally {
+      setSavingInterview(false);
     }
   };
 
@@ -178,12 +341,15 @@ export default function InterviewListPage() {
     const slotIndex = selectedSlots[interview.id];
     if (slotIndex === undefined || slotIndex === '') return;
     try {
-      await interviewApi.selectTimeSlot(interview.id, Number(slotIndex));
+      await interviewApi.selectTimeSlot(interview.id, Number(slotIndex), interview.updatedAt);
       showToast('Bạn đã xác nhận khung giờ phỏng vấn.');
       fetchInterviews();
     } catch (err) {
       showToast(err.message || 'Không thể chọn khung giờ phỏng vấn.', 'error');
-      if (err.status === 409) fetchInterviews();
+      if (err.status === 409) {
+        setSelectedSlots((current) => ({ ...current, [interview.id]: '' }));
+        fetchInterviews();
+      }
     }
   };
 
@@ -192,7 +358,7 @@ export default function InterviewListPage() {
       case 'SCHEDULED':
         return <Chip label="Đã lên lịch" color="primary" size="small" />;
       case 'AWAITING_CANDIDATE_SELECTION':
-        return <Chip label="Chờ bạn chọn khung giờ" color="warning" size="small" />;
+        return <Chip label="Đang chờ" color="warning" size="small" />;
       case 'COMPLETED':
         return <Chip label="Đã hoàn thành" color="success" size="small" />;
       case 'CANCELLED':
@@ -203,8 +369,8 @@ export default function InterviewListPage() {
   };
 
   return (
-    <Container maxWidth="lg" disableGutters>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
+    <Container maxWidth={false} disableGutters>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} sx={{ mb: 3 }}>
         <div>
           <Typography variant="h5" fontWeight={700}>
             {isEmployer ? 'Quản lý Lịch phỏng vấn' : 'Lịch phỏng vấn của tôi'}
@@ -241,22 +407,21 @@ export default function InterviewListPage() {
         </Paper>
       ) : (
         <Paper elevation={2} sx={{ borderRadius: 2, overflow: 'hidden' }}>
-          <Table>
+          <Table size="small" sx={interviewTableStyles}>
             <TableHead>
               <TableRow>
-                <TableCell sx={{ fontWeight: 700 }}>{isEmployer ? 'Ứng viên / Vị trí' : 'Vị trí ứng tuyển / Công ty'}</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Hình thức</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Thời gian</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Thời lượng</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Địa điểm / link</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Trạng thái</TableCell>
-                <TableCell sx={{ fontWeight: 700 }} align="right">Hành động</TableCell>
+                {interviewColumns.map(({ label, width }, index) => (
+                  <TableCell key={label || 'participant'} sx={{ width, fontWeight: 700 }}
+                    align={index === interviewColumns.length - 1 ? 'center' : 'left'}>
+                    {label || (isEmployer ? 'Ứng viên / Vị trí' : 'Vị trí ứng tuyển / Công ty')}
+                  </TableCell>
+                ))}
               </TableRow>
             </TableHead>
             <TableBody>
               {interviews.map((item) => (
                 <TableRow key={item.id} hover>
-                  <TableCell>
+                  <TableCell data-label={isEmployer ? 'Ứng viên / Vị trí' : 'Vị trí ứng tuyển / Công ty'}>
                     <Typography variant="subtitle2" fontWeight={600}>
                       {isEmployer
                         ? (item.candidateName || item.candidateEmail || 'Chưa có tên ứng viên')
@@ -268,38 +433,37 @@ export default function InterviewListPage() {
                         : (item.companyName || 'Chưa có thông tin công ty')}
                     </Typography>
                   </TableCell>
-                  <TableCell>
-                    <Chip label={item.interviewType || 'TECHNICAL'} variant="outlined" size="small" />
+                  <TableCell data-label="Vòng phỏng vấn">
+                    {interviewTypeLabels[item.interviewType] ?? 'Chưa xác định'}
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Thời gian">
                     {item.status === 'AWAITING_CANDIDATE_SELECTION'
                       ? (
                         <Stack spacing={0.5}>
                           <Typography variant="caption" color="text.secondary">
-                            {isEmployer ? 'Các khung giờ đã gửi' : 'Chọn một khung giờ bên phải'}
+                            {isEmployer ? 'Các khung giờ đã gửi' : 'Các khung giờ có thể chọn'}
                           </Typography>
                           {item.timeSlots?.map((slot, index) => (
                             <Typography key={`${slot.date}-${slot.startTime}-${index}`} variant="body2">
-                              {new Date(`${slot.date}T00:00:00`).toLocaleDateString('vi-VN')}
+                              {formatDate(slot.date)}
                               {' · '}{String(slot.startTime).slice(0, 5)}–{String(slot.endTime).slice(0, 5)}
                             </Typography>
                           ))}
                         </Stack>
                       )
                       : (item.scheduledAt || (item.scheduledDate && item.startTime))
-                      ? new Date(item.scheduledAt || `${item.scheduledDate}T${item.startTime}`).toLocaleString('vi-VN', {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                        })
+                      ? formatDateTime(item.scheduledAt || `${item.scheduledDate}T${item.startTime}`)
                       : 'Chưa đặt'}
                   </TableCell>
-                  <TableCell>{item.status === 'AWAITING_CANDIDATE_SELECTION'
+                  <TableCell data-label="Thời lượng">{item.status === 'AWAITING_CANDIDATE_SELECTION'
                     ? 'Theo khung giờ'
                     : `${item.durationMinutes || 60} phút`}</TableCell>
-                  <TableCell>{item.locationOrUrl || item.location || 'Chưa có địa điểm'}</TableCell>
-                  <TableCell>{getStatusChip(item.status)}</TableCell>
-                  <TableCell align="right">
-                    <Stack direction="row" spacing={1} justifyContent="flex-end">
+                  <TableCell data-label="Địa điểm / link">{item.location || item.locationOrUrl || 'Chưa có địa điểm'}</TableCell>
+                  <TableCell data-label="Trạng thái">{getStatusChip(item.status)}</TableCell>
+                  <TableCell data-label="Hành động" align="center">
+                    <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap"
+                      justifyContent={{ xs: 'flex-start', md: 'center' }}
+                      sx={{ '& .MuiButton-root': { whiteSpace: 'nowrap', minWidth: 0 } }}>
                       {(item.meetingUrl || /^https?:\/\//i.test(item.locationOrUrl || '')) && (
                         <Button
                           size="small"
@@ -310,6 +474,11 @@ export default function InterviewListPage() {
                         >
                           Vào phòng họp
                         </Button>
+                      )}
+                      {isEmployer && ['SCHEDULED', 'AWAITING_CANDIDATE_SELECTION'].includes(item.status) && (
+                          <Button size="small" variant="outlined" startIcon={<EditIcon />} onClick={() => openEditInterview(item)}>
+                            Sửa
+                          </Button>
                       )}
                       {isEmployer && item.status === 'SCHEDULED' && (
                         <>
@@ -327,28 +496,34 @@ export default function InterviewListPage() {
                             variant="outlined"
                             color="error"
                             startIcon={<CancelIcon />}
-                            onClick={() => handleCancelInterview(item.id)}
+                            onClick={() => setCancellingInterview(item)}
                           >
                             Hủy
                           </Button>
                         </>
                       )}
+                      {isEmployer && ['SCHEDULED', 'COMPLETED', 'CANCELLED'].includes(item.status) && (
+                        <Button size="small" variant="outlined" onClick={() => setViewingFeedback(item)}>
+                          Xem đánh giá
+                        </Button>
+                      )}
                       {!isEmployer && item.status === 'AWAITING_CANDIDATE_SELECTION' && (
-                        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems="center">
+                        <Stack spacing={1} alignItems={{ xs: 'flex-start', md: 'center' }} sx={{ width: '100%', minWidth: 0 }}>
                           <TextField
                             select
                             size="small"
+                            fullWidth
                             label="Chọn khung giờ"
                             value={selectedSlots[item.id] ?? ''}
                             onChange={(event) => setSelectedSlots((current) => ({
                               ...current,
                               [item.id]: event.target.value,
                             }))}
-                            sx={{ minWidth: 250 }}
+                            sx={{ '& .MuiSelect-select': { whiteSpace: 'normal' } }}
                           >
                             {item.timeSlots?.map((slot, index) => (
                               <MenuItem key={`${slot.date}-${slot.startTime}-${index}`} value={index}>
-                                {new Date(`${slot.date}T00:00:00`).toLocaleDateString('vi-VN')}
+                                {formatDate(slot.date)}
                                 {' · '}{String(slot.startTime).slice(0, 5)}–{String(slot.endTime).slice(0, 5)}
                               </MenuItem>
                             ))}
@@ -372,7 +547,63 @@ export default function InterviewListPage() {
         </Paper>
       )}
 
-      {/* Submit Feedback Dialog */}
+      <Dialog open={Boolean(editingInterview)} onClose={() => !savingInterview && closeEditInterview()} maxWidth="md" fullWidth>
+        <DialogTitle>Sửa lịch phỏng vấn</DialogTitle>
+        <DialogContent>
+          {editingInterview && (editDetails.isError ? (
+            <Alert severity="error" action={<Button onClick={() => { setEditError(''); editDetails.refetch(); }}>Thử lại</Button>}>
+              Không tải được thông tin lịch phỏng vấn.
+            </Alert>
+          ) : editForm ? (
+            <Stack spacing={2} sx={{ mt: 1 }}>
+              {editError && <Alert severity="error">{editError}</Alert>}
+              <TextField
+                label="Ứng viên"
+                value={editingInterview.candidateName || editingInterview.candidateEmail || 'Chưa có thông tin ứng viên'}
+                helperText={editingInterview.jobTitle}
+                disabled
+                fullWidth
+                sx={{
+                  '& .MuiInputLabel-root.Mui-disabled': { color: 'common.black' },
+                  '& .MuiInputBase-input.Mui-disabled': { WebkitTextFillColor: 'text.secondary', color: 'text.secondary' },
+                }}
+              />
+              <TextField select label="Vòng phỏng vấn" value={editForm.interviewType}
+                onChange={(event) => changeEditField('interviewType', event.target.value)}>
+                {!editForm.interviewType && <MenuItem value="">Chưa xác định</MenuItem>}
+                {Object.entries(interviewTypeLabels).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+              </TextField>
+              <Typography fontWeight={600}>
+                {editForm.awaitingSelection ? 'Các khung giờ ứng viên có thể chọn' : 'Khung giờ đã xác nhận'}
+              </Typography>
+              <InterviewTimeSlots slots={editForm.slots}
+                onChange={(index, name, value) => setEditForm((form) => ({
+                  ...form, slots: form.slots.map((slot, slotIndex) => slotIndex === index ? { ...slot, [name]: value } : slot),
+                }))}
+                onAdd={editForm.awaitingSelection ? () => setEditForm((form) => ({ ...form, slots: [...form.slots, emptySlot] })) : undefined}
+                onRemove={editForm.awaitingSelection ? (index) => setEditForm((form) => ({
+                  ...form, slots: form.slots.filter((_, slotIndex) => slotIndex !== index),
+                })) : undefined} />
+              {!editForm.awaitingSelection && <Typography variant="caption" color="text.secondary">
+                Thời lượng được tính từ giờ bắt đầu đến giờ kết thúc.
+              </Typography>}
+              <TextField label="Đường dẫn phòng họp online (Google Meet / Zoom)" value={editForm.meetingUrl}
+                onChange={(event) => changeEditField('meetingUrl', event.target.value)} />
+              <TextField label="Email người phỏng vấn (phân cách bằng dấu phẩy)" value={editForm.interviewerEmails}
+                onChange={(event) => changeEditField('interviewerEmails', event.target.value)} />
+              <TextField label="Địa điểm / Ghi chú địa điểm" value={editForm.location}
+                onChange={(event) => changeEditField('location', event.target.value)} />
+              <Typography variant="caption" color="text.secondary">Sau khi lưu, ứng viên sẽ nhận được thông báo cập nhật lịch.</Typography>
+            </Stack>
+          ) : <CircularProgress size={24} aria-label="Đang tải lịch phỏng vấn" />)}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeEditInterview} disabled={savingInterview}>Hủy</Button>
+          <Button variant="contained" onClick={handleSaveInterview} disabled={savingInterview || !editForm || editDetails.isError}>
+            {savingInterview ? 'Đang lưu…' : 'Lưu thay đổi'}
+          </Button>
+        </DialogActions>
+      </Dialog>
       <Dialog open={openFeedback} onClose={() => setOpenFeedback(false)} maxWidth="sm" fullWidth>
         <DialogTitle>Đánh giá phỏng vấn</DialogTitle>
         <DialogContent>
@@ -395,10 +626,9 @@ export default function InterviewListPage() {
               value={recommendation}
               onChange={(e) => setRecommendation(e.target.value)}
             >
-              <MenuItem value="PROCEED">Đạt yêu cầu - Đề xuất chuyển tiếp (Proceed)</MenuItem>
-              <MenuItem value="OFFER">Đạt yêu cầu - Đề xuất gửi Offer (Offer)</MenuItem>
-              <MenuItem value="REJECT">Không đạt yêu cầu (Reject)</MenuItem>
-              <MenuItem value="SECOND_OPINION">Cần phỏng vấn thêm (Second Round)</MenuItem>
+              {Object.entries(recommendations).map(([value, label]) => (
+                <MenuItem key={value} value={value}>{label}</MenuItem>
+              ))}
             </TextField>
             <TextField
               label="Nhận xét chi tiết"
@@ -423,6 +653,66 @@ export default function InterviewListPage() {
           >
             {submittingFeedback ? 'Đang lưu...' : 'Lưu đánh giá'}
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(cancellingInterview)}
+        onClose={() => !cancelling && setCancellingInterview(null)}
+        aria-labelledby="cancel-interview-title"
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle id="cancel-interview-title">Xác nhận hủy lịch phỏng vấn</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Bạn có muốn hủy lịch phỏng vấn{cancellingInterview?.candidateName
+              ? ` của ${cancellingInterview.candidateName}` : ''}? Ứng viên sẽ nhận được thông báo.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setCancellingInterview(null)} disabled={cancelling}>Quay lại</Button>
+          <Button color="error" variant="contained" onClick={handleCancelInterview} disabled={cancelling}>
+            {cancelling ? 'Đang hủy…' : 'Xác nhận hủy'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(viewingFeedback)}
+        onClose={() => setViewingFeedback(null)}
+        aria-labelledby="interview-feedback-title"
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle id="interview-feedback-title">Đánh giá đã lưu</DialogTitle>
+        <DialogContent dividers>
+          {feedbackQuery.isPending ? (
+            <CircularProgress size={24} aria-label="Đang tải đánh giá" />
+          ) : feedbackQuery.isError ? (
+            <Alert severity="error" action={<Button onClick={() => feedbackQuery.refetch()}>Thử lại</Button>}>
+              Không thể tải danh sách đánh giá.
+            </Alert>
+          ) : feedbackQuery.data.length === 0 ? (
+            <Typography color="text.secondary">Chưa có đánh giá cho lịch phỏng vấn này.</Typography>
+          ) : (
+            <Stack spacing={2}>
+              {feedbackQuery.data.map((item) => (
+                <Paper key={item.id} variant="outlined" sx={{ p: 2 }}>
+                  <Typography fontWeight={700}>Điểm: {item.score}/5</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {recommendations[item.recommendation] || item.recommendation}
+                  </Typography>
+                  <Typography sx={{ mt: 1, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                    {item.feedback}
+                  </Typography>
+                </Paper>
+              ))}
+            </Stack>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setViewingFeedback(null)}>Đóng</Button>
         </DialogActions>
       </Dialog>
 

@@ -4,15 +4,15 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "company_locations")
+@Table(schema = "iam_db", name = "tenant_profile_locations")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
-public class CompanyLocation {
+public class TenantProfileLocation {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "company_id", nullable = false)
-    private Company company;
+    @JoinColumn(name = "tenant_profile_id", nullable = false)
+    private TenantProfile profile;
 
     @Column(nullable = false)
     private String address;

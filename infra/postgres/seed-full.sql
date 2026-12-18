@@ -106,7 +106,9 @@ FROM (VALUES
     (24,  NULL, 'full.cv@demo.rms',           'CANDIDATE', 'ACTIVE',               'Xuan Mai'),
     (25,  NULL, 'otw.expiring@demo.rms',      'CANDIDATE', 'ACTIVE',               'Yen Chau'),
     (26,  NULL, 'empty.candidate@demo.rms',   'CANDIDATE', 'ACTIVE',               'Bao Ngo'),
-    (27,  NULL, 'new.candidate@demo.rms',     'CANDIDATE', 'PENDING_VERIFICATION', 'Cuong Ha')
+    -- Email verification is no longer part of registration (IAM migration V13),
+    -- so this formerly unverified demo account is seeded as active.
+    (27,  NULL, 'new.candidate@demo.rms',     'CANDIDATE', 'ACTIVE',               'Cuong Ha')
 ) AS u(n, t, email, role, status, full_name)
 ON CONFLICT (email) DO UPDATE SET
     tenant_id = EXCLUDED.tenant_id, password_hash = EXCLUDED.password_hash, role = EXCLUDED.role,
@@ -159,8 +161,8 @@ ON CONFLICT (id) DO NOTHING;
 -- =====================================================================================
 -- 2. Company profiles (one per tenant)
 -- =====================================================================================
-INSERT INTO company_db.companies
-    (id, owner_user_id, owner_user_uuid, tenant_id, name, description, industry, company_size, website, email, phone, tax_code, founded_year, verified)
+INSERT INTO iam_db.tenant_profiles
+    (id, owner_user_id, owner_user_uuid, tenant_id, legacy_name, description, industry, company_size, website, email, phone, legacy_tax_code, founded_year, verified)
 VALUES
     (91001, 91001, pg_temp.uid(1), pg_temp.tid(1), 'Demo Technology Group',
      'A sample software company for exercising employer workflows.', 'Information Technology', '51-200',
@@ -176,11 +178,11 @@ VALUES
      'https://example.com/retail', 'hr.retail@demo.rms', '+84-900-000-105', 'DEMO-0103', 2019, FALSE)
 ON CONFLICT (id) DO UPDATE SET
     owner_user_id = EXCLUDED.owner_user_id, owner_user_uuid = EXCLUDED.owner_user_uuid, tenant_id = EXCLUDED.tenant_id,
-    name = EXCLUDED.name, description = EXCLUDED.description, industry = EXCLUDED.industry,
+    legacy_name = EXCLUDED.legacy_name, description = EXCLUDED.description, industry = EXCLUDED.industry,
     company_size = EXCLUDED.company_size, website = EXCLUDED.website, email = EXCLUDED.email, phone = EXCLUDED.phone,
-    tax_code = EXCLUDED.tax_code, founded_year = EXCLUDED.founded_year, verified = EXCLUDED.verified;
+    legacy_tax_code = EXCLUDED.legacy_tax_code, founded_year = EXCLUDED.founded_year, verified = EXCLUDED.verified;
 
-INSERT INTO company_db.company_locations (company_id, address, city, country, is_headquarters)
+INSERT INTO iam_db.tenant_profile_locations (tenant_profile_id, address, city, country, is_headquarters)
 SELECT l.company_id, l.address, l.city, 'Vietnam', l.hq
 FROM (VALUES
     (91001, '12 Nguyen Hue',      'Ho Chi Minh City', TRUE),  (91001, '25 Bach Dang', 'Da Nang', FALSE),
@@ -188,9 +190,9 @@ FROM (VALUES
     (91003, '7 Hoa Binh',         'Can Tho',          FALSE), (91003, '40 Pasteur', 'Ho Chi Minh City', TRUE),
     (91004, '55 Tran Duy Hung',   'Ha Noi',           TRUE)
 ) AS l(company_id, address, city, hq)
-WHERE NOT EXISTS (SELECT 1 FROM company_db.company_locations x WHERE x.company_id = l.company_id AND x.address = l.address);
+WHERE NOT EXISTS (SELECT 1 FROM iam_db.tenant_profile_locations x WHERE x.tenant_profile_id = l.company_id AND x.address = l.address);
 
-INSERT INTO company_db.company_social_links (company_id, platform, url)
+INSERT INTO iam_db.tenant_profile_social_links (tenant_profile_id, platform, url)
 SELECT s.company_id, s.platform, s.url
 FROM (VALUES
     (91001, 'LINKEDIN', 'https://www.linkedin.com/company/demo-rms'), (91001, 'FACEBOOK', 'https://facebook.com/demo-rms'),
@@ -198,7 +200,7 @@ FROM (VALUES
     (91003, 'LINKEDIN', 'https://www.linkedin.com/company/mekong-digital-demo'), (91003, 'FACEBOOK', 'https://facebook.com/mekong-digital-demo'),
     (91004, 'LINKEDIN', 'https://www.linkedin.com/company/hanoi-retail-tech-demo')
 ) AS s(company_id, platform, url)
-WHERE NOT EXISTS (SELECT 1 FROM company_db.company_social_links x WHERE x.company_id = s.company_id AND x.platform = s.platform);
+WHERE NOT EXISTS (SELECT 1 FROM iam_db.tenant_profile_social_links x WHERE x.tenant_profile_id = s.company_id AND x.platform = s.platform);
 
 -- =====================================================================================
 -- 3. Candidate profiles
@@ -547,10 +549,10 @@ SELECT * FROM (VALUES
        employment_type, experience_level, work_type, vacancies, status, pub, exp, closed);
 
 INSERT INTO job_db.jobs
-    (id, company_id, company_name, category_id, tenant_id, recruiter_id, title, description, requirements, benefits,
+    (id, company_name, category_id, tenant_id, recruiter_id, title, description, requirements, benefits,
      location, salary_min, salary_max, salary_currency, employment_type, experience_level, work_type, vacancies,
      status, published_at, expires_at, closed_at, created_by, created_at)
-SELECT j.id, c.id, c.name, (SELECT id FROM job_db.job_categories WHERE slug = j.category), c.tenant_id,
+SELECT j.id, t.name, (SELECT id FROM job_db.job_categories WHERE slug = j.category), t.id,
        pg_temp.uid(j.recruiter_n), j.title, j.description, j.requirements,
        COALESCE(j.benefits, 'Competitive salary, health insurance and learning budget.'),
        j.location, j.salary_min, j.salary_max, 'VND', j.employment_type, j.experience_level, j.work_type, j.vacancies,
@@ -559,9 +561,9 @@ SELECT j.id, c.id, c.name, (SELECT id FROM job_db.job_categories WHERE slug = j.
        (NOW() + (j.exp || ' days')::interval)::timestamp,
        CASE WHEN j.closed IS NOT NULL THEN (NOW() - (j.closed || ' days')::interval)::timestamp END,
        91002, (NOW() - (COALESCE(j.pub, 2) + 2 || ' days')::interval)::timestamp
-FROM seed_job j JOIN company_db.companies c ON c.id = 91000 + j.t
+FROM seed_job j JOIN iam_db.tenants t ON t.id = pg_temp.tid(j.t)
 ON CONFLICT (id) DO UPDATE SET
-    company_id = EXCLUDED.company_id, company_name = EXCLUDED.company_name, category_id = EXCLUDED.category_id,
+    company_name = EXCLUDED.company_name, category_id = EXCLUDED.category_id,
     tenant_id = EXCLUDED.tenant_id, recruiter_id = EXCLUDED.recruiter_id, title = EXCLUDED.title,
     description = EXCLUDED.description, requirements = EXCLUDED.requirements, benefits = EXCLUDED.benefits,
     location = EXCLUDED.location, salary_min = EXCLUDED.salary_min, salary_max = EXCLUDED.salary_max,
@@ -791,13 +793,13 @@ SELECT v.id::uuid AS id, v.app::uuid AS app, v.type, v.status, v.day, v.start::t
 FROM (VALUES
     ('90000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000002', 'TECHNICAL',  'COMPLETED', -4,   '09:00', 60,
      'https://meet.example.com/dtg-binh', 'Phỏng vấn kỹ thuật: Java, REST API, giải quyết vấn đề.', 2, '{2}'),
-    ('90000000-0000-4000-8000-000000000002', '50000000-0000-4000-8000-000000000003', 'VIDEO_CALL', 'AWAITING_CANDIDATE_SELECTION', NULL, NULL, 45,
+    ('90000000-0000-4000-8000-000000000002', '50000000-0000-4000-8000-000000000003', 'HR', 'AWAITING_CANDIDATE_SELECTION', NULL, NULL, 45,
      'https://meet.example.com/dtg-chi', 'Vui lòng chọn một khung giờ phù hợp.', 2, '{2}'),
     ('90000000-0000-4000-8000-000000000003', '50000000-0000-4000-8000-000000000006', 'FINAL',      'COMPLETED', -14,  '14:00', 60,
      '12 Nguyen Hue, Ho Chi Minh City', 'Phỏng vấn vòng cuối với HR và trưởng nhóm.', 1, '{1,2}'),
     ('90000000-0000-4000-8000-000000000004', 'f0000000-0000-4000-8000-000000000001', 'TECHNICAL',  'SCHEDULED', 3,    '14:00', 60,
      'https://meet.example.com/dtg-uyen', 'Live coding: viết test Selenium cho trang đăng nhập.', 2, '{2}'),
-    ('90000000-0000-4000-8000-000000000005', 'f0000000-0000-4000-8000-000000000005', 'VIDEO_CALL', 'CANCELLED', 1,    '10:00', 45,
+    ('90000000-0000-4000-8000-000000000005', 'f0000000-0000-4000-8000-000000000005', 'HR', 'CANCELLED', 1,    '10:00', 45,
      'https://meet.example.com/dtg-nam', 'Ứng viên báo bận, chờ sắp xếp lại lịch.', 2, '{2}'),
     ('90000000-0000-4000-8000-000000000006', 'f0000000-0000-4000-8000-000000000006', 'TECHNICAL',  'COMPLETED', -5,   '15:00', 90,
      'https://meet.example.com/dtg-tam', 'System design: thiết kế dịch vụ thanh toán.', 2, '{2}'),
@@ -807,9 +809,9 @@ FROM (VALUES
      'Saigon Fintech, 99 Le Loi, Ho Chi Minh City', 'Vòng cuối với CTO.', 101, '{101,103}'),
     ('90000000-0000-4000-8000-000000000009', 'f0000000-0000-4000-8000-000000000009', 'TECHNICAL',  'COMPLETED', -8,   '09:30', 60,
      'https://meet.example.com/sf-binh', 'Phỏng vấn kỹ thuật vị trí Senior.', 103, '{103}'),
-    ('90000000-0000-4000-8000-000000000010', 'f0000000-0000-4000-8000-000000000010', 'VIDEO_CALL', 'COMPLETED', -9,   '16:00', 60,
+    ('90000000-0000-4000-8000-000000000010', 'f0000000-0000-4000-8000-000000000010', 'TECHNICAL', 'COMPLETED', -9,   '16:00', 60,
      'https://meet.example.com/sf-vinh-de', 'Phỏng vấn kỹ thuật Data Engineer.', 103, '{103}'),
-    ('90000000-0000-4000-8000-000000000011', 'f0000000-0000-4000-8000-000000000012', 'PHONE',      'COMPLETED', -14,  '11:00', 30,
+    ('90000000-0000-4000-8000-000000000011', 'f0000000-0000-4000-8000-000000000012', 'HR',      'COMPLETED', -14,  '11:00', 30,
      'Phone call', 'Phỏng vấn qua điện thoại vị trí Data Analyst.', 103, '{103}'),
     ('90000000-0000-4000-8000-000000000012', 'f0000000-0000-4000-8000-000000000013', 'TECHNICAL',  'COMPLETED', -25,  '14:00', 60,
      'https://meet.example.com/sf-son', 'Phỏng vấn kỹ thuật React Native.', 103, '{103}'),
@@ -817,7 +819,7 @@ FROM (VALUES
      'Saigon Fintech, 99 Le Loi, Ho Chi Minh City', 'Phỏng vấn hành vi với HR và recruiter.', 101, '{101,103}'),
     ('90000000-0000-4000-8000-000000000014', 'f0000000-0000-4000-8000-000000000015', 'TECHNICAL',  'COMPLETED', -30,  '10:00', 60,
      'https://meet.example.com/sf-mai', 'Phỏng vấn kỹ thuật Risk Data Scientist.', 101, '{101}'),
-    ('90000000-0000-4000-8000-000000000015', 'f0000000-0000-4000-8000-000000000018', 'IN_PERSON',  'AWAITING_CANDIDATE_SELECTION', NULL, NULL, 60,
+    ('90000000-0000-4000-8000-000000000015', 'f0000000-0000-4000-8000-000000000018', 'BEHAVIORAL',  'AWAITING_CANDIDATE_SELECTION', NULL, NULL, 60,
      'Mekong Digital, 40 Pasteur, Ho Chi Minh City', 'Mang theo portfolio. Vui lòng chọn khung giờ.', 104, '{104}')
 ) AS v(id, app, type, status, day, start, minutes, place, notes, creator, participants);
 
@@ -935,7 +937,7 @@ FROM (
 -- =====================================================================================
 -- 8. Sequences: new rows created through the app get ids after the seeded ones
 -- =====================================================================================
-SELECT setval(pg_get_serial_sequence('company_db.companies', 'id'), GREATEST((SELECT MAX(id) FROM company_db.companies), 1));
+SELECT setval(pg_get_serial_sequence('iam_db.tenant_profiles', 'id'), GREATEST((SELECT MAX(id) FROM iam_db.tenant_profiles), 1));
 SELECT setval(pg_get_serial_sequence('candidate_db.candidates', 'id'), GREATEST((SELECT MAX(id) FROM candidate_db.candidates), 1));
 SELECT setval(pg_get_serial_sequence('candidate_db.candidate_cvs', 'id'), GREATEST((SELECT MAX(id) FROM candidate_db.candidate_cvs), 1));
 SELECT setval(pg_get_serial_sequence('job_db.jobs', 'id'), GREATEST((SELECT MAX(id) FROM job_db.jobs), 1));

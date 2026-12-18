@@ -1,9 +1,9 @@
 package com.rms.company.service;
 
 import com.rms.company.dto.response.CompanyProfileResponse;
-import com.rms.company.entity.Company;
-import com.rms.company.entity.CompanyLocation;
-import com.rms.company.entity.CompanySocialLink;
+import com.rms.company.entity.TenantProfile;
+import com.rms.company.entity.TenantProfileLocation;
+import com.rms.company.entity.TenantProfileSocialLink;
 import com.rms.company.minio.MinioStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -14,7 +14,7 @@ public class CompanyMapper {
 
     private final MinioStorageService minioStorageService;
 
-    public CompanyProfileResponse toResponse(Company c) {
+    public CompanyProfileResponse toResponse(TenantProfile c) {
         return CompanyProfileResponse.builder()
                 .id(c.getId())
                 .tenantId(c.getTenantId())
@@ -38,7 +38,7 @@ public class CompanyMapper {
                 .build();
     }
 
-    public CompanyProfileResponse toPublicResponse(Company c) {
+    public CompanyProfileResponse toPublicResponse(TenantProfile c) {
         CompanyProfileResponse res = toResponse(c);
         res.setOwnerUserUuid(null);
         res.setOwnerUserId(null);
@@ -46,13 +46,13 @@ public class CompanyMapper {
         return res;
     }
 
-    private CompanyProfileResponse.LocationDto toLocationDto(CompanyLocation l) {
+    private CompanyProfileResponse.LocationDto toLocationDto(TenantProfileLocation l) {
         return CompanyProfileResponse.LocationDto.builder()
                 .id(l.getId()).address(l.getAddress()).city(l.getCity())
                 .country(l.getCountry()).headquarters(l.isHeadquarters()).build();
     }
 
-    private CompanyProfileResponse.SocialLinkDto toSocialDto(CompanySocialLink s) {
+    private CompanyProfileResponse.SocialLinkDto toSocialDto(TenantProfileSocialLink s) {
         return CompanyProfileResponse.SocialLinkDto.builder()
                 .id(s.getId()).platform(s.getPlatform()).url(s.getUrl()).build();
     }
