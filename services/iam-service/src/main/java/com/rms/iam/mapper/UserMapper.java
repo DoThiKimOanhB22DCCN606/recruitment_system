@@ -14,6 +14,7 @@ public class UserMapper {
         UserDto dto = new UserDto();
         dto.setId(user.getId());
         dto.setEmail(user.getEmail());
+        dto.setFullName(user.getFullName());
         dto.setRole(user.getRole());
         dto.setStatus(user.getStatus());
         if (user.getTenant() != null) {

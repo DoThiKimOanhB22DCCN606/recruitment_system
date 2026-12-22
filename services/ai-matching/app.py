@@ -8,9 +8,14 @@ import threading
 from collections import OrderedDict
 from functools import lru_cache
 
-from fastapi import FastAPI, Header, HTTPException
+from urllib.parse import unquote
+
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 from sentence_transformers import SentenceTransformer
+
+import cv_parser
 
 log = logging.getLogger("rms.ai-matching")
 
@@ -266,6 +271,58 @@ def match_batch(request: MatchBatchRequest, x_internal_secret: str | None = Head
         results.append(BatchResult(id=job_id, score=score, percentage=percentage, level=level,
                                    label=RELEVANCE_LABELS[level]))
     return MatchBatchResponse(results=results)
+
+
+# Candidate-service caps uploads at 5 MB; a little headroom for anything it forwards.
+MAX_CV_BYTES = 6 * 1024 * 1024
+
+
+class CvSection(BaseModel):
+    key: str
+    label: str
+    text: str
+    scored: bool = Field(description="True when the section is part of the text the model scores")
+
+
+class CvPeriod(BaseModel):
+    start: str = Field(description="YYYY-MM")
+    end: str | None = Field(default=None, description="YYYY-MM, or null while the job is ongoing")
+
+
+class CvParseResponse(BaseModel):
+    parserVersion: int
+    status: str = Field(description="OK, or UNREADABLE when no usable text could be extracted")
+    reason: str | None = Field(default=None, description="Why the CV is unreadable (e.g. too_little_text)")
+    sections: list[CvSection] = Field(description="Matching text sections, in the order the model reads them")
+    skills: list[str] = Field(description="Items of the CV's skills section")
+    periods: list[CvPeriod] = Field(description="Date ranges of the experience section")
+
+
+class ParserInfo(BaseModel):
+    parserVersion: int
+
+
+@app.get("/internal/cv/parser-info", response_model=ParserInfo)
+def parser_info(x_internal_secret: str | None = Header(default=None)):
+    _require_secret(x_internal_secret)
+    return ParserInfo(parserVersion=cv_parser.PARSER_VERSION)
+
+
+@app.post("/internal/cv/parse", response_model=CvParseResponse)
+async def parse_cv(request: Request, x_internal_secret: str | None = Header(default=None),
+                   x_candidate_name: str | None = Header(default=None)):
+    """Parse a CV PDF (raw request body) into the sectioned text the model reads.
+
+    X-Candidate-Name (URL-encoded) lets the parser drop the name line reliably.
+    """
+    _require_secret(x_internal_secret)
+    body = await request.body()
+    if not body:
+        raise HTTPException(status_code=422, detail="The request body must be the CV PDF")
+    if len(body) > MAX_CV_BYTES:
+        raise HTTPException(status_code=413, detail="CV file is too large")
+    name = unquote(x_candidate_name) if x_candidate_name else None
+    return await run_in_threadpool(cv_parser.parse_cv, body, name)
 
 
 def _read_window(model, texts: list[str]) -> list[tuple[bool, bool]]:

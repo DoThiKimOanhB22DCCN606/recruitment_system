@@ -96,12 +96,39 @@ public class AtsServiceClient {
                 ExplainResult.class).getBody();
     }
 
+    /**
+     * Parses a CV PDF into the sectioned text the matching model reads (AI service, POST /internal/cv/parse).
+     * Throws when the AI service cannot be reached; an unreadable PDF is a normal result (status UNREADABLE).
+     */
+    public CvParseResult parseCv(byte[] pdf, String candidateName) {
+        HttpHeaders headers = internalHeaders();
+        headers.setContentType(org.springframework.http.MediaType.APPLICATION_PDF);
+        if (candidateName != null && !candidateName.isBlank()) {
+            headers.set("X-Candidate-Name", java.net.URLEncoder.encode(candidateName, java.nio.charset.StandardCharsets.UTF_8)
+                    .replace("+", "%20"));
+        }
+        return restTemplate.exchange(matchingServiceUrl + "/internal/cv/parse", HttpMethod.POST,
+                new HttpEntity<>(pdf, headers), CvParseResult.class).getBody();
+    }
+
+    /** Version of the AI service's CV parser; stored parses from an older version are redone. */
+    public int cvParserVersion() {
+        var body = restTemplate.exchange(matchingServiceUrl + "/internal/cv/parser-info", HttpMethod.GET,
+                new HttpEntity<>(internalHeaders()), ParserInfo.class).getBody();
+        if (body == null) throw new IllegalStateException("Empty parser-info response");
+        return body.parserVersion();
+    }
+
     private HttpHeaders internalHeaders() {
         HttpHeaders headers = new HttpHeaders();
         headers.set("X-Internal-Secret", internalSecret);
         return headers;
     }
 
+    public record CvParseResult(int parserVersion, String status, String reason,
+            List<com.rms.candidate.entity.CvParsedContent.Section> sections, List<String> skills,
+            List<com.rms.candidate.entity.CvParsedContent.Period> periods) {}
+    public record ParserInfo(int parserVersion) {}
     public record MatchRequest(String candidateText, String jobText) {}
     public record BatchJob(String id, String text) {}
     public record MatchBatchRequest(String candidateText, List<BatchJob> jobs) {}

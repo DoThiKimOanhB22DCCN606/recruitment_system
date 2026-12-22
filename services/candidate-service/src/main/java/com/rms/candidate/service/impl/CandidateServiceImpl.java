@@ -4,6 +4,7 @@ import com.rms.candidate.dto.request.CandidateProfileUpdateRequest;
 import com.rms.candidate.dto.request.OpenToWorkRequest;
 import com.rms.candidate.dto.response.CandidateCvResponse;
 import com.rms.candidate.dto.response.CandidateProfileResponse;
+import com.rms.candidate.dto.response.CvMatchingProfileResponse;
 import com.rms.candidate.dto.response.InternalCvResponse;
 import com.rms.candidate.client.AtsServiceClient;
 import com.rms.candidate.entity.*;
@@ -226,6 +227,9 @@ public class CandidateServiceImpl implements CandidateService {
                     "Maximum limit of 3 CVs reached");
         }
 
+        // The AI model scores this file, so it must hold readable text: parse it before storing anything.
+        AtsServiceClient.CvParseResult parsed = parseUploadedCv(file, candidate.getFullName());
+
         // saveAndFlush: the new CV is inserted immediately (IDENTITY id), so the old default must be
         // cleared in the database first or the insert violates uq_candidate_default_cv.
         if (setAsDefault) {
@@ -244,8 +248,48 @@ public class CandidateServiceImpl implements CandidateService {
                 .contentType(file.getContentType())
                 .isDefault(isDefault)
                 .build();
+        applyParse(cv, parsed);
 
         return toCvResponse(cvRepository.save(cv));
+    }
+
+    private AtsServiceClient.CvParseResult parseUploadedCv(MultipartFile file, String candidateName) {
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (java.io.IOException e) {
+            throw new com.rms.common.exception.RmsException(com.rms.common.exception.ErrorCode.ERR_INVALID_FILE_TYPE,
+                    "Could not read uploaded file content");
+        }
+        AtsServiceClient.CvParseResult parsed;
+        try {
+            parsed = atsServiceClient.parseCv(bytes, candidateName);
+        } catch (Exception e) {
+            log.error("CV parsing failed: {}", e.getMessage());
+            throw new com.rms.common.exception.RmsException(com.rms.common.exception.ErrorCode.ERR_SERVICE_UNAVAILABLE,
+                    "Không thể xử lý CV lúc này. Vui lòng thử lại sau ít phút.", e);
+        }
+        if (parsed == null) {
+            throw new com.rms.common.exception.RmsException(com.rms.common.exception.ErrorCode.ERR_SERVICE_UNAVAILABLE,
+                    "Không thể xử lý CV lúc này. Vui lòng thử lại sau ít phút.");
+        }
+        if (!CvParsedContent.STATUS_OK.equals(parsed.status())) {
+            log.info("Rejected an unreadable CV upload: {}", parsed.reason());
+            throw new com.rms.common.exception.RmsException(com.rms.common.exception.ErrorCode.ERR_CV_UNREADABLE,
+                    "Không đọc được nội dung CV. Vui lòng tải lên tệp PDF có chứa văn bản "
+                            + "(không phải ảnh chụp hoặc bản scan).");
+        }
+        return parsed;
+    }
+
+    private static void applyParse(CandidateCv cv, AtsServiceClient.CvParseResult parsed) {
+        cv.setParseStatus(parsed.status());
+        cv.setParseReason(parsed.reason());
+        cv.setParserVersion(parsed.parserVersion());
+        cv.setParsedSections(parsed.sections() == null ? List.of() : parsed.sections());
+        cv.setParsedSkills(parsed.skills() == null ? List.of() : parsed.skills());
+        cv.setExperiencePeriods(parsed.periods() == null ? List.of() : parsed.periods());
+        cv.setParsedAt(LocalDateTime.now());
     }
 
     @Override
@@ -321,85 +365,111 @@ public class CandidateServiceImpl implements CandidateService {
         return toCvResponse(cvRepository.save(target));
     }
 
-    @Override
-    @Transactional(readOnly = true)
     /**
-     * Builds the candidate text sent to the AI matching model (used by both ATS ranking and job
-     * recommendations). The model reads only its first 128 tokens, so the short, high-signal fields
-     * come first and long free text last: headline, skills, job titles, degrees, summary,
-     * experience descriptions, education descriptions.
+     * What the AI model reads for one CV (used by ATS ranking and its explanation). The CV is parsed by the
+     * AI service at upload; CVs parsed by an older parser version, or never parsed (uploaded before CV
+     * matching existed), are parsed again here from the stored file.
      */
-    public String getMatchingText(UUID userUuid) {
-        return String.join(". ", matchingSections(getProfile(userUuid)).stream()
-                .map(com.rms.candidate.dto.response.MatchingProfileResponse.Section::text)
-                .toList());
-    }
-
     @Override
-    public com.rms.candidate.dto.response.MatchingProfileResponse getMatchingProfile(UUID userUuid) {
-        CandidateProfileResponse profile = getProfile(userUuid);
-        List<String> skills = skillNames(profile);
-        var experiences = profile.getExperiences() == null ? List.<CandidateProfileResponse.ExperienceDto>of()
-                : profile.getExperiences();
-        return new com.rms.candidate.dto.response.MatchingProfileResponse(
-                matchingSections(profile), skills, experienceYears(experiences, LocalDate.now()));
+    public CvMatchingProfileResponse getCvMatchingProfile(Long cvId) {
+        CandidateCv cv = cvRepository.findById(cvId)
+                .orElseThrow(() -> new ResourceNotFoundException("CV not found: " + cvId));
+        return cvMatchingProfile(cv);
     }
 
-    /**
-     * The profile split into the sections the AI model reads, ordered short and high-signal first because
-     * the model only reads its first 128 tokens. Joining the texts with ". " gives the matching text.
-     */
-    private static List<com.rms.candidate.dto.response.MatchingProfileResponse.Section> matchingSections(
-            CandidateProfileResponse profile) {
-        var experiences = profile.getExperiences() == null ? List.<CandidateProfileResponse.ExperienceDto>of()
-                : profile.getExperiences();
-        var educations = profile.getEducations() == null ? List.<CandidateProfileResponse.EducationDto>of()
-                : profile.getEducations();
-        List<com.rms.candidate.dto.response.MatchingProfileResponse.Section> sections = new java.util.ArrayList<>();
-        addSection(sections, "headline", "Tiêu đề hồ sơ", List.of(nullToEmpty(profile.getHeadline())));
-        addSection(sections, "skills", "Kỹ năng", List.of(String.join(", ", skillNames(profile))));
-        addSection(sections, "experienceTitles", "Vị trí đã làm", experiences.stream()
-                .map(experience -> joinNonBlank(" - ", experience.getJobTitle(), experience.getCompanyName())).toList());
-        addSection(sections, "education", "Học vấn", educations.stream()
-                .map(education -> joinNonBlank(" ", education.getDegree(), education.getFieldOfStudy())).toList());
-        addSection(sections, "summary", "Giới thiệu bản thân", List.of(nullToEmpty(profile.getSummary())));
-        addSection(sections, "experienceDetails", "Mô tả kinh nghiệm", experiences.stream()
-                .map(experience -> nullToEmpty(experience.getDescription())).toList());
-        addSection(sections, "educationDetails", "Mô tả học vấn", educations.stream()
-                .map(education -> nullToEmpty(education.getDescription())).toList());
-        return sections;
+    private CvMatchingProfileResponse cvMatchingProfile(CandidateCv cv) {
+        CandidateCv parsed = ensureParsed(cv);
+        List<CvParsedContent.Section> stored = parsed.getParsedSections() == null ? List.of()
+                : parsed.getParsedSections().stream()
+                        .filter(section -> section.text() != null && !section.text().isBlank())
+                        .toList();
+        List<com.rms.candidate.dto.response.MatchingProfileResponse.Section> sections = stored.stream()
+                .filter(CvParsedContent.Section::isScored)
+                .map(section -> new com.rms.candidate.dto.response.MatchingProfileResponse.Section(
+                        section.key(), section.label(), section.text()))
+                .toList();
+        String skillText = String.join(". ", stored.stream().map(CvParsedContent.Section::text).toList());
+        List<String> skills = parsed.getParsedSkills() == null ? List.of() : parsed.getParsedSkills();
+        List<CvParsedContent.Period> periods = parsed.getExperiencePeriods() == null ? List.of()
+                : parsed.getExperiencePeriods();
+        return new CvMatchingProfileResponse(cv.getId(), parsed.getParseStatus(), sections, skills,
+                experienceYearsFromPeriods(periods, LocalDate.now()), skillText);
     }
 
-    private static void addSection(List<com.rms.candidate.dto.response.MatchingProfileResponse.Section> sections,
-            String key, String label, List<String> values) {
-        List<String> parts = new java.util.ArrayList<>();
-        values.forEach(value -> addPart(parts, value));
-        if (!parts.isEmpty()) {
-            sections.add(new com.rms.candidate.dto.response.MatchingProfileResponse.Section(key, label, String.join(". ", parts)));
+    /** Parse (again) when the CV was never parsed or was parsed by an older parser version. */
+    private CandidateCv ensureParsed(CandidateCv cv) {
+        Integer current = currentParserVersion();
+        boolean stale = cv.getParseStatus() == null || cv.getParserVersion() == null
+                || (current != null && cv.getParserVersion() < current);
+        if (!stale) return cv;
+        try {
+            byte[] pdf = minioStorageService.downloadCv(cv.getObjectKey());
+            AtsServiceClient.CvParseResult parsed = atsServiceClient.parseCv(pdf, cv.getCandidate().getFullName());
+            if (parsed == null) throw new IllegalStateException("empty parse response");
+            applyParse(cv, parsed);
+            return cvRepository.save(cv);
+        } catch (Exception e) {
+            if (cv.getParseStatus() != null) {
+                log.warn("Could not re-parse CV {}, keeping the parse from version {}: {}",
+                        cv.getId(), cv.getParserVersion(), e.getMessage());
+                return cv;
+            }
+            log.error("Could not parse CV {}: {}", cv.getId(), e.getMessage());
+            throw new com.rms.common.exception.RmsException(com.rms.common.exception.ErrorCode.ERR_SERVICE_UNAVAILABLE,
+                    "CV analysis is temporarily unavailable", e);
         }
     }
 
-    private static List<String> skillNames(CandidateProfileResponse profile) {
-        return profile.getSkills() == null ? List.of() : profile.getSkills().stream()
-                .map(CandidateProfileResponse.SkillDto::getSkillName)
-                .filter(name -> name != null && !name.isBlank())
-                .map(String::trim)
-                .toList();
+    private static final long PARSER_VERSION_TTL_MS = 5 * 60_000L;
+    private static final long PARSER_VERSION_RETRY_MS = 30_000L;
+    private volatile Integer cachedParserVersion;
+    private volatile long parserVersionExpiresAt;
+
+    /** The AI service's parser version, cached; null while it has never been reachable. */
+    private Integer currentParserVersion() {
+        long now = System.currentTimeMillis();
+        if (now < parserVersionExpiresAt) return cachedParserVersion;
+        try {
+            cachedParserVersion = atsServiceClient.cvParserVersion();
+            parserVersionExpiresAt = now + PARSER_VERSION_TTL_MS;
+        } catch (Exception e) {
+            log.warn("Could not read the CV parser version: {}", e.getMessage());
+            parserVersionExpiresAt = now + PARSER_VERSION_RETRY_MS;
+        }
+        return cachedParserVersion;
     }
 
-    private static String nullToEmpty(String value) {
-        return value == null ? "" : value;
+    /** The candidate's default CV, which recommendations are based on. */
+    private java.util.Optional<CandidateCv> defaultCv(UUID userUuid) {
+        Candidate candidate = getOrCreateCandidate(userUuid);
+        return cvRepository.findByCandidateIdAndIsDefaultTrue(candidate.getId());
     }
 
-    /** Total years worked, merging overlapping periods; a current or open-ended job runs until {@code today}. */
-    public static double experienceYears(List<CandidateProfileResponse.ExperienceDto> experiences, LocalDate today) {
-        List<LocalDate[]> periods = experiences.stream()
-                .filter(experience -> experience.getStartDate() != null && !experience.getStartDate().isAfter(today))
-                .map(experience -> {
-                    LocalDate end = experience.isCurrent() || experience.getEndDate() == null
-                            || experience.getEndDate().isAfter(today) ? today : experience.getEndDate();
-                    return new LocalDate[] {experience.getStartDate(), end};
-                })
+    /** Total years in the given periods, merging overlaps; an ongoing period ({@code end} null) runs until today. */
+    public static double experienceYearsFromPeriods(List<CvParsedContent.Period> periods, LocalDate today) {
+        List<LocalDate[]> spans = new java.util.ArrayList<>();
+        for (CvParsedContent.Period period : periods) {
+            LocalDate start = yearMonth(period.start());
+            if (start == null) continue;
+            LocalDate end = period.end() == null ? today : yearMonth(period.end());
+            if (end == null) continue;
+            spans.add(new LocalDate[] {start, end});
+        }
+        return mergedYears(spans, today);
+    }
+
+    private static LocalDate yearMonth(String value) {
+        try {
+            return value == null ? null : LocalDate.parse(value + "-01");
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    private static double mergedYears(List<LocalDate[]> spans, LocalDate today) {
+        List<LocalDate[]> periods = spans.stream()
+                .filter(period -> !period[0].isAfter(today))
+                .map(period -> new LocalDate[] {period[0], period[1].isAfter(today) ? today : period[1]})
                 .filter(period -> !period[1].isBefore(period[0]))
                 .sorted(java.util.Comparator.comparing((LocalDate[] period) -> period[0]))
                 .toList();
@@ -419,20 +489,6 @@ public class CandidateServiceImpl implements CandidateService {
         return Math.round(days / 365.25 * 10) / 10.0;
     }
 
-    private static void addPart(List<String> parts, String value) {
-        if (value == null) return;
-        // Collapse whitespace and trailing punctuation (parts are joined with ". ").
-        String clean = value.replaceAll("\\s+", " ").trim().replaceAll("[\\s.;,:]+$", "");
-        if (!clean.isEmpty()) parts.add(clean);
-    }
-
-    private static String joinNonBlank(String separator, String... values) {
-        return String.join(separator, java.util.Arrays.stream(values)
-                .filter(value -> value != null && !value.isBlank())
-                .map(String::trim)
-                .toList());
-    }
-
     /** Lowest relevance level shown as a recommendation: 1 = "Low Relevance"; "Not Relevant" jobs are hidden. */
     static final int MIN_RECOMMENDATION_LEVEL = 1;
     static final int MAX_RECOMMENDATIONS = 20;
@@ -441,12 +497,16 @@ public class CandidateServiceImpl implements CandidateService {
 
     /**
      * Published, unexpired jobs the candidate has not applied to, scored by the AI matching model against the
-     * candidate profile and ranked by score. A single failed scoring call skips that job; if the job list or
-     * every scoring call fails, the request fails with 503 rather than showing a silently incomplete list.
+     * candidate's default CV and ranked by score. No CV, or an unreadable one, gives an empty list. A single
+     * failed scoring call skips that job; if the job list or every scoring call fails, the request fails with
+     * 503 rather than showing a silently incomplete list.
      */
     public List<JobRecommendation> recommendations(UUID userUuid) {
-        String candidateText = getMatchingText(userUuid);
-        if (candidateText.isBlank()) return List.of();
+        var cv = defaultCv(userUuid);
+        if (cv.isEmpty()) return List.of();
+        CvMatchingProfileResponse profile = cvMatchingProfile(cv.get());
+        if (!profile.scorable()) return List.of();
+        String candidateText = profile.text();
 
         List<AtsServiceClient.MatchingJob> jobs;
         try {
@@ -503,16 +563,18 @@ public class CandidateServiceImpl implements CandidateService {
             int level, String label) {}
 
     /**
-     * Why a job is recommended to this candidate: the model's per-section contributions (same score as the
-     * recommendation list), the closest JD piece per section, plus rule-based skill gaps and seniority fit.
-     * Only published jobs can be explained; anything else is reported as not found.
+     * Why a job is recommended to this candidate: the model's per-section contributions of the default CV (same
+     * score as the recommendation list), the closest JD piece per section, plus rule-based skill gaps and
+     * seniority fit. Only published jobs can be explained; anything else is reported as not found.
      */
     public RecommendationExplanation explainRecommendation(UUID userUuid, Long jobId) {
-        CandidateProfileResponse profile = getProfile(userUuid);
-        var sections = matchingSections(profile);
-        if (sections.isEmpty()) {
-            throw new com.rms.common.exception.RmsException(com.rms.common.exception.ErrorCode.ERR_VALIDATION_FAILED,
-                    "Complete your profile to see why jobs are recommended");
+        CandidateCv cv = defaultCv(userUuid).orElseThrow(() -> new com.rms.common.exception.RmsException(
+                com.rms.common.exception.ErrorCode.ERR_VALIDATION_FAILED,
+                "Tải CV lên để xem vì sao công việc được gợi ý"));
+        CvMatchingProfileResponse profile = cvMatchingProfile(cv);
+        if (!profile.scorable()) {
+            throw new com.rms.common.exception.RmsException(com.rms.common.exception.ErrorCode.ERR_CV_UNREADABLE,
+                    "Không đọc được nội dung CV mặc định. Vui lòng tải lên CV dạng PDF có chứa văn bản.");
         }
         AtsServiceClient.JobMatchingDetails job;
         try {
@@ -531,7 +593,7 @@ public class CandidateServiceImpl implements CandidateService {
         AtsServiceClient.ExplainResult explained;
         try {
             explained = atsServiceClient.explain(jobMatchingText(job),
-                    sections.stream().map(section -> new AtsServiceClient.ExplainSection(
+                    profile.sections().stream().map(section -> new AtsServiceClient.ExplainSection(
                             section.key(), section.label(), section.text())).toList(),
                     jobParts(job));
         } catch (Exception e) {
@@ -539,13 +601,11 @@ public class CandidateServiceImpl implements CandidateService {
             throw new com.rms.common.exception.RmsException(com.rms.common.exception.ErrorCode.ERR_SERVICE_UNAVAILABLE,
                     "The explanation is temporarily unavailable", e);
         }
-        var experiences = profile.getExperiences() == null ? List.<CandidateProfileResponse.ExperienceDto>of()
-                : profile.getExperiences();
         return new RecommendationExplanation(jobId, explained.score(), explained.percentage(), explained.level(),
                 explained.label(), explained.sections(),
-                com.rms.common.matching.MatchExplanationRules.skillOverlap(job.skills(), skillNames(profile)),
+                com.rms.common.matching.MatchExplanationRules.skillOverlap(job.skills(), profile.skills(), profile.skillText()),
                 com.rms.common.matching.MatchExplanationRules.seniorityFit(job.experienceLevel(),
-                        experienceYears(experiences, LocalDate.now())));
+                        profile.experienceYears()));
     }
 
     public record RecommendationExplanation(Long jobId, double score, double percentage, int level, String label,
@@ -751,6 +811,7 @@ public class CandidateServiceImpl implements CandidateService {
                 .isDefault(cv.isDefault())
                 .downloadUrl(minioStorageService.generatePresignedDownloadUrl(cv.getObjectKey()))
                 .uploadedAt(cv.getUploadedAt())
+                .parseStatus(cv.getParseStatus())
                 .build();
     }
 

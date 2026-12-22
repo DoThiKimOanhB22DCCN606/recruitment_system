@@ -19,4 +19,6 @@ public class CandidateCvResponse {
     private boolean isDefault;
     private String downloadUrl; // presigned MinIO URL, time-limited
     private LocalDateTime uploadedAt;
+    /** OK, UNREADABLE (the AI cannot read the PDF, so it cannot be matched), or null while not yet analysed. */
+    private String parseStatus;
 }

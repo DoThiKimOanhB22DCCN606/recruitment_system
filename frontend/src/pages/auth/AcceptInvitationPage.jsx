@@ -13,6 +13,9 @@ import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import AuthCard from '../../components/common/AuthCard';
 import { authApi } from '../../api/authApi';
 
+
+const ROLE_LABELS = { RECRUITER: 'Chuyên viên tuyển dụng', HR_ADMIN: 'Quản trị tuyển dụng' };
+
 export default function AcceptInvitationPage() {
   const [searchParams] = useSearchParams();
   const [token, setToken] = useState(searchParams.get('token') || '');
@@ -78,7 +81,7 @@ export default function AcceptInvitationPage() {
           </Box>
         ) : (
           <>
-            <Typography variant="h5" fontWeight={700} gutterBottom>Chấp nhận lời mời Recruiter</Typography>
+            <Typography variant="h5" fontWeight={700} gutterBottom>Tham gia đội tuyển dụng</Typography>
             <Typography color="text.secondary" sx={{ mb: 3 }}>
               Xác thực mã lời mời, sau đó tạo mật khẩu cho tài khoản của bạn.
             </Typography>
@@ -105,8 +108,7 @@ export default function AcceptInvitationPage() {
               <>
                 <Alert severity="info" sx={{ mb: 3 }}>
                   Email: <strong>{invite.email}</strong><br />
-                  Vai trò: <strong>{invite.role}</strong><br />
-                  Tenant: <strong>{invite.tenantId}</strong>
+                  Vai trò: <strong>{ROLE_LABELS[invite.role] || invite.role}</strong>
                 </Alert>
                 <Box component="form" onSubmit={handleSubmit}>
                   <Stack spacing={2}>

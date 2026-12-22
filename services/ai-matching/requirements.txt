@@ -7,3 +7,5 @@ uvicorn[standard]==0.34.0
 # "Unrecognized processing class". Keep both pins aligned with the model.
 sentence-transformers==5.7.0
 transformers==5.22.0
+# CV text extraction with layout (positions, font sizes) for cv_parser.py. AGPL-3.0 licensed.
+pymupdf==2.2

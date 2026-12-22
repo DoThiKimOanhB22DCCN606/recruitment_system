@@ -131,13 +131,15 @@ class ApplicationServiceTest {
         application.setJobId(JOB_ID);
         application.setTenantId(TENANT_ID);
         application.setCandidateId(CANDIDATE_ID);
+        application.setCvId(CV_ID);
         var sections = java.util.List.of(new InternalServiceClient.ProfileSection("skills", "Kỹ năng", "Java, Kafka"));
         when(applications.findByIdAndTenantId(application.getId(), TENANT_ID)).thenReturn(Optional.of(application));
         when(internalClient.getJobDetails(JOB_NUMERIC_ID)).thenReturn(new InternalServiceClient.JobDetails(
                 JOB_NUMERIC_ID, TENANT_ID, "Java Dev", "", "", java.util.List.of("Java", "Spring Boot"),
                 "Java Dev. Java, Spring Boot", "JUNIOR"));
-        when(internalClient.getCandidateMatchingProfile(CANDIDATE_ID)).thenReturn(
-                new InternalServiceClient.CandidateMatchingProfile(sections, java.util.List.of("java", "Kafka"), 1.5));
+        when(internalClient.getCvMatchingProfile(CV_NUMERIC_ID)).thenReturn(
+                new InternalServiceClient.CvMatchingProfile(CV_NUMERIC_ID, "OK", sections,
+                        java.util.List.of("java", "Kafka"), 1.5, "Java, Kafka. Booking API with Spring Boot"));
         var jdMatch = new InternalServiceClient.JdMatch("skills", "Kỹ năng yêu cầu", "Java, Spring Boot", 0.81, false);
         when(internalClient.explain(org.mockito.ArgumentMatchers.eq("Java Dev. Java, Spring Boot"),
                 org.mockito.ArgumentMatchers.eq(sections), argThat(parts -> parts != null
@@ -152,9 +154,75 @@ class ApplicationServiceTest {
         assertThat(result.percentage()).isEqualTo(63.0);
         assertThat(result.sections()).extracting(InternalServiceClient.SectionContribution::contribution).containsExactly(20.0);
         assertThat(result.sections().get(0).jdMatch().text()).isEqualTo("Java, Spring Boot");
-        assertThat(result.skills().matched()).containsExactly("Java");
-        assertThat(result.skills().missing()).containsExactly("Spring Boot");
+        // "Spring Boot" is only in an unscored section (projects): the skill check still reads the whole CV.
+        assertThat(result.skills().matched()).containsExactly("Java", "Spring Boot");
+        assertThat(result.skills().missing()).isEmpty();
         assertThat(result.seniority().fit()).isEqualTo("FIT");
+    }
+
+    private Application applicationWithCv(long cvId) {
+        Application application = new Application();
+        application.setId(UUID.randomUUID());
+        application.setJobId(JOB_ID);
+        application.setTenantId(TENANT_ID);
+        application.setCandidateId(UUID.randomUUID());
+        application.setCvId(new UUID(1L, cvId));
+        PipelineStage stage = new PipelineStage(TENANT_ID, JOB_ID, "New", 1, false, null);
+        stage.setId(UUID.randomUUID());
+        application.setCurrentStage(stage);
+        return application;
+    }
+
+    private static InternalServiceClient.CvMatchingProfile cv(long cvId, String text) {
+        return new InternalServiceClient.CvMatchingProfile(cvId, "OK", java.util.List.of(
+                new InternalServiceClient.ProfileSection("headline", "Chức danh trong CV", text)), java.util.List.of(), 0);
+    }
+
+    @Test
+    void rankingScoresTheCvSubmittedWithEachApplicationAndListsUnscorableCvsLast() {
+        RequestContext.set(UUID.randomUUID(), TENANT_ID, "RECRUITER");
+        Application strong = applicationWithCv(11L);
+        Application weak = applicationWithCv(12L);
+        Application deletedCv = applicationWithCv(13L);
+        Application scannedCv = applicationWithCv(14L);
+        when(applications.findByJobIdAndTenantId(JOB_ID, TENANT_ID))
+                .thenReturn(java.util.List.of(deletedCv, weak, scannedCv, strong));
+        when(internalClient.getJobDetails(JOB_NUMERIC_ID)).thenReturn(new InternalServiceClient.JobDetails(
+                JOB_NUMERIC_ID, TENANT_ID, "Java Dev", "", "", java.util.List.of("Java"), "Java Dev. Java", "JUNIOR"));
+        when(internalClient.getCvMatchingProfile(11L)).thenReturn(cv(11L, "Java developer"));
+        when(internalClient.getCvMatchingProfile(12L)).thenReturn(cv(12L, "Graphic designer"));
+        when(internalClient.getCvMatchingProfile(13L)).thenReturn(null);
+        when(internalClient.getCvMatchingProfile(14L)).thenReturn(new InternalServiceClient.CvMatchingProfile(
+                14L, "UNREADABLE", java.util.List.of(), java.util.List.of(), 0));
+        when(internalClient.match("Java developer", "Java Dev. Java"))
+                .thenReturn(new InternalServiceClient.MatchResult(0.86, 78.0, 3, "Highly Relevant"));
+        when(internalClient.match("Graphic designer", "Java Dev. Java"))
+                .thenReturn(new InternalServiceClient.MatchResult(0.41, 16.0, 0, "Not Relevant"));
+
+        var ranked = service.rankedApplications(JOB_ID);
+
+        assertThat(ranked).extracting(r -> r.application().id())
+                .containsExactly(strong.getId(), weak.getId(), deletedCv.getId(), scannedCv.getId());
+        assertThat(ranked.get(0).percentage()).isEqualTo(78.0);
+        assertThat(ranked).extracting(ApplicationService.RankedApplication::unscoredReason)
+                .containsExactly(null, null, ApplicationService.UNSCORED_CV_MISSING, ApplicationService.UNSCORED_CV_UNREADABLE);
+        assertThat(ranked.get(2).score()).isNull();
+    }
+
+    @Test
+    void explainingAnUnreadableCvIsUnprocessable() {
+        RequestContext.set(UUID.randomUUID(), TENANT_ID, "RECRUITER");
+        Application application = applicationWithCv(14L);
+        when(applications.findByIdAndTenantId(application.getId(), TENANT_ID)).thenReturn(Optional.of(application));
+        when(internalClient.getJobDetails(JOB_NUMERIC_ID)).thenReturn(new InternalServiceClient.JobDetails(
+                JOB_NUMERIC_ID, TENANT_ID, "Java Dev", "", "", java.util.List.of(), "Java Dev", null));
+        when(internalClient.getCvMatchingProfile(14L)).thenReturn(new InternalServiceClient.CvMatchingProfile(
+                14L, "UNREADABLE", java.util.List.of(), java.util.List.of(), 0));
+
+        assertThatThrownBy(() -> service.explainMatch(JOB_ID, application.getId()))
+                .isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).status())
+                .isEqualTo(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY);
     }
 
     @Test

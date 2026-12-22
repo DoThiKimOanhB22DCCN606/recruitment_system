@@ -18,6 +18,31 @@ import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import AuthCard from '../../components/common/AuthCard';
 import { useAuth } from '../../context/AuthContext';
 
+// Must match the @Pattern on RegisterRequest.password in iam-service.
+const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/;
+const PASSWORD_RULE =
+  'Mật khẩu phải có tối thiểu 8 ký tự, gồm chữ cái, chữ số và ít nhất một ký tự đặc biệt trong @$!%*#?&. Không dùng dấu cách, chữ có dấu hoặc ký tự khác.';
+
+const FIELD_LABELS = {
+  email: 'Email',
+  password: 'Mật khẩu',
+  fullName: 'Họ và tên',
+  companyName: 'Tên công ty',
+  contactEmail: 'Email liên hệ doanh nghiệp',
+  taxCode: 'Mã số thuế',
+  role: 'Loại tài khoản',
+  privacyAccepted: 'Chính sách bảo mật',
+};
+
+function describeError(err) {
+  if (err.details?.length) {
+    return err.details
+      .map((d) => (d.field === 'password' ? PASSWORD_RULE : `${FIELD_LABELS[d.field] || d.field}: ${d.issue}`))
+      .join(' ');
+  }
+  return err.message || 'Đăng ký thất bại. Vui lòng thử lại.';
+}
+
 export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -37,6 +62,10 @@ export default function RegisterPage() {
     e.preventDefault();
     if (!privacyAccepted) {
       setError('Bạn cần đồng ý với Chính sách bảo mật để tiếp tục.');
+      return;
+    }
+    if (!PASSWORD_PATTERN.test(password)) {
+      setError(PASSWORD_RULE);
       return;
     }
     if (role === 'HR_ADMIN' && (!companyName.trim() || !contactEmail.trim() || !taxCode.trim())) {
@@ -59,7 +88,7 @@ export default function RegisterPage() {
       });
       setRegistered(true);
     } catch (err) {
-      setError(err.message || 'Đăng ký thất bại. Vui lòng thử lại.');
+      setError(describeError(err));
     } finally {
       setLoading(false);
     }

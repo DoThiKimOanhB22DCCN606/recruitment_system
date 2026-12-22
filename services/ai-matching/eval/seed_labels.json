@@ -1,0 +1,68 @@
+{
+ "_status": "DRAFT - grades are generated from the role families below and must be reviewed by a person before they count as ground truth",
+ "_rules": {
+  "same_family_same_level": 3,
+  "same_family_other_level": 2,
+  "adjacent_family": "grade given in 'adjacent'",
+  "otherwise": 0,
+  "overrides": "win over every rule; key is '<cvId>:<jobId>'",
+  "levels": "INTERN < JUNIOR < MID < SENIOR (CV level from dated experience in the PDF)"
+ },
+ "jobs": {
+  "1": "java_backend", "2": "product", "3": "uiux",
+  "91001": "java_backend", "91004": "frontend_react",
+  "91101": "java_backend", "91102": "node_backend", "91103": "qa", "91104": "devops",
+  "91105": "uiux", "91106": "java_backend", "91107": "java_backend", "91108": "data_eng",
+  "91109": "data_analyst", "91110": "mobile", "91111": "ba", "91112": "sales",
+  "91113": "kotlin_backend", "91114": "frontend_vue", "91115": "frontend_react",
+  "91116": "frontend_react", "91117": "graphic", "91118": "marketing", "91119": "ml",
+  "91120": "fresher_se"
+ },
+ "cvs": {
+  "91001": {"name": "An Nguyen", "file": "91001/An_Nguyen_CV.pdf", "family": "java_backend", "level": "JUNIOR", "applied": [91001, 91004]},
+  "91002": {"name": "Binh Le", "file": "91002/Binh_Le_CV.pdf", "family": "java_backend", "level": "MID", "applied": [91001, 91107]},
+  "91003": {"name": "Chi Pham", "file": "91003/Chi_Pham_CV.pdf", "family": "frontend_react", "level": "JUNIOR", "applied": [91004]},
+  "91004": {"name": "Duc Ho", "file": "91004/Duc_Ho_CV.pdf", "family": "qa", "level": "JUNIOR", "applied": [91001, 91004]},
+  "91011": {"name": "Giang Vo", "file": "91011/Giang_Vo_CV.pdf", "family": "java_backend", "level": "JUNIOR", "applied": [91001, 91120]},
+  "91012": {"name": "Hoa Tran", "file": "91012/Hoa_Tran_CV.pdf", "family": "kotlin_backend", "level": "MID", "applied": [91001]},
+  "91013": {"name": "Khoa Dang", "file": "91013/Khoa_Dang_CV.pdf", "family": "fresher_se", "level": "INTERN", "applied": [91001, 91101, 91103]},
+  "91014": {"name": "Lan Phan", "file": "91014/Lan_Phan_CV.pdf", "family": "node_backend", "level": "MID", "applied": [91001, 91004, 91124]},
+  "91015": {"name": "Mai Bui", "file": "91015/Mai_Bui_CV.pdf", "family": "data_eng", "level": "MID", "applied": [91001, 91124]},
+  "91016": {"name": "Nam Do", "file": "91016/Nam_Do_CV.pdf", "family": "graphic", "level": "MID", "applied": [91001, 91004, 91105]},
+  "91017": {"name": "Oanh Ly", "file": "91017/Oanh_Ly_CV.pdf", "family": "sales", "level": "SENIOR", "applied": [91001, 91004]},
+  "91018": {"name": "Phuc Ngo", "file": "91018/Phuc_Ngo_CV.pdf", "family": "frontend_react", "level": "SENIOR", "applied": [91004]},
+  "91019": {"name": "Quynh Vu", "file": "91019/Quynh_Vu_CV.pdf", "family": "frontend_vue", "level": "MID", "applied": [91004]},
+  "91020": {"name": "Son Truong", "file": "91020/Son_Truong_CV.pdf", "family": "mobile", "level": "MID", "applied": [91004, 91110, 91116]},
+  "91021": {"name": "Tam Huynh", "file": "91021/Tam_Huynh_CV.pdf", "family": "java_backend", "level": "SENIOR", "applied": [91101, 91107]},
+  "91022": {"name": "Uyen Dinh", "file": "91022/Uyen_Dinh_CV.pdf", "family": "qa", "level": "MID", "applied": [91103]},
+  "91023": {"name": "Vinh Lam", "file": "91023/Vinh_Lam_CV.pdf", "family": "data_analyst", "level": "JUNIOR", "applied": [91108, 91109, 91119]},
+  "91024": {"name": "Xuan Mai", "file": "91024/Xuan_Mai_CV_BA.pdf", "family": "ba", "level": "MID", "applied": [91111]},
+  "92024": {"name": "Xuan Mai", "file": "91024/Xuan_Mai_CV_Product_Owner.pdf", "family": "product", "level": "MID", "applied": [91111]},
+  "93024": {"name": "Xuan Mai", "file": "91024/Xuan_Mai_CV_English.pdf", "family": "ba", "level": "MID", "applied": [91111]},
+  "91025": {"name": "Yen Chau", "file": "91025/Yen_Chau_Portfolio_CV.pdf", "family": "uiux", "level": "MID", "applied": [91105, 91117]}
+ },
+ "adjacent": [
+  ["java_backend", "kotlin_backend", 2],
+  ["ba", "product", 2],
+  ["java_backend", "fresher_se", 1],
+  ["kotlin_backend", "fresher_se", 1],
+  ["node_backend", "fresher_se", 1],
+  ["java_backend", "node_backend", 1],
+  ["kotlin_backend", "node_backend", 1],
+  ["frontend_react", "frontend_vue", 1],
+  ["frontend_react", "mobile", 1],
+  ["frontend_vue", "mobile", 1],
+  ["data_eng", "data_analyst", 1],
+  ["data_eng", "ml", 1],
+  ["data_analyst", "ba", 1],
+  ["uiux", "graphic", 1],
+  ["graphic", "marketing", 1],
+  ["sales", "marketing", 1]
+ ],
+ "overrides": {
+  "91001:91120": 2,
+  "91011:91120": 2,
+  "91013:91001": 2,
+  "91013:91106": 2
+ }
+}

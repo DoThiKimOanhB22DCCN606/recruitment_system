@@ -8,7 +8,7 @@ const COLORS = {
   APPROVED: 'info',
   REJECTED: 'error',
   PUBLISHED: 'success',
-  CLOSED: 'error',
+  CLOSED: 'default',
 };
 
 const LABELS = {
@@ -17,7 +17,7 @@ const LABELS = {
   APPROVED: 'Đã duyệt',
   REJECTED: 'Bị từ chối',
   PUBLISHED: 'Đã đăng',
-  CLOSED: 'Đã đóng',
+  CLOSED: 'Đã ngừng tuyển',
 };
 
 export default function StatusChip({ status }) {

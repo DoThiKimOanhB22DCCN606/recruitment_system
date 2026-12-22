@@ -21,6 +21,7 @@ import com.rms.offer.entity.Offer;
 
 @Service
 public class OfferEmailService {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(OfferEmailService.class);
     private final JavaMailSender sender;
     private final String systemEmail;
 
@@ -61,6 +62,7 @@ public class OfferEmailService {
         try {
             sender.send(mail);
         } catch (MailException ex) {
+            log.error("Could not send offer email for offerId={}: {}", offer.getId(), ex.getMessage());
             throw new RmsException(ErrorCode.ERR_SERVICE_UNAVAILABLE,
                     "Không gửi được thư mời. Hãy kiểm tra cấu hình gửi thư của hệ thống.", ex);
         }

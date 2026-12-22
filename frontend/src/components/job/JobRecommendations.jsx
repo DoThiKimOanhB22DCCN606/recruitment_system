@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Box, Button, Chip, CircularProgress, Collapse, Divider, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, CircularProgress, Collapse, Divider, Stack, Typography } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { Link as RouterLink } from 'react-router-dom';
@@ -8,10 +8,13 @@ import { candidateApi } from '../../api/candidateApi';
 import { formatMatchPercentage, matchRelevance } from '../../utils/matchRelevance';
 import MatchExplanation from '../ats/MatchExplanation';
 import ApplyModal from './ApplyModal';
+import JobCard from './JobCard';
 
 const explanationError = (error) => {
   if (error?.status === 404) return 'Việc làm này không còn tuyển. Hãy bấm "Cập nhật gợi ý".';
-  if (error?.status === 503) return 'Dịch vụ AI đang tạm thời gián đoạn. Vui lòng thử lại sau ít phút.';
+  if (error?.status === 400) return 'Tải CV lên để xem vì sao công việc được gợi ý.';
+  if (error?.status === 422) return 'Không đọc được nội dung CV mặc định của bạn.';
+  if (error?.status === 503) return 'Tính năng gợi ý đang tạm gián đoạn. Vui lòng thử lại sau ít phút.';
   return 'Không thể tải giải thích cho việc làm này.';
 };
 
@@ -27,7 +30,7 @@ function RecommendationExplanation({ jobId }) {
     return (
       <Stack direction="row" spacing={1} alignItems="center" sx={{ py: 2 }}>
         <CircularProgress size={18} />
-        <Typography variant="body2" color="text.secondary">Đang phân tích hồ sơ của bạn với tin tuyển dụng...</Typography>
+        <Typography variant="body2" color="text.secondary">Đang so sánh CV của bạn với tin tuyển dụng…</Typography>
       </Stack>
     );
   }
@@ -41,13 +44,41 @@ function RecommendationExplanation({ jobId }) {
   return <MatchExplanation explanation={data} audience="candidate" />;
 }
 
-/** AI job recommendations for the signed-in candidate; shown as a tab of the job search page. */
+/** Why the list is empty: no CV, a default CV the AI cannot read, or simply no matching job. */
+function EmptyRecommendations({ cvs }) {
+  const defaultCv = (cvs || []).find((cv) => cv.isDefault);
+  if (cvs && !defaultCv) {
+    return (
+      <Alert severity="info">
+        Gợi ý việc làm dựa trên CV của bạn. Hãy <RouterLink to="/candidate/cvs">tải CV lên</RouterLink> để nhận gợi ý.
+      </Alert>
+    );
+  }
+  if (defaultCv?.parseStatus === 'UNREADABLE') {
+    return (
+      <Alert severity="warning">
+        Không đọc được nội dung CV mặc định ({defaultCv.fileName}), có thể vì đó là ảnh chụp hoặc bản scan. Hãy{' '}
+        <RouterLink to="/candidate/cvs">tải lên CV dạng PDF có chứa văn bản</RouterLink> và đặt làm mặc định.
+      </Alert>
+    );
+  }
+  return (
+    <Alert severity="info">
+      Chưa có việc làm đang tuyển phù hợp với CV mặc định của bạn{defaultCv ? ` (${defaultCv.fileName})` : ''}. Hãy cập
+      nhật CV với kỹ năng, kinh nghiệm và học vấn rồi <RouterLink to="/candidate/cvs">tải lên lại</RouterLink> để nhận
+      gợi ý chính xác hơn.
+    </Alert>
+  );
+}
+
+/** AI job recommendations for the signed-in candidate, based on their default CV; a tab of the job search page. */
 export default function JobRecommendations() {
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['candidate-job-recommendations'],
     queryFn: candidateApi.getRecommendations,
     staleTime: 5 * 60 * 1000,
   });
+  const { data: cvs } = useQuery({ queryKey: ['candidate-cvs'], queryFn: candidateApi.listCvs });
   const [openExplanations, setOpenExplanations] = useState(() => new Set());
   const [applyJob, setApplyJob] = useState(null);
   // Jobs applied to here are hidden at once; the next refetch drops them on the server side too.
@@ -71,9 +102,7 @@ export default function JobRecommendations() {
     <Box>
       <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'flex-start' }} justifyContent="space-between" gap={1} sx={{ mb: 2 }}>
         <Typography color="text.secondary">
-          Gợi ý dựa trên mức độ phù hợp giữa hồ sơ của bạn (kỹ năng, kinh nghiệm, học vấn) và mô tả công việc, do mô hình AI
-          đánh giá. Các việc làm bạn đã ứng tuyển không được hiển thị. Bấm "Vì sao gợi ý?" để xem phần hồ sơ nào phù hợp và
-          kỹ năng nào nên bổ sung.
+          Việc làm phù hợp nhất với CV mặc định của bạn. Những việc bạn đã ứng tuyển được ẩn đi.
         </Typography>
         <Button onClick={() => refetch()} disabled={isFetching} sx={{ flexShrink: 0 }}>Cập nhật gợi ý</Button>
       </Stack>
@@ -85,49 +114,43 @@ export default function JobRecommendations() {
             : 'Không thể tải gợi ý việc làm.'}
         </Alert>
       )}
-      {!isLoading && !error && recommendations.length === 0 && (
-        <Alert severity="info">
-          Chưa có việc làm đang tuyển phù hợp với hồ sơ của bạn. Hãy bổ sung kỹ năng, kinh nghiệm và học vấn trong{' '}
-          <RouterLink to="/candidate/profile">hồ sơ</RouterLink> để nhận gợi ý chính xác hơn.
-        </Alert>
-      )}
+      {!isLoading && !error && recommendations.length === 0 && <EmptyRecommendations cvs={cvs} />}
       <Stack spacing={1.5}>
         {recommendations.map(({ job, percentage, level }) => {
           const open = openExplanations.has(job.id);
           return (
-            <Paper key={job.id} elevation={1} sx={{ p: { xs: 2, sm: 2.5 }, transition: 'box-shadow 0.2s', '&:hover': { boxShadow: (theme) => theme.customShadows.lg } }}>
-              <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={1}>
-                <Box>
-                  <Typography component={RouterLink} to={`/jobs/${job.id}`} variant="h6" fontWeight={650} sx={{ textDecoration: 'none' }}>
-                    {job.title}
+            <JobCard
+              key={job.id}
+              job={job}
+              aside={(
+                <Stack spacing={0.5} sx={{ minWidth: 120, alignItems: { xs: 'flex-start', sm: 'flex-end' } }}>
+                  <Typography variant="h5" fontWeight={700} color={matchRelevance(level).color === 'default' ? 'text.primary' : `${matchRelevance(level).color}.main`}>
+                    {formatMatchPercentage(percentage)}
                   </Typography>
-                  <Typography color="text.secondary">{[job.companyName, job.location, job.workType].filter(Boolean).join(' · ')}</Typography>
-                  {job.skills?.length > 0 && <Typography variant="body2" sx={{ mt: 1 }}>Kỹ năng: {job.skills.join(', ')}</Typography>}
-                </Box>
-                <Stack spacing={0.5} sx={{ minWidth: 140, alignItems: { xs: 'flex-start', sm: 'flex-end' } }}>
                   <Chip size="small" label={matchRelevance(level).label} color={matchRelevance(level).color} />
-                  <Typography fontWeight={700}>{formatMatchPercentage(percentage)}</Typography>
-                  <Typography variant="caption" color="text.secondary">Độ phù hợp</Typography>
                 </Stack>
-              </Stack>
-              <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-                <Button
-                  size="small"
-                  onClick={() => toggleExplanation(job.id)}
-                  startIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-                  sx={{ textTransform: 'none' }}
-                >
-                  Vì sao gợi ý?
-                </Button>
-                <Button size="small" variant="contained" onClick={() => setApplyJob({ id: job.id, title: job.title })}>
-                  Ứng tuyển
-                </Button>
-              </Stack>
+              )}
+              actions={(
+                <Stack direction="row" spacing={1}>
+                  <Button
+                    size="small"
+                    onClick={() => toggleExplanation(job.id)}
+                    startIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                    sx={{ textTransform: 'none' }}
+                  >
+                    Vì sao gợi ý?
+                  </Button>
+                  <Button size="small" variant="contained" onClick={() => setApplyJob({ id: job.id, title: job.title })}>
+                    Ứng tuyển
+                  </Button>
+                </Stack>
+              )}
+            >
               <Collapse in={open} unmountOnExit>
-                <Divider sx={{ my: 1 }} />
+                <Divider sx={{ my: 1.5 }} />
                 <RecommendationExplanation jobId={job.id} />
               </Collapse>
-            </Paper>
+            </JobCard>
           );
         })}
       </Stack>

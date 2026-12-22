@@ -39,10 +39,8 @@ public interface CandidateService {
 
     InternalCvResponse getCvForInternalVerification(Long cvId);
 
-    String getMatchingText(UUID userUuid);
-
-    /** Sections of the matching text plus skills and experience, used to explain an AI match. */
-    com.rms.candidate.dto.response.MatchingProfileResponse getMatchingProfile(UUID userUuid);
+    /** What the AI model reads for one CV: sections, skills and years of experience, parsed from the PDF. */
+    com.rms.candidate.dto.response.CvMatchingProfileResponse getCvMatchingProfile(Long cvId);
     java.util.List<com.rms.candidate.service.impl.CandidateServiceImpl.JobRecommendation> recommendations(UUID userUuid);
     com.rms.candidate.service.impl.CandidateServiceImpl.RecommendationExplanation explainRecommendation(UUID userUuid, Long jobId);
     byte[] getCvFileForInternalDownload(Long cvId);

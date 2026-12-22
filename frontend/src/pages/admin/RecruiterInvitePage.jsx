@@ -13,6 +13,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../../api/authApi';
 import { useAuth } from '../../context/AuthContext';
 
+const ACCOUNT_STATUS = {
+  ACTIVE: 'Đang hoạt động',
+  LOCKED: 'Đã khoá',
+  DEACTIVATED: 'Đã vô hiệu hoá',
+  PENDING_APPROVAL: 'Chờ duyệt',
+  REJECTED: 'Bị từ chối',
+};
+
 const emptyForm = { fullName: '', email: '', password: '', confirmPassword: '' };
 const passwordPattern = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/;
 
@@ -38,22 +46,22 @@ export default function RecruiterInvitePage() {
       : authApi.createRecruiter({ fullName: form.fullName.trim(), email: form.email.trim(), password: form.password }),
     onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: ['tenant-recruiters', tenantId] });
-      setSuccess(editingRecruiter ? `Đã cập nhật tài khoản ${saved.email}.` : `Đã tạo tài khoản Recruiter ${saved.email}.`);
+      setSuccess(editingRecruiter ? `Đã cập nhật tài khoản ${saved.email}.` : `Đã tạo tài khoản cho ${saved.email}.`);
       setDialogOpen(false);
       setEditingRecruiter(null);
       setForm(emptyForm);
       setError('');
     },
-    onError: (err) => setError(err.message || 'Không thể lưu tài khoản Recruiter.'),
+    onError: (err) => setError(err.message || 'Không thể lưu tài khoản chuyên viên tuyển dụng.'),
   });
 
   const deleteMutation = useMutation({
     mutationFn: authApi.deleteRecruiter,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tenant-recruiters', tenantId] });
-      setSuccess('Đã xóa tài khoản Recruiter. Tài khoản đã bị vô hiệu hóa.');
+      setSuccess('Đã xoá tài khoản. Người này không còn đăng nhập được.');
     },
-    onError: (err) => setError(err.message || 'Không thể xóa tài khoản Recruiter.'),
+    onError: (err) => setError(err.message || 'Không thể xoá tài khoản chuyên viên tuyển dụng.'),
   });
 
   const openCreate = () => {
@@ -96,16 +104,15 @@ export default function RecruiterInvitePage() {
             <GroupAddOutlinedIcon color="primary" fontSize="large" />
             <Typography variant="h5" fontWeight={700}>Quản lý nhà tuyển dụng</Typography>
           </Stack>
-          <Button variant="contained" startIcon={<PersonAddAltOutlinedIcon />} onClick={openCreate}>Thêm Recruiter</Button>
+          <Button variant="contained" startIcon={<PersonAddAltOutlinedIcon />} onClick={openCreate}>Thêm chuyên viên</Button>
         </Stack>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
-          Danh sách tài khoản Recruiter thuộc tenant hiện tại. Tài khoản mới được kích hoạt ngay sau khi tạo.
+          Chuyên viên tuyển dụng của doanh nghiệp bạn. Tài khoản mới dùng được ngay sau khi tạo.
         </Typography>
 
-        {tenantId && <Alert severity="info" sx={{ mb: 2 }}>Tenant hiện tại: <strong>{tenantId}</strong></Alert>}
-        {success && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
+                {success && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
         {error && !dialogOpen && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
-        {isError && <Alert severity="error" sx={{ mb: 2 }}>Không tải được danh sách Recruiter.</Alert>}
+        {isError && <Alert severity="error" sx={{ mb: 2 }}>Không tải được danh sách chuyên viên tuyển dụng.</Alert>}
 
         {isLoading ? <Box sx={{ display: 'flex', justifyContent: 'center', p: 5 }}><CircularProgress /></Box> : (
           <TableContainer component={Paper} variant="outlined">
@@ -119,24 +126,24 @@ export default function RecruiterInvitePage() {
                   <TableRow key={recruiter.id} hover>
                     <TableCell>{recruiter.fullName || '—'}</TableCell>
                     <TableCell>{recruiter.email}</TableCell>
-                    <TableCell><Chip size="small" label={recruiter.status} color={recruiter.status === 'ACTIVE' ? 'success' : 'default'} /></TableCell>
+                    <TableCell><Chip size="small" label={ACCOUNT_STATUS[recruiter.status] || recruiter.status} color={recruiter.status === 'ACTIVE' ? 'success' : 'default'} /></TableCell>
                     <TableCell align="right">
                       <Tooltip title="Sửa"><IconButton aria-label={`Sửa ${recruiter.email}`} onClick={() => openEdit(recruiter)}><EditOutlinedIcon /></IconButton></Tooltip>
                       <Tooltip title="Xóa"><IconButton aria-label={`Xóa ${recruiter.email}`} color="error" disabled={deleteMutation.isPending || recruiter.status === 'DEACTIVATED'} onClick={() => handleDelete(recruiter)}><DeleteOutlineIcon /></IconButton></Tooltip>
                     </TableCell>
                   </TableRow>
                 ))}
-                {recruiters.length === 0 && <TableRow><TableCell colSpan={4} align="center">Tenant chưa có tài khoản Recruiter.</TableCell></TableRow>}
+                {recruiters.length === 0 && <TableRow><TableCell colSpan={4} align="center">Doanh nghiệp chưa có chuyên viên tuyển dụng nào.</TableCell></TableRow>}
               </TableBody>
             </Table>
           </TableContainer>
         )}
 
-        <Alert severity="warning" sx={{ mt: 3 }}>Xóa Recruiter sẽ vô hiệu hóa tài khoản và thu hồi các phiên đăng nhập.</Alert>
+        <Alert severity="warning" sx={{ mt: 3 }}>Xoá một chuyên viên sẽ khoá tài khoản và đăng xuất họ khỏi mọi thiết bị.</Alert>
       </Paper>
 
       <Dialog open={dialogOpen} onClose={() => !saveMutation.isPending && setDialogOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{editingRecruiter ? 'Sửa tài khoản Recruiter' : 'Thêm Recruiter mới'}</DialogTitle>
+        <DialogTitle>{editingRecruiter ? 'Sửa tài khoản chuyên viên' : 'Thêm chuyên viên tuyển dụng'}</DialogTitle>
         <Box component="form" onSubmit={handleSave}>
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>
@@ -155,7 +162,7 @@ export default function RecruiterInvitePage() {
       </Dialog>
 
       <Dialog open={Boolean(recruiterToDelete)} onClose={() => !deleteMutation.isPending && setRecruiterToDelete(null)}>
-        <DialogTitle>Xóa tài khoản Recruiter?</DialogTitle>
+        <DialogTitle>Xoá tài khoản chuyên viên tuyển dụng?</DialogTitle>
         <DialogContent>
           Tài khoản <strong>{recruiterToDelete?.fullName || recruiterToDelete?.email}</strong> sẽ bị vô hiệu hóa và các phiên đăng nhập sẽ bị thu hồi.
         </DialogContent>

@@ -22,17 +22,12 @@ public class InternalCandidateController {
 
     private final CandidateService candidateService;
 
-    @GetMapping({"/internal/candidates/{candidateId}/matching-text", "/api/v1/internal/candidates/{candidateId}/matching-text"})
-    public String matchingText(@PathVariable java.util.UUID candidateId,
+    @GetMapping({"/internal/cvs/{cvId}/matching-profile", "/api/v1/internal/cvs/{cvId}/matching-profile"})
+    @Operation(summary = "What the AI model reads for a CV: sections, skills and years of experience parsed from "
+            + "the PDF (used by ATS ranking and its explanation). 404 when the CV no longer exists.")
+    public com.rms.candidate.dto.response.CvMatchingProfileResponse cvMatchingProfile(@PathVariable Long cvId,
             @RequestHeader("X-Internal-Secret") String internalSecret) {
-        return candidateService.getMatchingText(candidateId);
-    }
-
-    @GetMapping({"/internal/candidates/{candidateId}/matching-profile", "/api/v1/internal/candidates/{candidateId}/matching-profile"})
-    @Operation(summary = "Matching text split into sections, with skills and years of experience (used to explain AI ranking)")
-    public com.rms.candidate.dto.response.MatchingProfileResponse matchingProfile(@PathVariable java.util.UUID candidateId,
-            @RequestHeader("X-Internal-Secret") String internalSecret) {
-        return candidateService.getMatchingProfile(candidateId);
+        return candidateService.getCvMatchingProfile(cvId);
     }
 
     @GetMapping({"/internal/cvs/{cvId}", "/api/v1/internal/cvs/{cvId}"})

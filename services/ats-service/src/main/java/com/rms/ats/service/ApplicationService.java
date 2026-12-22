@@ -151,6 +151,11 @@ public class ApplicationService {
         return ApplicationResponse.from(application);
     }
 
+    /**
+     * Applicants of a job ranked by the AI score of the CV each one submitted with the application. An applicant
+     * whose CV cannot be scored (deleted after the application closed, or without readable text) is listed last,
+     * unscored, with the reason, instead of failing the whole ranking.
+     */
     @Transactional(readOnly = true)
     public List<RankedApplication> rankedApplications(UUID jobId) {
         UUID tenantId = requireEmployerTenant();
@@ -159,21 +164,41 @@ public class ApplicationService {
         final String scoredJobText = matchingText(job);
         return jobApplications.stream()
                 .map(application -> {
-                    String candidateText = internalClient.getCandidateText(application.getCandidateId());
-                    var match = internalClient.match(candidateText, scoredJobText);
                     var response = employerApplicationResponse(application);
-                    return new RankedApplication(response, match.score(), match.percentage(), match.level(), match.label());
+                    var cv = cvMatchingProfile(application);
+                    if (cv == null) return RankedApplication.unscored(response, UNSCORED_CV_MISSING);
+                    if (!cv.scorable()) return RankedApplication.unscored(response, UNSCORED_CV_UNREADABLE);
+                    var match = internalClient.match(cv.text(), scoredJobText);
+                    return new RankedApplication(response, match.score(), match.percentage(), match.level(),
+                            match.label(), null);
                 })
-                .sorted(java.util.Comparator.comparingDouble(RankedApplication::score).reversed())
+                .sorted(java.util.Comparator.comparing(RankedApplication::score,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
                 .toList();
     }
 
-    public record RankedApplication(ApplicationResponse application, double score, double percentage,
-            int level, String label) {}
+    /** The CV submitted with the application, as the AI model reads it; null when it no longer exists. */
+    private InternalServiceClient.CvMatchingProfile cvMatchingProfile(Application application) {
+        return application.getCvId() == null ? null
+                : internalClient.getCvMatchingProfile(application.getCvId().getLeastSignificantBits());
+    }
+
+    /** The application's CV no longer exists. */
+    public static final String UNSCORED_CV_MISSING = "CV_MISSING";
+    /** The application's CV holds no text the AI model can read. */
+    public static final String UNSCORED_CV_UNREADABLE = "CV_UNREADABLE";
+
+    /** score, percentage, level and label are null when {@code unscoredReason} says why the CV was not scored. */
+    public record RankedApplication(ApplicationResponse application, Double score, Double percentage,
+            Integer level, String label, String unscoredReason) {
+        static RankedApplication unscored(ApplicationResponse application, String reason) {
+            return new RankedApplication(application, null, null, null, null, reason);
+        }
+    }
 
     /**
-     * Explains one applicant's AI score: per-section contributions from the model (leave-one-out), plus
-     * rule-based skill overlap and seniority fit. The score equals the one shown in the ranking.
+     * Explains one applicant's AI score for the CV they submitted: per-section contributions from the model
+     * (leave-one-out), plus rule-based skill overlap and seniority fit. The score equals the one in the ranking.
      */
     @Transactional(readOnly = true)
     public MatchExplanation explainMatch(UUID jobId, UUID applicationId) {
@@ -183,18 +208,20 @@ public class ApplicationService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_APPLICATION_NOT_FOUND",
                         "Application was not found for this job"));
         InternalServiceClient.JobDetails job = requireTenantJob(jobId, tenantId);
-        var profile = internalClient.getCandidateMatchingProfile(application.getCandidateId());
-        List<InternalServiceClient.ProfileSection> sections = profile == null || profile.sections() == null
-                ? List.of() : profile.sections();
-        if (sections.isEmpty()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ERR_PROFILE_EMPTY",
-                    "The candidate profile has no content to explain");
+        var cv = cvMatchingProfile(application);
+        if (cv == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "ERR_CV_NOT_FOUND",
+                    "The CV submitted with this application is no longer available");
         }
-        var explained = internalClient.explain(matchingText(job), sections, jobParts(job));
+        if (!cv.scorable()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "ERR_CV_UNREADABLE",
+                    "The CV submitted with this application has no readable text");
+        }
+        var explained = internalClient.explain(matchingText(job), cv.sections(), jobParts(job));
         return new MatchExplanation(application.getId(), explained.score(), explained.percentage(),
                 explained.level(), explained.label(), explained.sections(),
-                MatchExplanationRules.skillOverlap(job.skills(), profile.skills()),
-                MatchExplanationRules.seniorityFit(job.experienceLevel(), profile.experienceYears()));
+                MatchExplanationRules.skillOverlap(job.skills(), cv.skills(), cv.skillMatchText()),
+                MatchExplanationRules.seniorityFit(job.experienceLevel(), cv.experienceYears()));
     }
 
     public record MatchExplanation(UUID applicationId, double score, double percentage, int level, String label,

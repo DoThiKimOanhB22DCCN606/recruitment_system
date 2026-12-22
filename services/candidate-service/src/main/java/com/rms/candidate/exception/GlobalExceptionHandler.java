@@ -29,6 +29,7 @@ public class GlobalExceptionHandler {
             case ERR_VALIDATION_FAILED, ERR_OFFER_INVALID_STAGE, ERR_INTERVIEW_PAST_DATE,
                  ERR_CV_LIMIT_EXCEEDED, ERR_INVALID_FILE_TYPE, ERR_FILE_TOO_LARGE,
                  ERR_JOB_NOT_ACCEPTING_APPLICATIONS -> HttpStatus.BAD_REQUEST;
+            case ERR_CV_UNREADABLE -> HttpStatus.UNPROCESSABLE_ENTITY;
             case ERR_SERVICE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
             default -> HttpStatus.INTERNAL_SERVER_ERROR;
         };
@@ -53,6 +54,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleAccessDenied(org.springframework.security.access.AccessDeniedException ex,
             HttpServletRequest req) {
         return build(HttpStatus.FORBIDDEN, "You do not have permission to perform this action", req, null);
+    }
+
+    /** A file over spring.servlet.multipart.max-file-size: the same 400 as the service's own size check. */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleUploadTooLarge(
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex, HttpServletRequest req) {
+        return build(HttpStatus.BAD_REQUEST, "File size exceeds 5MB limit", req, null);
     }
 
     @ExceptionHandler(Exception.class)

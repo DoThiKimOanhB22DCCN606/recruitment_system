@@ -8,6 +8,7 @@ import com.rms.candidate.dto.response.CandidateExportResponse;
 import com.rms.candidate.dto.response.CandidateProfileResponse;
 import com.rms.candidate.entity.Candidate;
 import com.rms.candidate.entity.CandidateCv;
+import com.rms.candidate.entity.CvParsedContent;
 import com.rms.candidate.minio.MinioStorageService;
 import com.rms.candidate.repository.CandidateCvRepository;
 import com.rms.candidate.repository.CandidateRepository;
@@ -45,69 +46,156 @@ class CandidateServiceImplTest {
     private CandidateService candidateService;
     private Candidate candidate;
 
-    @Test
-    void matchingTextPutsShortHighSignalFieldsBeforeLongFreeText() {
-        UUID uuid = candidate.getUserUuid();
-        candidate.setHeadline("Java Developer");
-        candidate.setSummary("Long personal summary");
-        candidate.getSkills().add(com.rms.candidate.entity.CandidateSkill.builder().candidate(candidate).skillName("Java").build());
-        candidate.getSkills().add(com.rms.candidate.entity.CandidateSkill.builder().candidate(candidate).skillName("Kafka").build());
-        candidate.getExperiences().add(com.rms.candidate.entity.CandidateExperience.builder().candidate(candidate)
-                .jobTitle("Backend Engineer").companyName("Lotus Labs").description("Built payment APIs").build());
-        candidate.getEducations().add(com.rms.candidate.entity.CandidateEducation.builder().candidate(candidate)
-                .schoolName("HUST").degree("BSc").fieldOfStudy("Computer Science").description("Thesis on NLP").build());
-        when(candidateRepository.findByUserUuid(uuid)).thenReturn(Optional.of(candidate));
+    private static final AtsServiceClient.CvParseResult PARSED_OK = new AtsServiceClient.CvParseResult(1, "OK", null,
+            List.of(new CvParsedContent.Section("headline", "Chức danh trong CV", "Java Developer"),
+                    new CvParsedContent.Section("skills", "Kỹ năng", "Java, Kafka")),
+            List.of("Java", "Kafka"), List.of(new CvParsedContent.Period("2024-01", null)));
 
-        String text = candidateService.getMatchingText(uuid);
+    private static final byte[] PDF = new byte[] {0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34}; // "%PDF-1.4"
 
-        assertThat(text).isEqualTo("Java Developer. Java, Kafka. Backend Engineer - Lotus Labs. BSc Computer Science. "
-                + "Long personal summary. Built payment APIs. Thesis on NLP");
+    /** A default CV already parsed by the current parser version, whose matching text is "Java Developer". */
+    private UUID candidateWithCv() {
+        CandidateCv cv = parsedCv(10L, "Java Developer");
+        when(candidateRepository.findByUserUuid(candidate.getUserUuid())).thenReturn(Optional.of(candidate));
+        when(cvRepository.findByCandidateIdAndIsDefaultTrue(1L)).thenReturn(Optional.of(cv));
+        when(atsServiceClient.cvParserVersion()).thenReturn(1);
+        return candidate.getUserUuid();
+    }
+
+    private CandidateCv parsedCv(long id, String headline) {
+        return CandidateCv.builder().id(id).candidate(candidate).objectKey("cvs/1/" + id + ".pdf").isDefault(true)
+                .parseStatus("OK").parserVersion(1)
+                .parsedSections(List.of(new CvParsedContent.Section("headline", "Chức danh trong CV", headline)))
+                .parsedSkills(List.of()).experiencePeriods(List.of()).build();
     }
 
     @Test
-    void matchingProfileSectionsJoinToExactlyTheMatchingText() {
-        UUID uuid = candidate.getUserUuid();
-        candidate.setHeadline("Java Developer");
-        candidate.setSummary("Summary.");
-        candidate.getSkills().add(com.rms.candidate.entity.CandidateSkill.builder().candidate(candidate).skillName("Java").build());
-        candidate.getExperiences().add(com.rms.candidate.entity.CandidateExperience.builder().candidate(candidate)
-                .jobTitle("Intern").companyName("A").description("Wrote tests").build());
-        candidate.getExperiences().add(com.rms.candidate.entity.CandidateExperience.builder().candidate(candidate)
-                .jobTitle("Backend Engineer").companyName("B").build());
-        when(candidateRepository.findByUserUuid(uuid)).thenReturn(Optional.of(candidate));
+    void cvMatchingProfileServesTheStoredParseInModelOrder() {
+        CandidateCv cv = parsedCv(10L, "Java Developer");
+        cv.setParsedSections(PARSED_OK.sections());
+        cv.setParsedSkills(PARSED_OK.skills());
+        cv.setExperiencePeriods(List.of(new CvParsedContent.Period("2020-01", "2022-01")));
+        when(cvRepository.findById(10L)).thenReturn(Optional.of(cv));
+        when(atsServiceClient.cvParserVersion()).thenReturn(1);
 
-        var profile = candidateService.getMatchingProfile(uuid);
-        String joined = String.join(". ", profile.sections().stream().map(s -> s.text()).toList());
+        var profile = candidateService.getCvMatchingProfile(10L);
 
-        assertThat(joined).isEqualTo(candidateService.getMatchingText(uuid));
-        assertThat(profile.sections()).extracting(s -> s.key())
-                .containsExactly("headline", "skills", "experienceTitles", "summary", "experienceDetails");
-        assertThat(profile.sections().get(2).text()).isEqualTo("Intern - A. Backend Engineer - B");
-        assertThat(profile.skills()).containsExactly("Java");
+        assertThat(profile.sections()).extracting(s -> s.key()).containsExactly("headline", "skills");
+        assertThat(profile.text()).isEqualTo("Java Developer. Java, Kafka");
+        assertThat(profile.skills()).containsExactly("Java", "Kafka");
+        assertThat(profile.experienceYears()).isEqualTo(2.0);
+        assertThat(profile.scorable()).isTrue();
+        verify(atsServiceClient, never()).parseCv(any(), any());
     }
 
     @Test
-    void experienceYearsMergesOverlappingAndCurrentJobs() {
+    void unscoredSectionsStayOutOfTheModelTextButFeedTheSkillCheck() {
+        CandidateCv cv = parsedCv(10L, "Java Developer");
+        cv.setParsedSections(List.of(
+                new CvParsedContent.Section("headline", "Chức danh trong CV", "Java Developer", true),
+                new CvParsedContent.Section("projects", "Dự án", "Booking API with Spring Boot", false)));
+        when(cvRepository.findById(10L)).thenReturn(Optional.of(cv));
+        when(atsServiceClient.cvParserVersion()).thenReturn(1);
+
+        var profile = candidateService.getCvMatchingProfile(10L);
+
+        assertThat(profile.sections()).extracting(s -> s.key()).containsExactly("headline");
+        assertThat(profile.text()).isEqualTo("Java Developer");
+        assertThat(profile.skillText()).isEqualTo("Java Developer. Booking API with Spring Boot");
+    }
+
+    @Test
+    void aCvUploadedBeforeParsingExistedIsParsedFromStorageOnFirstUse() {
+        CandidateCv legacy = CandidateCv.builder().id(10L).candidate(candidate).objectKey("cvs/1/old.pdf").build();
+        when(cvRepository.findById(10L)).thenReturn(Optional.of(legacy));
+        when(atsServiceClient.cvParserVersion()).thenReturn(1);
+        when(minioStorageService.downloadCv("cvs/1/old.pdf")).thenReturn(PDF);
+        when(atsServiceClient.parseCv(PDF, "John Doe")).thenReturn(PARSED_OK);
+        when(cvRepository.save(legacy)).thenReturn(legacy);
+
+        var profile = candidateService.getCvMatchingProfile(10L);
+
+        assertThat(profile.text()).isEqualTo("Java Developer. Java, Kafka");
+        assertThat(legacy.getParseStatus()).isEqualTo("OK");
+        assertThat(legacy.getParserVersion()).isEqualTo(1);
+        verify(cvRepository).save(legacy);
+    }
+
+    @Test
+    void aCvParsedByAnOlderParserIsParsedAgain() {
+        CandidateCv cv = parsedCv(10L, "Old text");
+        when(cvRepository.findById(10L)).thenReturn(Optional.of(cv));
+        when(atsServiceClient.cvParserVersion()).thenReturn(2);
+        when(minioStorageService.downloadCv(any())).thenReturn(PDF);
+        when(atsServiceClient.parseCv(PDF, "John Doe")).thenReturn(new AtsServiceClient.CvParseResult(2, "OK", null,
+                List.of(new CvParsedContent.Section("headline", "Chức danh trong CV", "New text")), List.of(), List.of()));
+        when(cvRepository.save(cv)).thenReturn(cv);
+
+        assertThat(candidateService.getCvMatchingProfile(10L).text()).isEqualTo("New text");
+    }
+
+    @Test
+    void anOlderParseIsKeptWhenTheAiServiceCannotParseAgain() {
+        CandidateCv cv = parsedCv(10L, "Old text");
+        when(cvRepository.findById(10L)).thenReturn(Optional.of(cv));
+        when(atsServiceClient.cvParserVersion()).thenReturn(2);
+        when(minioStorageService.downloadCv(any())).thenReturn(PDF);
+        when(atsServiceClient.parseCv(any(), any())).thenThrow(new IllegalStateException("AI down"));
+
+        assertThat(candidateService.getCvMatchingProfile(10L).text()).isEqualTo("Old text");
+    }
+
+    @Test
+    void aNeverParsedCvIsUnavailableWhileTheAiServiceIsDown() {
+        CandidateCv legacy = CandidateCv.builder().id(10L).candidate(candidate).objectKey("cvs/1/old.pdf").build();
+        when(cvRepository.findById(10L)).thenReturn(Optional.of(legacy));
+        when(atsServiceClient.cvParserVersion()).thenThrow(new IllegalStateException("AI down"));
+        when(minioStorageService.downloadCv(any())).thenReturn(PDF);
+        when(atsServiceClient.parseCv(any(), any())).thenThrow(new IllegalStateException("AI down"));
+
+        assertThatThrownBy(() -> candidateService.getCvMatchingProfile(10L))
+                .extracting(e -> ((RmsException) e).getErrorCode())
+                .isEqualTo(ErrorCode.ERR_SERVICE_UNAVAILABLE);
+    }
+
+    @Test
+    void experienceYearsMergesOverlappingAndOngoingPeriods() {
         var today = java.time.LocalDate.of(2026, 1, 1);
-        var jobs = List.of(
-                com.rms.candidate.dto.response.CandidateProfileResponse.ExperienceDto.builder()
-                        .startDate(java.time.LocalDate.of(2020, 1, 1)).endDate(java.time.LocalDate.of(2022, 1, 1)).build(),
-                // overlaps the first job by one year; must not be double counted
-                com.rms.candidate.dto.response.CandidateProfileResponse.ExperienceDto.builder()
-                        .startDate(java.time.LocalDate.of(2021, 1, 1)).endDate(java.time.LocalDate.of(2023, 1, 1)).build(),
-                // current job with a gap before it
-                com.rms.candidate.dto.response.CandidateProfileResponse.ExperienceDto.builder()
-                        .startDate(java.time.LocalDate.of(2025, 1, 1)).current(true).build());
+        var periods = List.of(
+                new CvParsedContent.Period("2020-01", "2022-01"),
+                new CvParsedContent.Period("2021-01", "2023-01"), // overlaps the first one by a year
+                new CvParsedContent.Period("2025-01", null),      // ongoing, after a gap
+                new CvParsedContent.Period("bad", null));          // ignored
 
-        assertThat(com.rms.candidate.service.impl.CandidateServiceImpl.experienceYears(jobs, today)).isEqualTo(4.0);
-        assertThat(com.rms.candidate.service.impl.CandidateServiceImpl.experienceYears(List.of(), today)).isEqualTo(0.0);
+        assertThat(CandidateServiceImpl.experienceYearsFromPeriods(periods, today)).isEqualTo(4.0);
+        assertThat(CandidateServiceImpl.experienceYearsFromPeriods(List.of(), today)).isEqualTo(0.0);
+    }
+
+    @Test
+    void recommendationsNeedACv() {
+        when(candidateRepository.findByUserUuid(candidate.getUserUuid())).thenReturn(Optional.of(candidate));
+        when(cvRepository.findByCandidateIdAndIsDefaultTrue(1L)).thenReturn(Optional.empty());
+
+        assertThat(candidateService.recommendations(candidate.getUserUuid())).isEmpty();
+        verify(atsServiceClient, never()).publishedJobs();
+    }
+
+    @Test
+    void anUnreadableDefaultCvGetsNoRecommendations() {
+        CandidateCv cv = parsedCv(10L, "x");
+        cv.setParseStatus("UNREADABLE");
+        cv.setParsedSections(List.of());
+        when(candidateRepository.findByUserUuid(candidate.getUserUuid())).thenReturn(Optional.of(candidate));
+        when(cvRepository.findByCandidateIdAndIsDefaultTrue(1L)).thenReturn(Optional.of(cv));
+        when(atsServiceClient.cvParserVersion()).thenReturn(1);
+
+        assertThat(candidateService.recommendations(candidate.getUserUuid())).isEmpty();
+        verify(atsServiceClient, never()).publishedJobs();
     }
 
     @Test
     void recommendationsScoreTheJobServiceMatchingTextAndKeepRelevanceLevel() {
-        UUID uuid = candidate.getUserUuid();
-        candidate.setHeadline("Java Developer");
-        when(candidateRepository.findByUserUuid(uuid)).thenReturn(Optional.of(candidate));
+        UUID uuid = candidateWithCv();
         var javaJob = new AtsServiceClient.JobSummary(1L, null, "Java Dev", "Acme", "HN", null, null, null,
                 "FULL_TIME", "ONSITE", "PUBLISHED", List.of("Java"), null, null);
         var designJob = new AtsServiceClient.JobSummary(2L, null, "Designer", "Acme", "HN", null, null, null,
@@ -133,12 +221,6 @@ class CandidateServiceImplTest {
                 "FULL_TIME", "ONSITE", "PUBLISHED", List.of(), null, expiresAt);
     }
 
-    private UUID candidateWithHeadline() {
-        candidate.setHeadline("Java Developer");
-        when(candidateRepository.findByUserUuid(candidate.getUserUuid())).thenReturn(Optional.of(candidate));
-        return candidate.getUserUuid();
-    }
-
     /** Fake AI batch endpoint: scores each job by looking its text up in {@code scores}; unknown texts fail. */
     private void stubBatchScores(java.util.Map<String, AtsServiceClient.MatchResult> scores) {
         when(atsServiceClient.matchBatch(eq("Java Developer"), any())).thenAnswer(invocation -> {
@@ -154,7 +236,7 @@ class CandidateServiceImplTest {
 
     @Test
     void recommendationsSkipAppliedAndExpiredJobsWithoutScoringThem() {
-        UUID uuid = candidateWithHeadline();
+        UUID uuid = candidateWithCv();
         when(atsServiceClient.publishedJobs()).thenReturn(List.of(
                 new AtsServiceClient.MatchingJob(job(1L, null), "applied"),
                 new AtsServiceClient.MatchingJob(job(2L, java.time.LocalDateTime.now().minusDays(1)), "expired"),
@@ -171,7 +253,7 @@ class CandidateServiceImplTest {
 
     @Test
     void allJobsAreScoredInOneCallPerBatch() {
-        UUID uuid = candidateWithHeadline();
+        UUID uuid = candidateWithCv();
         int jobCount = CandidateServiceImpl.MATCH_BATCH_SIZE + 1;
         java.util.Map<String, AtsServiceClient.MatchResult> scores = new java.util.HashMap<>();
         List<AtsServiceClient.MatchingJob> jobs = new java.util.ArrayList<>();
@@ -191,7 +273,7 @@ class CandidateServiceImplTest {
 
     @Test
     void aFailedBatchIsSkippedAndTheOtherBatchesAreStillShown() {
-        UUID uuid = candidateWithHeadline();
+        UUID uuid = candidateWithCv();
         List<AtsServiceClient.MatchingJob> jobs = new java.util.ArrayList<>();
         for (long id = 1; id <= CandidateServiceImpl.MATCH_BATCH_SIZE + 1; id++) {
             jobs.add(new AtsServiceClient.MatchingJob(job(id, null), "job " + id));
@@ -206,7 +288,7 @@ class CandidateServiceImplTest {
 
     @Test
     void recommendationsAreUnavailableWhenEveryBatchFails() {
-        UUID uuid = candidateWithHeadline();
+        UUID uuid = candidateWithCv();
         when(atsServiceClient.publishedJobs()).thenReturn(List.of(new AtsServiceClient.MatchingJob(job(1L, null), "x")));
         when(atsServiceClient.matchBatch(eq("Java Developer"), any())).thenThrow(new IllegalStateException("AI down"));
 
@@ -218,7 +300,7 @@ class CandidateServiceImplTest {
 
     @Test
     void recommendationsAreUnavailableWhenJobServiceFails() {
-        UUID uuid = candidateWithHeadline();
+        UUID uuid = candidateWithCv();
         when(atsServiceClient.publishedJobs()).thenThrow(new IllegalStateException("connection refused"));
 
         assertThatThrownBy(() -> candidateService.recommendations(uuid))
@@ -254,6 +336,7 @@ class CandidateServiceImplTest {
     void uploadValidPdfCvSuccess() {
         when(candidateRepository.findByUserId(100L)).thenReturn(Optional.of(candidate));
         when(cvRepository.countByCandidateId(1L)).thenReturn(1L);
+        when(atsServiceClient.parseCv(any(), eq("John Doe"))).thenReturn(PARSED_OK);
         when(minioStorageService.uploadCv(eq(1L), any())).thenReturn("cvs/1/test.pdf");
         when(minioStorageService.generatePresignedDownloadUrl(any())).thenReturn("http://download-url");
 
@@ -270,7 +353,49 @@ class CandidateServiceImplTest {
 
         assertThat(response.getId()).isEqualTo(50L);
         assertThat(response.getFileName()).isEqualTo("resume.pdf");
+        assertThat(response.getParseStatus()).isEqualTo("OK");
         verify(minioStorageService).uploadCv(eq(1L), any());
+        verify(cvRepository).save(argThat(cv -> cv.getParsedSections().equals(PARSED_OK.sections())
+                && cv.getParsedSkills().equals(List.of("Java", "Kafka")) && cv.getParserVersion() == 1));
+    }
+
+    @Test
+    void anUnreadableCvIsRejectedAndNothingIsStored() {
+        when(candidateRepository.findByUserId(100L)).thenReturn(Optional.of(candidate));
+        when(cvRepository.countByCandidateId(1L)).thenReturn(0L);
+        when(atsServiceClient.parseCv(any(), any())).thenReturn(
+                new AtsServiceClient.CvParseResult(1, "UNREADABLE", "too_little_text", List.of(), List.of(), List.of()));
+        MockMultipartFile file = new MockMultipartFile("file", "scan.pdf", "application/pdf", PDF);
+
+        assertThatThrownBy(() -> candidateService.uploadCv(100L, file, false))
+                .extracting(e -> ((RmsException) e).getErrorCode())
+                .isEqualTo(ErrorCode.ERR_CV_UNREADABLE);
+        verify(minioStorageService, never()).uploadCv(any(), any());
+        verify(cvRepository, never()).save(any());
+    }
+
+    @Test
+    void uploadIsUnavailableWhileTheAiServiceIsDown() {
+        when(candidateRepository.findByUserId(100L)).thenReturn(Optional.of(candidate));
+        when(cvRepository.countByCandidateId(1L)).thenReturn(0L);
+        when(atsServiceClient.parseCv(any(), any())).thenThrow(new IllegalStateException("connection refused"));
+        MockMultipartFile file = new MockMultipartFile("file", "cv.pdf", "application/pdf", PDF);
+
+        assertThatThrownBy(() -> candidateService.uploadCv(100L, file, false))
+                .extracting(e -> ((RmsException) e).getErrorCode())
+                .isEqualTo(ErrorCode.ERR_SERVICE_UNAVAILABLE);
+        verify(minioStorageService, never()).uploadCv(any(), any());
+    }
+
+    @Test
+    void explainingARecommendationNeedsACv() {
+        when(candidateRepository.findByUserUuid(candidate.getUserUuid())).thenReturn(Optional.of(candidate));
+        when(cvRepository.findByCandidateIdAndIsDefaultTrue(1L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> candidateService.explainRecommendation(candidate.getUserUuid(), 7L))
+                .extracting(e -> ((RmsException) e).getErrorCode())
+                .isEqualTo(ErrorCode.ERR_VALIDATION_FAILED);
+        verify(atsServiceClient, never()).explain(any(), any(), any());
     }
 
     @Test
@@ -279,6 +404,7 @@ class CandidateServiceImplTest {
         when(candidateRepository.findByUserId(100L)).thenReturn(Optional.of(candidate));
         when(cvRepository.countByCandidateId(1L)).thenReturn(1L);
         when(cvRepository.findByCandidateIdAndIsDefaultTrue(1L)).thenReturn(Optional.of(oldDefault));
+        when(atsServiceClient.parseCv(any(), any())).thenReturn(PARSED_OK);
         when(minioStorageService.uploadCv(eq(1L), any())).thenReturn("cvs/1/new.pdf");
         when(cvRepository.save(any(CandidateCv.class))).thenAnswer(inv -> inv.getArgument(0));
 
@@ -496,10 +622,10 @@ class CandidateServiceImplTest {
     }
 
     @Test
-    void explainRecommendationSendsTheProfileSectionsAndJobPartsAndAddsMissingSkills() {
-        UUID uuid = candidateWithHeadline();
+    void explainRecommendationSendsTheCvSectionsAndJobPartsAndAddsMissingSkills() {
+        UUID uuid = candidateWithCv();
         when(atsServiceClient.jobMatchingDetails(7L)).thenReturn(jobDetails("PUBLISHED"));
-        var section = new AtsServiceClient.SectionContribution("headline", "Tiêu đề hồ sơ", "Java Developer",
+        var section = new AtsServiceClient.SectionContribution("headline", "Chức danh trong CV", "Java Developer",
                 0, 0.8, false, false, null);
         when(atsServiceClient.explain(eq("Java Dev. Java, Spring Boot. 2 years Java. Build APIs"), any(), any()))
                 .thenReturn(new AtsServiceClient.ExplainResult(0.8, 61.3, 2, "Relevant", List.of(section)));
@@ -508,7 +634,9 @@ class CandidateServiceImplTest {
 
         assertThat(result.percentage()).isEqualTo(61.3);
         assertThat(result.sections()).containsExactly(section);
-        assertThat(result.skills().missing()).containsExactly("Java", "Spring Boot");
+        // "Java" appears in the CV text, so it counts as matched; "Spring Boot" appears nowhere.
+        assertThat(result.skills().matched()).containsExactly("Java");
+        assertThat(result.skills().missing()).containsExactly("Spring Boot");
         assertThat(result.seniority().jobLevel()).isEqualTo("JUNIOR");
         verify(atsServiceClient).explain(any(),
                 argThat(sections -> sections.size() == 1 && sections.get(0).text().equals("Java Developer")),
@@ -518,7 +646,7 @@ class CandidateServiceImplTest {
 
     @Test
     void onlyPublishedJobsCanBeExplained() {
-        UUID uuid = candidateWithHeadline();
+        UUID uuid = candidateWithCv();
         when(atsServiceClient.jobMatchingDetails(7L)).thenReturn(jobDetails("CLOSED"));
 
         assertThatThrownBy(() -> candidateService.explainRecommendation(uuid, 7L))
@@ -530,7 +658,7 @@ class CandidateServiceImplTest {
 
     @Test
     void anUnknownJobIsNotFound() {
-        UUID uuid = candidateWithHeadline();
+        UUID uuid = candidateWithCv();
         when(atsServiceClient.jobMatchingDetails(7L)).thenThrow(org.springframework.web.client.HttpClientErrorException
                 .create(org.springframework.http.HttpStatus.NOT_FOUND, "Not Found", null, null, null));
 
@@ -541,7 +669,7 @@ class CandidateServiceImplTest {
 
     @Test
     void explanationIsUnavailableWhenTheAiServiceFails() {
-        UUID uuid = candidateWithHeadline();
+        UUID uuid = candidateWithCv();
         when(atsServiceClient.jobMatchingDetails(7L)).thenReturn(jobDetails("PUBLISHED"));
         when(atsServiceClient.explain(any(), any(), any())).thenThrow(new IllegalStateException("AI down"));
 

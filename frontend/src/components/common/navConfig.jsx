@@ -30,7 +30,7 @@ export function navItemsForRole(role) {
     items.push(
       { label: 'Quản lý tin tuyển dụng', to: '/employer/jobs', icon: <AssignmentOutlinedIcon />, match: ['/employer/jobs/*'] },
       { label: 'Lịch phỏng vấn', to: '/employer/interviews', icon: <EventNoteOutlinedIcon />, match: ['/employer/interviews/*'] },
-      { label: 'Lời mời nhận việc (Offers)', to: '/employer/offers', icon: <LocalOfferOutlinedIcon />, match: ['/employer/offers/*'] },
+      { label: 'Thư mời nhận việc', to: '/employer/offers', icon: <LocalOfferOutlinedIcon />, match: ['/employer/offers/*'] },
       { label: 'Doanh nghiệp', to: '/company/profile', icon: <BusinessOutlinedIcon />, match: ['/company/profile'] },
     );
   }
@@ -41,7 +41,7 @@ export function navItemsForRole(role) {
 
   if (role === 'SYS_ADMIN') {
     items.push(
-      { label: 'Quản lý tenant', to: '/admin/tenants', icon: <ApartmentOutlinedIcon />, match: ['/admin/tenants'] },
+      { label: 'Quản lý doanh nghiệp', to: '/admin/tenants', icon: <ApartmentOutlinedIcon />, match: ['/admin/tenants'] },
       { label: 'Nhật ký hệ thống', to: '/admin/audit-logs', icon: <HistoryOutlinedIcon />, match: ['/admin/audit-logs'] },
     );
   }
@@ -52,9 +52,9 @@ export function navItemsForRole(role) {
 
   if (isCandidate) {
     items.push(
-      { label: 'Hồ sơ đã nộp', to: '/candidate/applications', icon: <SendOutlinedIcon />, match: ['/candidate/applications'] },
+      { label: 'Việc làm đã ứng tuyển', to: '/candidate/applications', icon: <SendOutlinedIcon />, match: ['/candidate/applications'] },
       { label: 'Lịch phỏng vấn', to: '/candidate/interviews', icon: <EventNoteOutlinedIcon />, match: ['/candidate/interviews'] },
-      { label: 'Lời mời nhận được', to: '/candidate/offers', icon: <LocalOfferOutlinedIcon />, match: ['/candidate/offers'] },
+      { label: 'Thư mời nhận việc', to: '/candidate/offers', icon: <LocalOfferOutlinedIcon />, match: ['/candidate/offers'] },
       { label: 'Hồ sơ cá nhân', to: '/candidate/profile', icon: <PersonOutlineIcon />, match: ['/candidate/profile'] },
       { label: 'CV của tôi', to: '/candidate/cvs', icon: <DescriptionOutlinedIcon />, match: ['/candidate/cvs'] },
     );
@@ -81,7 +81,7 @@ const TITLES = [
   ['/employer/offers', 'Lời mời nhận việc'],
   ['/admin/jobs/approval', 'Duyệt tin tuyển dụng'],
   ['/admin/recruiters', 'Quản lý nhà tuyển dụng'],
-  ['/admin/tenants', 'Quản lý tenant'],
+  ['/admin/tenants', 'Quản lý doanh nghiệp'],
   ['/admin/audit-logs', 'Nhật ký hệ thống'],
   ['/candidate/applications', 'Hồ sơ đã nộp'],
   ['/candidate/interviews', 'Lịch phỏng vấn'],

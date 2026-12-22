@@ -5,6 +5,12 @@ spring:
   application:
     name: candidate-service
 
+  # CVs may be up to 5 MB (checked in CandidateServiceImpl); the 1 MB default rejected larger ones with a 500.
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:candidate_db}
     username: ${DB_USER:postgres}

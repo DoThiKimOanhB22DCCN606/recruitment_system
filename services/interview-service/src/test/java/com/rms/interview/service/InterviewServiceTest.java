@@ -169,4 +169,102 @@ class InterviewServiceTest {
                         && "INTERVIEW_SLOT_CONFLICT".equals(event.actionType())
                         && event.message().contains("trùng với một lịch phỏng vấn khác")));
     }
+
+    private static Interview confirmedInterview(UUID tenantId, UUID interviewerId, LocalDate date, LocalTime start) {
+        Interview interview = new Interview();
+        interview.setId(UUID.randomUUID());
+        interview.setTenantId(tenantId);
+        interview.setCandidateId(UUID.randomUUID());
+        interview.setScheduledDate(date);
+        interview.setStartTime(start);
+        interview.setDurationMinutes(60);
+        interview.setStatus(InterviewStatus.SCHEDULED);
+        interview.getParticipantIds().add(interviewerId);
+        return interview;
+    }
+
+    @Test
+    void cannotProposeSlotWhenInterviewerIsAlreadyBooked() {
+        UUID recruiterId = UUID.randomUUID();
+        UUID tenantId = UUID.randomUUID();
+        UUID applicationId = UUID.randomUUID();
+        LocalDate date = LocalDate.now().plusDays(3);
+        RequestContext.set(recruiterId, tenantId, "RECRUITER");
+        var slot = new TimeSlotRequest(date, LocalTime.of(8, 0), LocalTime.of(10, 0));
+        var request = new CreateInterviewRequest(
+                applicationId, null, null, 60, InterviewType.TECHNICAL, "https://meet.example.test",
+                null, Set.of(), null, null, null, List.of(), List.of(slot));
+        when(internalClient.getApplicationContext(applicationId))
+                .thenReturn(new InternalServiceClient.ApplicationContext(tenantId, UUID.randomUUID(), "ACTIVE"));
+        when(internalClient.getUser(recruiterId, tenantId))
+                .thenReturn(new InternalServiceClient.UserDetails(recruiterId, tenantId, "RECRUITER"));
+        when(repository.findInterviewerConflicts(Set.of(recruiterId), InterviewStatus.SCHEDULED.name(),
+                date.minusDays(1), date))
+                .thenReturn(List.of(confirmedInterview(tenantId, recruiterId, date, LocalTime.of(9, 0))));
+
+        assertThatThrownBy(() -> service.create(request))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("Người phỏng vấn đã có lịch phỏng vấn khác");
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void cannotProposeSlotWhenCandidateIsBusyAndMessageStaysNeutral() {
+        UUID recruiterId = UUID.randomUUID();
+        UUID tenantId = UUID.randomUUID();
+        UUID applicationId = UUID.randomUUID();
+        UUID candidateId = UUID.randomUUID();
+        LocalDate date = LocalDate.now().plusDays(3);
+        RequestContext.set(recruiterId, tenantId, "RECRUITER");
+        var slot = new TimeSlotRequest(date, LocalTime.of(8, 0), LocalTime.of(10, 0));
+        var request = new CreateInterviewRequest(
+                applicationId, null, null, 60, InterviewType.TECHNICAL, "https://meet.example.test",
+                null, Set.of(), null, null, null, List.of(), List.of(slot));
+        when(internalClient.getApplicationContext(applicationId))
+                .thenReturn(new InternalServiceClient.ApplicationContext(tenantId, candidateId, "ACTIVE"));
+        when(internalClient.getUser(recruiterId, tenantId))
+                .thenReturn(new InternalServiceClient.UserDetails(recruiterId, tenantId, "RECRUITER"));
+        // The clashing interview belongs to another company: HR must learn nothing about it.
+        Interview otherCompany = confirmedInterview(UUID.randomUUID(), UUID.randomUUID(), date, LocalTime.of(9, 0));
+        otherCompany.setCandidateId(candidateId);
+        when(repository.findPotentialConflicts(candidateId, InterviewStatus.SCHEDULED.name(),
+                date.minusDays(1), date)).thenReturn(List.of(otherCompany));
+
+        assertThatThrownBy(() -> service.create(request))
+                .isInstanceOf(ApiException.class)
+                .hasMessage("Ứng viên đã có lịch bận trong khung giờ 08:00 ngày "
+                        + date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                        + " - 10:00. Vui lòng chọn khung giờ khác.");
+        verify(repository, never()).save(any());
+        verify(notifications, never()).publish(any());
+    }
+
+    @Test
+    void candidateCannotConfirmSlotAlreadyTakenByInterviewer() {
+        UUID tenantId = UUID.randomUUID();
+        UUID interviewerId = UUID.randomUUID();
+        UUID candidateId = UUID.randomUUID();
+        UUID interviewId = UUID.randomUUID();
+        LocalDate date = LocalDate.now().plusDays(3);
+
+        Interview pending = new Interview();
+        pending.setId(interviewId);
+        pending.setTenantId(tenantId);
+        pending.setCandidateId(candidateId);
+        pending.setStatus(InterviewStatus.AWAITING_CANDIDATE_SELECTION);
+        pending.getParticipantIds().add(interviewerId);
+        pending.getTimeSlots().add(new InterviewTimeSlot(date, LocalTime.of(8, 0), LocalTime.of(10, 0)));
+
+        RequestContext.set(candidateId, null, "CANDIDATE");
+        when(repository.findForUpdate(interviewId)).thenReturn(Optional.of(pending));
+        when(repository.findInterviewerConflicts(Set.of(interviewerId), InterviewStatus.SCHEDULED.name(),
+                date.minusDays(1), date))
+                .thenReturn(List.of(confirmedInterview(tenantId, interviewerId, date, LocalTime.of(8, 0))));
+
+        assertThatThrownBy(() -> service.selectTimeSlot(interviewId, 0, pending.getUpdatedAt()))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("vừa được người phỏng vấn dùng cho một lịch khác");
+        assertThat(pending.getStatus()).isEqualTo(InterviewStatus.AWAITING_CANDIDATE_SELECTION);
+        verify(repository, never()).save(pending);
+    }
 }

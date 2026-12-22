@@ -14,5 +14,5 @@ export function matchRelevance(level) {
 
 export function formatMatchPercentage(percentage) {
   const value = Number(percentage);
-  return Number.isFinite(value) ? `${value.toFixed(1)}%` : '—';
+  return Number.isFinite(value) ? `${Math.round(value)}%` : '—';
 }

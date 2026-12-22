@@ -7,6 +7,8 @@ public enum ErrorCode {
     ERR_JOB_NOT_ACCEPTING_APPLICATIONS,
     ERR_CV_IN_USE,
     ERR_CV_LIMIT_EXCEEDED,
+    /** The CV PDF holds no readable text (a scan or image, or a font without a Unicode mapping). */
+    ERR_CV_UNREADABLE,
     ERR_INVALID_FILE_TYPE,
     ERR_FILE_TOO_LARGE,
     ERR_OFFER_ALREADY_EXISTS,

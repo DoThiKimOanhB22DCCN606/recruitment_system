@@ -3,7 +3,7 @@ const stageLabels = new Map([
   ['sourced', 'Đã nộp hồ sơ'],
   ['screening', 'Đang xem xét hồ sơ'],
   ['interviewing', 'Phỏng vấn'],
-  ['offered', 'Lời mời nhận việc'],
+  ['offered', 'Mời nhận việc'],
   ['hired', 'Đã tuyển'],
   ['rejected', 'Từ chối'],
 ]);

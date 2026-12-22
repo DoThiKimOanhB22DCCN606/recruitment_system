@@ -2,28 +2,16 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Box, Container, Grid, TextField, MenuItem, Card, Typography,
-  Pagination, Chip, Stack, Button, Tabs, Tab,
+  Pagination, Stack, Button, Tabs, Tab,
 } from '@mui/material';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import { Link as RouterLink, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { jobApi } from '../../api/jobApi';
 import { useAuth } from '../../context/AuthContext';
 import JobRecommendations from '../../components/job/JobRecommendations';
 import { LoadingState, ErrorState } from '../../components/common/LoadingState';
-import { formatMoney } from '../../utils/money';
-import JobCompanyHeader from '../../components/job/JobCompanyHeader';
-
-const WORK_TYPES = [
-  { value: 'ONSITE', label: 'Tại văn phòng' },
-  { value: 'HYBRID', label: 'Linh hoạt' },
-  { value: 'REMOTE', label: 'Từ xa' },
-];
-const EMPLOYMENT_LABELS = {
-  FULL_TIME: 'Toàn thời gian',
-  PART_TIME: 'Bán thời gian',
-  CONTRACT: 'Theo hợp đồng',
-  INTERNSHIP: 'Thực tập',
-};
+import JobCard from '../../components/job/JobCard';
+import { EMPLOYMENT_TYPES, WORK_TYPES } from '../../utils/jobOptions';
 
 const RECOMMENDED_TAB = 'goi-y';
 
@@ -107,9 +95,7 @@ function JobSearch() {
           <Grid item xs={12} sm={6} md={3}>
             <TextField select fullWidth label="Loại hình" value={filters.employmentType} onChange={update('employmentType')}>
               <MenuItem value="">Tất cả</MenuItem>
-              {Object.entries(EMPLOYMENT_LABELS).map(([value, label]) => (
-                <MenuItem key={value} value={value}>{label}</MenuItem>
-              ))}
+              {EMPLOYMENT_TYPES.map((type) => <MenuItem key={type.value} value={type.value}>{type.label}</MenuItem>)}
             </TextField>
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
@@ -141,47 +127,12 @@ function JobSearch() {
       {data && Array.isArray(data.content) && (
         <>
           <Stack spacing={2}>
-            {data.content.map((job) => (
-              <Card key={job.id} component={RouterLink} to={`/jobs/${job.id}`}
-                    sx={{ display: 'block', textDecoration: 'none', p: { xs: 2, sm: 3 }, borderRadius: 2, border: '1px solid', borderColor: 'divider', transition: 'box-shadow 0.2s, border-color 0.2s', '&:hover': { boxShadow: 4, borderColor: 'primary.light' } }}>
-                <JobCompanyHeader job={job}>
-                  <Typography variant="h6" color="text.primary" fontWeight={700}>{job.title}</Typography>
-                </JobCompanyHeader>
-                {job.status === 'CLOSED' && (
-                  <Chip size="small" color="default" label="Vị trí này đã ngừng tuyển" sx={{ mt: 1.5 }} />
-                )}
-
-                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: '145px 160px minmax(0, 1fr)' }, gap: { xs: 2, sm: 3 }, mt: 2.5, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Hình thức</Typography>
-                    <Typography variant="body2" fontWeight={600} color="text.primary">
-                      {WORK_TYPES.find((type) => type.value === job.workType)?.label || job.workType || 'Chưa cập nhật'}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="caption" color="text.secondary">Loại hình</Typography>
-                    <Typography variant="body2" fontWeight={600} color="text.primary">
-                      {EMPLOYMENT_LABELS[job.employmentType] || job.employmentType || 'Chưa cập nhật'}
-                    </Typography>
-                  </Box>
-                  <Box sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}>
-                    <Typography variant="caption" color="text.secondary">Mức lương</Typography>
-                    <Typography variant="body2" fontWeight={700} color="primary.main">
-                      {job.salaryMin != null && job.salaryMax != null
-                        ? `${formatMoney(job.salaryMin)} - ${formatMoney(job.salaryMax)} ${job.salaryCurrency || ''}`
-                        : 'Thoả thuận'}
-                    </Typography>
-                  </Box>
-                </Box>
-                {(job.skills || []).length > 0 && (
-                  <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1} sx={{ mt: 2 }}>
-                    {job.skills.slice(0, 4).map((skill) => (
-                      <Chip key={skill} size="small" label={skill} variant="outlined" />
-                    ))}
-                  </Stack>
-                )}
-              </Card>
-            ))}
+            {data.totalElements > 0 && (
+              <Typography variant="body2" color="text.secondary">
+                Tìm thấy <b>{data.totalElements}</b> việc làm
+              </Typography>
+            )}
+            {data.content.map((job) => <JobCard key={job.id} job={job} />)}
             {data.content.length === 0 && (
               <Typography color="text.secondary" align="center" sx={{ py: 4 }}>
                 Không tìm thấy việc làm phù hợp.

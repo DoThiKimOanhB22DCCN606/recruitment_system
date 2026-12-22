@@ -35,7 +35,8 @@ Status as of 2026-12-07, branch `huyen`. **Nothing from this work is committed y
   - Seniority fit: INTERN 0–1, JUNIOR 0–2, MID 2–5, SENIOR 5–10, LEAD 7+ years.
 - **Data flow:** ATS calls:
   1. job-service `/internal/jobs/{id}/matching-details`
-  2. candidate-service `/internal/candidates/{uuid}/matching-profile`
+  2. candidate-service `/internal/cvs/{cvId}/matching-profile` (the CV attached to the application; parsed from
+     the PDF by AI `POST /internal/cv/parse`, only `scored` sections are sent to the model)
   3. AI `POST /internal/explain`
 - **UI:**
   - `frontend/src/components/ats/MatchExplanation.jsx` is shared. It takes an `audience="recruiter"|"candidate"` prop that changes the wording.
@@ -99,7 +100,7 @@ cd services/ai-matching; python -m pytest test_app.py
   - HR: `hr@demo.rms`, `hr.fintech@demo.rms`, `hr.mekong@demo.rms`
   - Candidates: `candidate@`, `candidate2-4@`, `ai.*@demo.rms`, plus special-state accounts (`full.cv@`, `empty.candidate@`, `otw.expiring@`, `new.candidate@`)
 - **Data IDs:**
-  - Jobs 91001 and 91004 are used for ATS ranking. Their applicant set and the AI texts are kept fixed in `seed-full.sql` so the README scores stay true.
+  - Jobs 91001 and 91004 are used for ATS ranking. The README scores were re-measured on 2026-12-20 after the seed content was rewritten in Vietnamese (job descriptions, company profiles, candidate names). Re-measure after changing a job's title, skills or first requirement line, or a CV in `infra/minio/cv-content.json`.
   - Jobs 91101–91121 are the recommendation jobs. 91121 is expired and must never appear.
 - **E2E script** (latency, top results, explanations, 403/404 checks): `C:\Users\Admin\AppData\Local\Temp\claude\s\909529161950\scratchpad\recs_e2e.ps1`. It lives in the scratchpad and may have been cleaned up.
 - **PowerShell 5.1 pitfalls in scripts:**
@@ -110,10 +111,14 @@ cd services/ai-matching; python -m pytest test_app.py
 
 | Candidate | Top job | Explanation highlights |
 |---|---|---|
-| ai.giang | Lập trình viên Java (Junior) 81.14% | Java and Spring Boot matched, missing MySQL, seniority FIT (2.0 yrs) |
-| ai.phuc | Senior Frontend Engineer (React) 78.72% | experienceTitles +26.4, missing Next.js, FIT (6.0 yrs) |
-| ai.hoa | Kotlin Backend Developer 75.27% | summary +13, missing RabbitMQ, FIT |
-| candidate3 | Lập trình viên Frontend React 78.92% | skills +52.2, all matched, BELOW: the profile has no dated experience (expected) |
+| ai.giang | Lập trình viên Java (Junior) 84.51% | summary +7.9, skills +7.1, Java and Spring Boot matched, missing MySQL, seniority ABOVE (2.1 yrs) |
+| ai.phuc | Senior Frontend Engineer (React) 81.73% | headline −3.0, all 4 skills matched, FIT (6.1 yrs) |
+| ai.hoa | Kotlin Backend Developer 81.94% | skills +6.1, summary +4.7, all 4 skills matched, FIT (3.1 yrs) |
+| candidate3 | Lập trình viên Frontend React 83.16% | skills +22.8, all matched, FIT (2.4 yrs) |
+
+ATS ranking, measured the same day: Junior Java Developer (91001) Giang 77.2, Bình 76.3, An 68.0, Hoa 62.7,
+Khoa 58.2, Đức 43.9, Lan 35.7, Mai 26.4, Nam 19.9, Oanh 18.7. Frontend React Developer (91004) Chi 65.0,
+Lan 55.7, Quỳnh 49.0, Sơn 41.4, Phúc 37.7, then Nam, Đức, An and Oanh at 15–23.
 
 The percentage shown in the list and in the explanation is always identical.
 

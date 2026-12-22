@@ -82,12 +82,6 @@ public class InternalServiceClient {
 
     public CvDetails getCv(UUID cvId, UUID candidateId) { return getCv(cvId.getLeastSignificantBits(), candidateId); }
 
-    public String getCandidateText(UUID candidateId) {
-        if (mock) return "Candidate profile " + candidateId;
-        return restClient.get().uri(profileServiceUrl + "/internal/candidates/{candidateId}/matching-text", candidateId)
-                .header("X-Internal-Secret", internalSecret).retrieve().body(String.class);
-    }
-
     public JobDetails getJobDetails(Long jobId) {
         if (mock) return new JobDetails(jobId,
                 UUID.fromString("00000000-0000-4000-8000-000000000100"), "Job " + jobId, "", "", java.util.List.of(),
@@ -103,12 +97,19 @@ public class InternalServiceClient {
                 .retrieve().body(MatchResult.class);
     }
 
-    /** Candidate matching text split into sections, plus skills and years of experience. */
-    public CandidateMatchingProfile getCandidateMatchingProfile(UUID candidateId) {
-        if (mock) return new CandidateMatchingProfile(java.util.List.of(
-                new ProfileSection("headline", "Headline", "Candidate profile " + candidateId)), java.util.List.of(), 0);
-        return restClient.get().uri(profileServiceUrl + "/internal/candidates/{candidateId}/matching-profile", candidateId)
-                .header("X-Internal-Secret", internalSecret).retrieve().body(CandidateMatchingProfile.class);
+    /**
+     * What the AI model reads for the CV attached to an application: sections parsed from the PDF, skills and
+     * years of experience. Null when the CV no longer exists (deleted after the application was closed).
+     */
+    public CvMatchingProfile getCvMatchingProfile(Long cvId) {
+        if (mock) return new CvMatchingProfile(cvId, "OK", java.util.List.of(
+                new ProfileSection("headline", "Headline", "Candidate CV " + cvId)), java.util.List.of(), 0);
+        try {
+            return restClient.get().uri(profileServiceUrl + "/internal/cvs/{cvId}/matching-profile", cvId)
+                    .header("X-Internal-Secret", internalSecret).retrieve().body(CvMatchingProfile.class);
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound e) {
+            return null;
+        }
     }
 
     /** Leave-one-out explanation of the candidate/job score from the AI matching service. */
@@ -130,8 +131,31 @@ public class InternalServiceClient {
     /** score = raw cosine; percentage/level/label = calibrated relevance from the AI service. */
     public record MatchResult(double score, double percentage, int level, String label) {}
     public record ProfileSection(String key, String label, String text) {}
-    public record CandidateMatchingProfile(java.util.List<ProfileSection> sections, java.util.List<String> skills,
-            double experienceYears) {}
+    /**
+     * status OK = scorable; UNREADABLE = the PDF holds no usable text (sections empty). {@code sections} are what
+     * the model scores; {@code skillText} is the whole CV, for the rule-based skill check.
+     */
+    public record CvMatchingProfile(Long cvId, String status, java.util.List<ProfileSection> sections,
+            java.util.List<String> skills, double experienceYears, String skillText) {
+        public CvMatchingProfile(Long cvId, String status, java.util.List<ProfileSection> sections,
+                java.util.List<String> skills, double experienceYears) {
+            this(cvId, status, sections, skills, experienceYears, null);
+        }
+
+        /** Text searched for the job's skills: the whole CV, or the scored text if the whole CV is unknown. */
+        public String skillMatchText() {
+            return skillText != null && !skillText.isBlank() ? skillText : text();
+        }
+
+        public boolean scorable() {
+            return "OK".equals(status) && sections != null && !sections.isEmpty();
+        }
+
+        /** The matching text: sections joined exactly as the AI service joins them for explanations. */
+        public String text() {
+            return String.join(". ", sections.stream().map(ProfileSection::text).toList());
+        }
+    }
     /** jobParts = raw job fields (title, skills, requirements, description) the AI service splits into pieces. */
     public record ExplainRequest(String jobText, java.util.List<ProfileSection> sections,
             java.util.List<ProfileSection> jobParts) {}

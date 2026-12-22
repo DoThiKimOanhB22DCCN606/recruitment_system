@@ -82,7 +82,7 @@ export default function TenantManagementPage() {
       setDialogOpen(false);
       setError('');
     },
-    onError: (err) => setError(err.message || 'Không thể lưu tenant.'),
+    onError: (err) => setError(err.message || 'Không thể lưu doanh nghiệp.'),
   });
 
   const actionMutation = useMutation({
@@ -92,7 +92,7 @@ export default function TenantManagementPage() {
       return adminApi.activateTenant(tenant.id);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-tenants'] }),
-    onError: (err) => setError(err.message || 'Thao tác tenant thất bại.'),
+    onError: (err) => setError(err.message || 'Thao tác thất bại. Vui lòng thử lại.'),
   });
 
   const openCreate = () => {
@@ -111,14 +111,14 @@ export default function TenantManagementPage() {
 
   const save = () => {
     if (!form.name.trim()) {
-      setError('Tên tenant không được để trống.');
+      setError('Vui lòng nhập tên doanh nghiệp.');
       return;
     }
     saveMutation.mutate();
   };
 
   const handleDelete = (tenant) => {
-    if (window.confirm(`Xóa tenant “${tenant.name}”? Thao tác này có thể bị từ chối nếu tenant còn dữ liệu liên quan.`)) {
+    if (window.confirm(`Xoá doanh nghiệp “${tenant.name}”? Không thể xoá nếu doanh nghiệp vẫn còn dữ liệu tuyển dụng.`)) {
       actionMutation.mutate({ action: 'delete', tenant });
     }
   };
@@ -126,9 +126,9 @@ export default function TenantManagementPage() {
   return (
     <Box sx={{ maxWidth: 1400 }}>
       <PageHeader
-        title="Quản lý tenant"
-        subtitle="Tạo tenant, cập nhật thông tin và quản lý trạng thái hoạt động."
-        actions={<Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>Tạo tenant</Button>}
+        title="Quản lý doanh nghiệp"
+        subtitle="Thêm doanh nghiệp, cập nhật thông tin và trạng thái hoạt động."
+        actions={<Button variant="contained" startIcon={<AddIcon />} onClick={openCreate}>Thêm doanh nghiệp</Button>}
       />
 
       {error && !dialogOpen && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
@@ -164,17 +164,17 @@ export default function TenantManagementPage() {
           </TableBody>
         </Table>
       </TableContainer>
-      <Typography variant="h6" fontWeight={700} sx={{ mb: 1 }}>Tenant đang quản lý</Typography>
-      {isError && <Alert severity="error" sx={{ mb: 2 }}>Không tải được danh sách tenant. Kiểm tra quyền SYS_ADMIN và kết nối IAM.</Alert>}
+      <Typography variant="h6" fontWeight={700} sx={{ mb: 1 }}>Danh sách doanh nghiệp</Typography>
+      {isError && <Alert severity="error" sx={{ mb: 2 }}>Không tải được danh sách doanh nghiệp. Vui lòng thử lại sau.</Alert>}
       {isLoading ? <Box sx={{ display: 'flex', justifyContent: 'center', p: 6 }}><CircularProgress /></Box> : (
         <TableContainer component={Paper} elevation={1}>
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Tên tenant</TableCell>
+                <TableCell>Tên doanh nghiệp</TableCell>
                 <TableCell>Email liên hệ</TableCell>
                 <TableCell>Mã số thuế</TableCell>
-                <TableCell>Tenant ID</TableCell>
+                <TableCell>Mã doanh nghiệp</TableCell>
                 <TableCell>Trạng thái</TableCell>
                 <TableCell>Ngày tạo</TableCell>
                 <TableCell align="right">Thao tác</TableCell>
@@ -190,17 +190,17 @@ export default function TenantManagementPage() {
                   <TableCell><Chip size="small" label={tenant.status} color={tenant.status === 'ACTIVE' ? 'success' : 'default'} /></TableCell>
                   <TableCell>{tenant.createdAt ? formatDateTime(tenant.createdAt, true) : '—'}</TableCell>
                   <TableCell align="right">
-                    <Tooltip title="Sửa"><IconButton aria-label="Sửa tenant" onClick={() => openEdit(tenant)}><EditIcon /></IconButton></Tooltip>
+                    <Tooltip title="Sửa"><IconButton aria-label="Sửa doanh nghiệp" onClick={() => openEdit(tenant)}><EditIcon /></IconButton></Tooltip>
                     {tenant.status === 'ACTIVE' ? (
-                      <Tooltip title="Tạm ngưng"><IconButton aria-label="Tạm ngưng tenant" color="warning" disabled={actionMutation.isPending} onClick={() => actionMutation.mutate({ action: 'suspend', tenant })}><BlockIcon /></IconButton></Tooltip>
+                      <Tooltip title="Tạm ngưng"><IconButton aria-label="Tạm ngưng doanh nghiệp" color="warning" disabled={actionMutation.isPending} onClick={() => actionMutation.mutate({ action: 'suspend', tenant })}><BlockIcon /></IconButton></Tooltip>
                     ) : (
-                      <Tooltip title="Kích hoạt"><IconButton aria-label="Kích hoạt tenant" color="success" disabled={actionMutation.isPending} onClick={() => actionMutation.mutate({ action: 'activate', tenant })}><CheckCircleOutlineIcon /></IconButton></Tooltip>
+                      <Tooltip title="Kích hoạt"><IconButton aria-label="Kích hoạt doanh nghiệp" color="success" disabled={actionMutation.isPending} onClick={() => actionMutation.mutate({ action: 'activate', tenant })}><CheckCircleOutlineIcon /></IconButton></Tooltip>
                     )}
-                    <Tooltip title="Xóa"><IconButton aria-label="Xóa tenant" color="error" disabled={actionMutation.isPending} onClick={() => handleDelete(tenant)}><DeleteOutlineIcon /></IconButton></Tooltip>
+                    <Tooltip title="Xóa"><IconButton aria-label="Xoá doanh nghiệp" color="error" disabled={actionMutation.isPending} onClick={() => handleDelete(tenant)}><DeleteOutlineIcon /></IconButton></Tooltip>
                   </TableCell>
                 </TableRow>
               ))}
-              {tenants.length === 0 && <TableRow><TableCell colSpan={7} align="center">Chưa có tenant nào.</TableCell></TableRow>}
+              {tenants.length === 0 && <TableRow><TableCell colSpan={7} align="center">Chưa có doanh nghiệp nào.</TableCell></TableRow>}
             </TableBody>
           </Table>
         </TableContainer>
@@ -233,11 +233,11 @@ export default function TenantManagementPage() {
       </Dialog>
 
       <Dialog open={dialogOpen} onClose={() => !saveMutation.isPending && setDialogOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{editingTenant ? 'Cập nhật tenant' : 'Tạo tenant'}</DialogTitle>
+        <DialogTitle>{editingTenant ? 'Cập nhật doanh nghiệp' : 'Thêm doanh nghiệp'}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             {error && <Alert severity="error">{error}</Alert>}
-            <TextField autoFocus required label="Tên tenant" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <TextField autoFocus required label="Tên doanh nghiệp" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <TextField label="Email liên hệ" type="email" value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} />
             <TextField label="Mã số thuế" value={form.taxCode} onChange={(e) => setForm({ ...form, taxCode: e.target.value })} />
             {editingTenant && <TextField select SelectProps={{ native: true }} label="Trạng thái" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>

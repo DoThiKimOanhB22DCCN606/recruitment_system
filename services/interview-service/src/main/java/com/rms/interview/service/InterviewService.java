@@ -125,11 +125,15 @@ public class InterviewService {
                     .map(slot -> new InterviewTimeSlot(slot.date(), slot.startTime(), slot.endTime()))
                     .toList());
             interview.setStatus(InterviewStatus.AWAITING_CANDIDATE_SELECTION);
+            rejectSlotsWhereCandidateBusy(interview, application.candidateId());
+            rejectSlotsWhereInterviewerBusy(interview);
         } else {
             LocalDateTime proposedStart = LocalDateTime.of(scheduledDate, startTime);
+            LocalDateTime proposedEnd = proposedStart.plusMinutes(request.durationMinutes());
             lockCandidate(application.candidateId());
-            rejectIfOverlapping(interview, application.candidateId(), proposedStart,
-                    proposedStart.plusMinutes(request.durationMinutes()), request.applicationId());
+            rejectIfCandidateBusy(interview, application.candidateId(), proposedStart, proposedEnd);
+            lockInterviewers(interviewerIds);
+            rejectIfInterviewerBusy(interview, proposedStart, proposedEnd);
         }
         interview = repository.save(interview);
 
@@ -171,7 +175,14 @@ public class InterviewService {
         LocalDateTime startsAt = LocalDateTime.of(selected.getDate(), selected.getStartTime());
         LocalDateTime endsAt = LocalDateTime.of(selected.getDate(), selected.getEndTime());
         lockCandidate(candidateId);
-        rejectIfOverlapping(interview, candidateId, startsAt, endsAt, null);
+        rejectIfOverlapping(interview, candidateId, startsAt, endsAt);
+        // Another interview with the same interviewer may have been confirmed for this slot after
+        // it was proposed, so re-check under the interviewers' locks before confirming.
+        lockInterviewers(interview.getParticipantIds());
+        if (interviewerBusy(interview, startsAt, endsAt)) {
+            throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_SLOT_TAKEN",
+                    "Khung giờ này vừa được người phỏng vấn dùng cho một lịch khác. Vui lòng chọn khung giờ khác.");
+        }
 
         interview.setScheduledDate(selected.getDate());
         interview.setStartTime(selected.getStartTime());
@@ -258,6 +269,20 @@ public class InterviewService {
             interview.getParticipantIds().clear();
             interview.getParticipantIds().addAll(interviewers);
         }
+        // Check against the final interviewer set, since both the time and the interviewers may change here.
+        if (awaitingSelection) {
+            if (request.timeSlots() != null && interview.getCandidateId() != null) {
+                rejectSlotsWhereCandidateBusy(interview, interview.getCandidateId());
+            }
+            if (request.timeSlots() != null || interviewers != null) {
+                rejectSlotsWhereInterviewerBusy(interview);
+            }
+        } else if (interviewers != null || request.scheduledDate() != null
+                || request.startTime() != null || request.durationMinutes() != null) {
+            LocalDateTime startsAt = LocalDateTime.of(interview.getScheduledDate(), interview.getStartTime());
+            lockInterviewers(interview.getParticipantIds());
+            rejectIfInterviewerBusy(interview, startsAt, startsAt.plusMinutes(interview.getDurationMinutes()));
+        }
         if (request.interviewType() != null) interview.setInterviewType(request.interviewType());
         if (request.location() != null || request.meetingUrl() != null) {
             if (request.location() != null) interview.setLocation(request.location().trim());
@@ -298,8 +323,8 @@ public class InterviewService {
         if (interview.getCandidateId() != null) {
             LocalDateTime startsAt = LocalDateTime.of(date, time);
             lockCandidate(interview.getCandidateId());
-            rejectIfOverlapping(interview, interview.getCandidateId(), startsAt,
-                    startsAt.plusMinutes(updatedDuration), null);
+            rejectIfCandidateBusy(interview, interview.getCandidateId(), startsAt,
+                    startsAt.plusMinutes(updatedDuration));
         }
 
         interview.setScheduledDate(date);
@@ -452,23 +477,47 @@ public class InterviewService {
     }
 
     private void lockCandidate(UUID candidateId) {
-        jdbcTemplate.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection -> {
-            try (var statement = connection.prepareStatement("SELECT pg_advisory_xact_lock(hashtext(?))")) {
-                statement.setString(1, candidateId.toString());
-                try (var result = statement.executeQuery()) {
-                    if (result.next()) result.getObject(1);
-                }
-            }
-            return null;
-        });
+        advisoryLock(candidateId.toString());
     }
 
-    private void rejectIfOverlapping(Interview proposed, UUID candidateId,
-            LocalDateTime startsAt, LocalDateTime endsAt, UUID fallbackEntityId) {
-        var nearbyDays = repository.findPotentialConflicts(
-                candidateId, InterviewStatus.SCHEDULED.name(),
+    /** Locks in a fixed order (after the candidate lock) so concurrent bookings cannot deadlock. */
+    private void lockInterviewers(Set<UUID> interviewerIds) {
+        interviewerIds.stream().sorted().forEach(id -> advisoryLock("interviewer:" + id));
+    }
+
+    private boolean interviewerBusy(Interview proposed, LocalDateTime startsAt, LocalDateTime endsAt) {
+        if (proposed.getParticipantIds().isEmpty()) return false;
+        var nearbyDays = repository.findInterviewerConflicts(
+                proposed.getParticipantIds(), InterviewStatus.SCHEDULED.name(),
                 startsAt.toLocalDate().minusDays(1), endsAt.toLocalDate());
-        boolean overlaps = nearbyDays.stream()
+        return overlapsAny(nearbyDays, proposed, startsAt, endsAt);
+    }
+
+    private void rejectIfInterviewerBusy(Interview proposed, LocalDateTime startsAt, LocalDateTime endsAt) {
+        if (interviewerBusy(proposed, startsAt, endsAt)) {
+            throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEWER_TIME_CONFLICT",
+                    "Người phỏng vấn đã có lịch phỏng vấn khác trong khung " + describe(startsAt, endsAt)
+                            + ". Vui lòng chọn thời gian khác hoặc người phỏng vấn khác.");
+        }
+    }
+
+    /** Rejects proposed slots that already clash with a confirmed interview of one of the interviewers. */
+    private void rejectSlotsWhereInterviewerBusy(Interview proposed) {
+        for (InterviewTimeSlot slot : proposed.getTimeSlots()) {
+            LocalDateTime startsAt = LocalDateTime.of(slot.getDate(), slot.getStartTime());
+            LocalDateTime endsAt = LocalDateTime.of(slot.getDate(), slot.getEndTime());
+            rejectIfInterviewerBusy(proposed, startsAt, endsAt);
+        }
+    }
+
+    private static String describe(LocalDateTime startsAt, LocalDateTime endsAt) {
+        return startsAt.format(DateTimeFormatter.ofPattern("HH:mm 'ngày' dd/MM/yyyy"))
+                + " - " + endsAt.format(DateTimeFormatter.ofPattern("HH:mm"));
+    }
+
+    private static boolean overlapsAny(List<Interview> existingInterviews, Interview proposed,
+            LocalDateTime startsAt, LocalDateTime endsAt) {
+        return existingInterviews.stream()
                 .filter(existing -> proposed.getId() == null || !existing.getId().equals(proposed.getId()))
                 .filter(existing -> existing.getScheduledDate() != null && existing.getStartTime() != null)
                 .anyMatch(existing -> {
@@ -477,13 +526,54 @@ public class InterviewService {
                     LocalDateTime existingEnd = existingStart.plusMinutes(existing.getDurationMinutes());
                     return existingStart.isBefore(endsAt) && startsAt.isBefore(existingEnd);
                 });
-        if (overlaps) {
-            UUID entityId = proposed.getId() != null ? proposed.getId() : fallbackEntityId;
+    }
+
+    private void advisoryLock(String key) {
+        jdbcTemplate.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection -> {
+            try (var statement = connection.prepareStatement("SELECT pg_advisory_xact_lock(hashtext(?))")) {
+                statement.setString(1, key);
+                try (var result = statement.executeQuery()) {
+                    if (result.next()) result.getObject(1);
+                }
+            }
+            return null;
+        });
+    }
+
+    /** Looks across all companies, so callers facing HR must not reveal anything about the clashing interview. */
+    private boolean candidateBusy(Interview proposed, UUID candidateId, LocalDateTime startsAt, LocalDateTime endsAt) {
+        var nearbyDays = repository.findPotentialConflicts(
+                candidateId, InterviewStatus.SCHEDULED.name(),
+                startsAt.toLocalDate().minusDays(1), endsAt.toLocalDate());
+        return overlapsAny(nearbyDays, proposed, startsAt, endsAt);
+    }
+
+    /** HR-facing: neutral message, and no notification to a candidate who did nothing. */
+    private void rejectIfCandidateBusy(Interview proposed, UUID candidateId,
+            LocalDateTime startsAt, LocalDateTime endsAt) {
+        if (candidateBusy(proposed, candidateId, startsAt, endsAt)) {
+            throw new ApiException(HttpStatus.CONFLICT, "ERR_CANDIDATE_TIME_CONFLICT",
+                    "Ứng viên đã có lịch bận trong khung giờ " + describe(startsAt, endsAt)
+                            + ". Vui lòng chọn khung giờ khác.");
+        }
+    }
+
+    private void rejectSlotsWhereCandidateBusy(Interview proposed, UUID candidateId) {
+        for (InterviewTimeSlot slot : proposed.getTimeSlots()) {
+            rejectIfCandidateBusy(proposed, candidateId,
+                    LocalDateTime.of(slot.getDate(), slot.getStartTime()),
+                    LocalDateTime.of(slot.getDate(), slot.getEndTime()));
+        }
+    }
+
+    /** Candidate-facing check used when the candidate confirms a slot. */
+    private void rejectIfOverlapping(Interview proposed, UUID candidateId,
+            LocalDateTime startsAt, LocalDateTime endsAt) {
+        if (candidateBusy(proposed, candidateId, startsAt, endsAt)) {
             notifications.publish(new NotificationEvent(proposed.getTenantId(), candidateId,
-                    "INTERVIEW_SLOT_CONFLICT", "INTERVIEW", entityId,
+                    "INTERVIEW_SLOT_CONFLICT", "INTERVIEW", proposed.getId(),
                     "Khung giờ phỏng vấn bị trùng",
-                    "Khung giờ " + startsAt.format(DateTimeFormatter.ofPattern("HH:mm 'ngày' dd/MM/yyyy"))
-                            + " - " + endsAt.format(DateTimeFormatter.ofPattern("HH:mm"))
+                    "Khung giờ " + describe(startsAt, endsAt)
                             + " trùng với một lịch phỏng vấn khác. Vui lòng chọn khung giờ khác."));
             throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_TIME_CONFLICT",
                     "Khung giờ này trùng với một lịch phỏng vấn khác của bạn. Vui lòng chọn khung giờ khác.");

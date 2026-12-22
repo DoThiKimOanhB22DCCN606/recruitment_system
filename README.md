@@ -91,9 +91,9 @@ After any of the cases above, a two-minute check in the browser (password `Demo1
 
 | Log in as | Open | You should see |
 |---|---|---|
-| `ai.giang@demo.rms` | **Việc làm phù hợp** (`/candidate/recommendations`) | About 6 jobs within a second, "Lập trình viên Java (Junior)" first at about 81% |
-| same | **Vì sao gợi ý?** on the first card | Profile sections with green/red bars, "Bổ sung: MySQL", seniority fits |
-| `hr@demo.rms` | ATS board of **Junior Java Developer** → **Xếp hạng AI** → **Vì sao?** | Ranked applicants and the same kind of explanation |
+| `ai.giang@demo.rms` | **Việc làm** → **Phù hợp với bạn** (`/?tab=goi-y`) | 9 jobs within a second, "Lập trình viên Java (Junior)" first at about 85% |
+| same | **Vì sao gợi ý?** on the first card | "Đáp ứng 2/3 kỹ năng yêu cầu", "Nên bổ sung: MySQL"; the section bars are under **Chi tiết kỹ thuật** |
+| `hr@demo.rms` | **Quy trình tuyển dụng** of **Junior Java Developer** → **Xếp hạng** → **Vì sao?** | Ranked applicants and the same kind of explanation |
 
 AI ranking and job recommendations are unavailable when the optional AI service is disabled. To use
 them, provide `E9_biencoder_combined` in the repository root and start the service with the `ai`
@@ -284,20 +284,20 @@ All accounts use the password `Demo123!`.
 | Account | Role / company | State | Use it to test |
 |---|---|---|---|
 | `sysadmin@rms.local` | System administrator | Active | Tenants, company registrations, audit log |
-| `hr@demo.rms` | HR admin, Demo Technology Group | Active | Job approval, ATS board, AI ranking, offers, invitations |
-| `recruiter@demo.rms` | Recruiter, Demo Technology Group | Active | Create jobs, move applicants, interviews |
-| `recruiter.locked@demo.rms` | Recruiter, Demo Technology Group | Locked | Login shows "Account is locked" |
-| `recruiter.old@demo.rms` | Recruiter, Demo Technology Group | Deactivated | Login shows "User account is not active" |
+| `hr@demo.rms` | HR admin, Hải Đăng Software | Active | Job approval, ATS board, AI ranking, offers, invitations |
+| `recruiter@demo.rms` | Recruiter, Hải Đăng Software | Active | Create jobs, move applicants, interviews |
+| `recruiter.locked@demo.rms` | Recruiter, Hải Đăng Software | Locked | Login shows "Account is locked" |
+| `recruiter.old@demo.rms` | Recruiter, Hải Đăng Software | Deactivated | Login shows "User account is not active" |
 | `hr.fintech@demo.rms`, `recruiter.fintech@demo.rms` | Saigon Fintech | Active | Second company: its own pipelines, offers in every status, tenant isolation |
 | `hr.mekong@demo.rms`, `recruiter.mekong@demo.rms` | Mekong Digital | Active | Third company: drafts, a job sent back by HR, slot selection |
 | `hr.retail@demo.rms` | Hanoi Retail Tech | Tenant suspended | Suspend / activate a tenant (see known gaps) |
 | `pending.hr@demo.rms` | Registration for NextWave Digital | Waiting for approval | Sys admin approves or rejects it |
 | `rejected.hr@demo.rms` | Registration for Blue Ocean Studio | Rejected | Login explains the rejection; register again with the same email |
 | `new.candidate@demo.rms` | Candidate | Email not verified | Login refused until the email is verified |
-| `empty.candidate@demo.rms` | Candidate, empty profile, no CV | Active | Fill a profile from scratch; recommendations are empty until then |
-| `full.cv@demo.rms` (Xuan Mai, business analyst) | Candidate, 3 CVs | Active | 4th CV upload is refused (limit 3); deleting the CV used by an application is refused |
-| `otw.expiring@demo.rms` (Yen Chau, UI/UX) | Candidate | Active | "Open to work" ends in 2 days; has an interview slot to pick |
-| `candidate@`, `candidate2@`, `candidate3@`, `candidate4@demo.rms` | Candidates An, Binh, Chi, Duc | Active | Candidate journeys below |
+| `empty.candidate@demo.rms` | Candidate, empty profile, no CV | Active | Fill a profile from scratch; recommendations are empty until a CV is uploaded |
+| `full.cv@demo.rms` (Mai Thị Xuân, business analyst) | Candidate, 3 CVs | Active | 4th CV upload is refused (limit 3); deleting the CV used by an application is refused; making the Product Owner CV the default changes the recommendations |
+| `otw.expiring@demo.rms` (Châu Hải Yến, UI/UX) | Candidate | Active | "Open to work" ends in 2 days; has an interview slot to pick |
+| `candidate@`, `candidate2@`, `candidate3@`, `candidate4@demo.rms` | Candidates Nguyễn Văn An, Lê Thanh Bình, Phạm Linh Chi, Hồ Minh Đức | Active | Candidate journeys below |
 | `ai.giang@` … `ai.son@demo.rms` (10), `ai.tam@`, `ai.uyen@`, `ai.vinh@demo.rms` | Candidates | Active | AI ranking, recommendations, more journeys |
 
 Invitations sent by `hr@demo.rms`: open http://localhost:5173/invite/accept?token=demo-invite-pending
@@ -308,13 +308,18 @@ to accept a valid invitation (as `new.recruiter@demo.rms`). The tokens `demo-inv
 
 | Company | Jobs (ids) | Notes |
 |---|---|---|
-| Demo Technology Group | 91001–91005, 91101–91106, 91121 | Main pipelines. 91002 waits for approval, 91003 is a draft, 91005 is closed, 91121 is past its deadline (the scheduler closes it a few minutes after `rms-job` starts) |
+| Hải Đăng Software | 91001–91005, 91101–91106, 91121 | Main pipelines. 91002 waits for approval, 91003 is a draft, 91005 is closed, 91121 is past its deadline (the scheduler closes it a few minutes after `rms-job` starts) |
 | Saigon Fintech | 91107–91113, 91122–91124 | 91122 draft, 91123 waits for approval, 91124 closed after hiring |
 | Mekong Digital | 91114–91120, 91125–91127 | 91125 draft, 91126 sent back to draft by HR with the note "Bổ sung mức lương…", 91127 waits for approval |
 | Hanoi Retail Tech (suspended) | 91128–91129 | One closed job, one draft |
 
-The jobs vary in location (Ho Chi Minh City, Ha Noi, Da Nang, Can Tho, Remote), work type, level,
-salary and category, so search and filters have something to find. Three job posts are in Vietnamese.
+The jobs vary in location (Hồ Chí Minh, Hà Nội, Đà Nẵng, Cần Thơ, Làm việc từ xa), work type, level,
+salary and category, so search and filters have something to find. Locations are stored with
+diacritics, so search for "Hà Nội", not "Ha Noi". Postings are written the way Vietnamese job boards
+write them: English job titles (three are Vietnamese), a Vietnamese description with responsibility
+bullets, requirements split into "Bắt buộc" (required) and "Ưu tiên" (nice to have), and each company's
+own benefits list. A posting's first requirement line names the core stack, because the AI reads only
+the start of the requirements.
 
 ### What to test, function by function
 
@@ -338,13 +343,13 @@ Each candidate's data tells one story across services. Good ones to follow end t
 
 | Candidate | Story | Try |
 |---|---|---|
-| Binh (`candidate2@`) | Junior Java Developer (Demo Tech): technical interview done (feedback "offer"), offer **sent**, valid 10 more days. Also rejected after an interview for Senior Java Backend at Saigon Fintech. | Accept or decline the offer. Accepting moves the application to Hired. |
+| Binh (`candidate2@`) | Junior Java Developer (Hải Đăng Software): technical interview done (feedback "offer"), offer **sent**, valid 10 more days. Also rejected after an interview for Senior Java Backend at Saigon Fintech. | Accept or decline the offer. Accepting moves the application to Hired. |
 | Chi (`candidate3@`) | Frontend React Developer: interview invitation with 3 time slots to choose from. | Pick a slot; the interview becomes scheduled. |
 | Duc (`candidate4@`) | Hired for Junior Java Developer (final interview, offer accepted); rejected for Frontend React Developer. | See both outcomes and the notifications. |
 | An (`candidate@`) | In screening for Junior Java Developer; withdrew from Frontend React Developer. | Withdraw from another job. |
 | Tam (`ai.tam@`, senior backend) | Demo Tech: interview done, offer being **drafted** by `hr@`. Saigon Fintech: HR interview done, final interview **scheduled** in 5 days. | `hr@` edits and sends the draft offer. |
 | Vinh (`ai.vinh@`, data analyst) | Saigon Fintech: **declined** the Data Analyst offer (application rejected); the Data Engineer offer was **withdrawn** by the company, so the application is back on Offered without an active offer. | `hr.fintech@` creates a new offer for Data Engineer. |
-| Son (`ai.son@`) | Mobile Developer at Saigon Fintech: offer **expired** without an answer, application rejected with "Offer expired". | — |
+| Son (`ai.son@`) | Mobile Developer at Saigon Fintech: offer **expired** without an answer, application rejected with "Thư mời hết hạn mà ứng viên chưa phản hồi." | — |
 | Mai (`ai.mai@`) | Hired as Risk Data Scientist (job now closed), offer accepted. | — |
 | Xuan (`full.cv@`) | Business Analyst at Saigon Fintech: interview done, the recruiter asked for a second opinion; `hr.fintech@` has not given feedback yet. | Give the missing feedback as `hr.fintech@`. |
 | Uyen (`ai.uyen@`) | QA Automation Engineer at Demo Tech: technical interview **scheduled** in 3 days. | Reschedule or cancel it as `recruiter@`. |
@@ -360,10 +365,10 @@ Each candidate's data tells one story across services. Good ones to follow end t
 
 ### AI ranking test data
 
-These candidates applied to the two published Demo Technology Group jobs. Their profiles range from
+These candidates applied to the two published Hải Đăng Software jobs. Their CVs range from
 a strong match to unrelated:
 
-| Email | Profile | Applied to |
+| Email | CV | Applied to |
 |---|---|---|
 | `ai.giang@demo.rms` | Java Spring Boot developer | Junior Java Developer |
 | `ai.hoa@demo.rms` | Kotlin/Java backend developer | Junior Java Developer |
@@ -379,46 +384,62 @@ a strong match to unrelated:
 To see the ranking:
 1. Log in as `hr@demo.rms`.
 2. Open **Quản lý tin tuyển dụng** (manage job posts).
-3. Click **Quy trình ATS** (ATS process) on Junior Java Developer or Frontend React Developer.
-4. Click **Xếp hạng AI** (AI ranking).
+3. Click **Quy trình tuyển dụng** (hiring pipeline) on Junior Java Developer or Frontend React Developer.
+4. Click **Xếp hạng** (ranking).
 
-On Junior Java Developer, the Java profiles rank at the top as "Rất phù hợp" (highly relevant) at
-around 75–85%. The designer and sales profiles rank at the bottom as "Không phù hợp" (not relevant)
-at around 15%.
+Each applicant is scored on the CV they attached to the application, not on their profile. The CV is
+parsed when it is uploaded (see [How the AI reads a CV](#how-the-ai-reads-a-cv)).
 
-Click **Vì sao?** (why?) on a row to see why that applicant got their score. The panel has three
-parts:
+On Junior Java Developer, Giang and Bình (Java, Spring Boot) rank at the top as "Rất phù hợp" (highly
+relevant) at about 76–77%. An (junior Java, 68%), Hoa (Kotlin/Java, 63%) and Khoa (fresh graduate,
+58%) follow as "Phù hợp" (relevant). Đức (QA), Lan (Node.js) and Mai (data) are "Phù hợp thấp" (low
+relevance) at about 26–44%. The designer and sales CVs rank at the bottom as "Không phù hợp" (not
+relevant) at about 19–20%.
 
-- **Phần hồ sơ ảnh hưởng đến điểm** (profile parts that affected the score). This comes from the AI
-  model. Each section of the profile (headline, skills, job titles, education, summary, descriptions)
-  is removed in turn and the score recalculated. The bar shows how many percentage points the score
-  drops without that section. Red bars mean the section lowered the score. Sections past the model's
-  128-token input limit are greyed out, because the model never reads them. Under each section:
-  - **Hồ sơ** (profile) shows the exact CV text the model read.
-  - **Gần nhất trong JD** (closest in JD) shows the sentence of the job post most similar to that
-    section, found with the same model. It's a reference point, not the reason for the score, because
-    the model compares the whole CV with the whole JD. Matches below 0.7 similarity are tagged
-    "tương đồng yếu" (weak). Below 0.5 the panel shows "Không có đoạn tương ứng trong JD" (no matching
-    part in the JD) rather than forcing a match. JD sentences past the model's 128-token limit are tagged
-    as unread.
+On Frontend React Developer, Chi (React) is first at about 65%. Lan (Node.js) comes second at about
+56%, which is a known weakness of the model: backend web CVs score close to frontend jobs.
+
+An application whose CV was deleted, or can't be read, is listed last as "Chưa chấm điểm" (not
+scored), with the reason. Its "Vì sao?" button is disabled.
+
+Click **Vì sao?** (why?) on a row to see why that applicant got their score. The panel opens with a
+one-line summary, such as "Đáp ứng 3/3 kỹ năng yêu cầu · Nhiều kinh nghiệm hơn yêu cầu · Điểm mạnh:
+Mục tiêu / Giới thiệu, Kỹ năng", and a short checklist:
+
+- **Kỹ năng yêu cầu** (required skills). A simple rule: the job's skills found in the CV as green chips,
+  and the ones not found under "Chưa thấy trong CV" (for a candidate: "Nên bổ sung", with a link to the
+  CV page). It searches the whole CV, including the parts the model doesn't read (experience details,
+  projects).
+- **Kinh nghiệm** (experience). A simple rule: the candidate's years of experience compared with the
+  job's level (Junior 0–2 years, Middle 2–5, Senior 5–10, Lead 7+).
+- **Phần CV khớp nhất** (best-matching CV parts). The two CV sections that raise the AI score most.
+
+**Chi tiết kỹ thuật** (technical details), folded by default, holds the AI model's breakdown. Each
+section of the CV the model reads (title, skills, job titles, degree, summary) is removed in turn and
+the score recalculated. The bar shows how many percentage points the score drops without that
+section; red bars mean the section lowered the score. Sections past the model's 128-token input limit
+are greyed out as "không được xét" (not considered). Under each section:
+  - **CV** shows the exact CV text the model read.
+  - **Đoạn gần nhất trong tin** (closest passage in the posting) shows the sentence of the job post most
+    similar to that section, found with the same model. It's a reference point, not the reason for the
+    score, because the model compares the whole CV with the whole posting. Matches below 0.7 similarity
+    are tagged "tương đồng yếu" (weak). Below 0.5 no passage is shown rather than forcing a match.
+    Passages past the 128-token limit are tagged "nằm ngoài phần được xét".
   - Sections that change the score by less than 2 points are folded into one "ảnh hưởng không đáng kể"
     (negligible effect) line, so noise isn't over-read.
-- **Kỹ năng yêu cầu** (required skills). A simple rule: the job's skills found or missing in the profile.
-- **Cấp độ kinh nghiệm** (experience level). A simple rule: the candidate's years of experience compared
-  with the job's level (Junior 0–2 years, Middle 2–5, Senior 5–10, Lead 7+).
 
 The two rule-based parts never change the score. Good cases to try:
 
 | Job | Candidate | What the explanation shows |
 |---|---|---|
-| Junior Java Developer | Giang Vo | Skills and summary raise the score. All 3 required skills matched, 2 years' experience fits Junior. |
-| Frontend React Developer | Phuc Ngo | Skills raise the score, but the "Senior …" headline and job title pull it down by about 10–12 points each. This is why the strongest React profile only gets "Phù hợp thấp" (low relevance). |
-| Junior Java Developer | Hoa Tran | Only Java matched, Spring Boot and PostgreSQL missing. The Kotlin experience description lowers the score. |
-| Junior Java Developer | Oanh Ly | Every section contributes almost nothing and no skills match. |
+| Junior Java Developer | Võ Hoàng Giang | About 77%. All 3 required skills matched; 2.1 years is just above Junior. In the technical details the summary raises the score most (about +11), then skills (about +6). |
+| Frontend React Developer | Ngô Gia Phúc | About 38%, "Phù hợp thấp" (low relevance), although every required skill matches. Seniority is above the Middle level (6 years). In the technical details the senior job titles pull the score down by about 12 points and the summary by about 4. |
+| Junior Java Developer | Trần Thị Hoa | About 63%. Java and Spring Boot matched, PostgreSQL under "Chưa thấy trong CV"; 3 years is above Junior. Skills raise the score by about 13 points. |
+| Junior Java Developer | Lý Kim Oanh | About 19%. No required skill matches and no CV section changes the score by more than 2 points. |
 
 ### Job recommendation test data
 
-Jobs 91101–91121 come from three companies (Demo Technology Group, Saigon Fintech and Mekong Digital)
+Jobs 91101–91121 come from three companies (Hải Đăng Software, Saigon Fintech and Mekong Digital)
 and cover backend, frontend, mobile, data, QA, DevOps, design, business analysis, marketing and sales.
 Three are written in Vietnamese. Job 91121 is already past its expiry date, so it must never appear.
 Some candidates in the journeys above have applied to a few of these jobs, so those jobs are left out
@@ -428,24 +449,26 @@ Log in as a candidate, open **Việc làm** in the top bar and switch to the
 **Phù hợp với bạn** tab (`/?tab=goi-y`; the old `/candidate/recommendations`
 redirects there). How the list is built:
 
-- Each published, unexpired job is scored against the candidate's profile by the same AI model as the
-  ATS ranking, so the same pair gets the same score in both features.
+- Each published, unexpired job is scored against the candidate's **default CV** by the same AI model
+  as the ATS ranking, so the same CV and job get the same score in both features. Changing the default
+  CV on **CV của tôi** changes the list.
+- Without a CV, or when the default CV can't be read, the page asks the candidate to upload one.
 - Jobs the candidate has already applied to are left out, in any status. A candidate can apply to a
   job only once, so a withdrawn job can't be applied to again either.
 - Jobs rated "Không phù hợp" (not relevant) are hidden. The list shows at most 20 jobs, best first.
 - If the AI service fails for one job, that job is skipped. If job-service or the AI service is down
   entirely, the page shows a "temporarily unavailable" message instead of an incomplete list.
-- The recommendation is based only on the profile (skills, experience, education). Search history
-  and viewed jobs aren't used.
+- The recommendation is based only on the CV. The profile, search history and viewed jobs aren't
+  used.
 - Jobs are scored in batches of 200 per AI call, and the AI service caches job embeddings
   (`JOB_EMBEDDING_CACHE_SIZE`, default 5000), so the page loads in about 0.1 s with the seeded data.
 
 Each card has two buttons:
 
 - **Vì sao gợi ý?** opens the same kind of explanation recruiters see, worded for the candidate:
-  which profile sections raise or lower the fit, the closest sentence in the job description, the
-  required skills the profile has, missing skills as "Bổ sung: …" chips with a link to the profile,
-  and whether the candidate's years of experience fit the job level. The percentage matches the card.
+  the required skills the CV has, missing skills under "Nên bổ sung" with a link to the CV page,
+  whether the years of experience fit the job level, and the CV parts that match best. The section
+  breakdown is under "Chi tiết kỹ thuật". The percentage matches the card.
 - **Ứng tuyển** opens the usual application dialog. After a successful application the job leaves the
   list.
 
@@ -453,10 +476,10 @@ Examples worth checking (log in, then open "Vì sao gợi ý?" on the first card
 
 | Candidate | Expected explanation of the top job |
 |---|---|
-| `ai.giang@demo.rms` | Lập trình viên Java (Junior): Java and Spring Boot matched, "Bổ sung: MySQL", seniority fits (Junior, about 2 years) |
-| `ai.phuc@demo.rms` | Senior Frontend Engineer (React): "Vị trí đã làm" adds about +26 points, "Bổ sung: Next.js", seniority fits |
-| `ai.hoa@demo.rms` | Kotlin Backend Developer: summary and experience descriptions lead, "Bổ sung: RabbitMQ" |
-| `candidate3@demo.rms` | Lập trình viên Frontend React: skills add about +52 points, all skills matched, below the Middle level because the profile has no dated experience |
+| `ai.giang@demo.rms` | Lập trình viên Java (Junior), about 85%: Java and Spring Boot matched, "Nên bổ sung: MySQL", 2.1 years is just above Junior. Technical details: the summary adds about +8 points, skills about +7 |
+| `ai.phuc@demo.rms` | Senior Frontend Engineer (React), about 82%: all 4 skills matched, experience fits (Senior, 6 years). Technical details: the CV title lowers the score by about 3 points |
+| `ai.hoa@demo.rms` | Kotlin Backend Developer, about 82%: Kotlin, Spring, MySQL and RabbitMQ matched, experience fits Middle (3 years). Technical details: skills add about +6 points, the summary about +5 |
+| `candidate3@demo.rms` | Lập trình viên Frontend React, about 83%: all skills matched, 2.4 years fits Middle. Technical details: skills add about +23 points |
 
 The endpoint is `GET /api/v1/candidate/recommendations/{jobId}/explanation` (candidate role only).
 It returns 404 for a job that isn't published, such as the expired job 91121.
@@ -468,10 +491,10 @@ What each candidate should see at the top:
 | `candidate@demo.rms` (junior Java) | Lập trình viên Java (Junior), then Java Spring Boot Developer. Junior Java Developer and Frontend React Developer don't appear because An already applied to them. |
 | `candidate3@demo.rms` (React) | Lập trình viên Frontend React |
 | `candidate4@demo.rms` (QA) | QA Automation Engineer |
-| `ai.hoa@demo.rms` (Kotlin) | Kotlin Backend Developer |
+| `ai.hoa@demo.rms` (Kotlin/Java) | Kotlin Backend Developer, then Java Spring Boot Developer and Senior Java Backend Engineer: Hoa's CV lists Java and Spring Boot as well as Kotlin. |
 | `ai.mai@demo.rms` (Python data) | Data Engineer, Machine Learning Engineer |
 | `ai.nam@demo.rms` (designer) | Graphic Designer |
-| `ai.oanh@demo.rms` (sales) | Chuyên viên kinh doanh phần mềm B2B, and nothing else |
+| `ai.oanh@demo.rms` (sales) | Chuyên viên kinh doanh phần mềm B2B, then only Business Analyst and Digital Marketing Executive as "Phù hợp thấp" (low relevance, about 26–29%) |
 | `ai.phuc@demo.rms` (senior React) | Senior Frontend Engineer (React) |
 | `ai.quynh@demo.rms` (Vue.js) | Frontend Developer (Vue.js) |
 
@@ -479,3 +502,31 @@ An HR or recruiter account calling the recommendations endpoint gets 403.
 
 The ATS ranking explanation endpoint is
 `GET /api/v1/employer/jobs/{jobId}/ats/matches/{applicationId}/explanation` (HR and recruiter roles only).
+
+### How the AI reads a CV
+
+Both AI features read the candidate's CV PDF, never the profile form.
+
+1. **On upload**, candidate-service sends the PDF to the AI service (`POST /internal/cv/parse`). Only
+   PDFs are accepted, up to 5 MB. Only the first 5 pages are read.
+2. **Readable text is required.** A scanned or image-only PDF, or one whose fonts have no Unicode
+   mapping, is rejected with HTTP 422: "Không đọc được nội dung CV…". If the AI service is down,
+   the upload is refused with 503 rather than stored without parsed content.
+3. **The text is cleaned and rebuilt.**
+   - Two-column layouts are read column by column.
+   - Section headings are recognised in Vietnamese and English.
+   - The name, email, phone, links and dates are removed.
+4. **The model reads only the first 128 tokens**, so the sections it reads come first, in this order:
+   CV title, skills (at most 8), job titles, degree, summary. A CV without recognisable headings is
+   read as one "Nội dung CV" section.
+5. **The rest of the CV is kept but not scored**: experience details, projects, certificates and
+   languages. The rule-based skill check still searches it.
+6. **Years of experience** are computed from the date ranges in the experience section, with
+   overlaps merged and "hiện tại / Present" counted up to today.
+
+The parsed result is stored on the CV (`candidate_cvs.parsed_sections`, `parsed_skills`,
+`experience_periods`). CVs parsed by an older parser version, including the seeded ones, are parsed
+again the first time they are used.
+
+The choices in step 4 were measured with `services/ai-matching/eval/eval_seed.py`; see
+[its README](services/ai-matching/eval/README.md).

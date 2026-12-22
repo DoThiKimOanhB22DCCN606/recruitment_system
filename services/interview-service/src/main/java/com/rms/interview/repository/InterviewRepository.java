@@ -40,4 +40,18 @@ public interface InterviewRepository extends JpaRepository<Interview, UUID> {
             @Param("status") String status,
             @Param("fromDate") LocalDate fromDate,
             @Param("toDate") LocalDate toDate);
+
+    @Query(value = """
+            SELECT DISTINCT i.*
+            FROM interviews i
+            JOIN interview_participants p ON p.interview_id = i.id
+            WHERE p.user_id IN (:interviewerIds)
+              AND i.status = :status
+              AND i.scheduled_date BETWEEN :fromDate AND :toDate
+            """, nativeQuery = true)
+    List<Interview> findInterviewerConflicts(
+            @Param("interviewerIds") java.util.Collection<UUID> interviewerIds,
+            @Param("status") String status,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate);
 }

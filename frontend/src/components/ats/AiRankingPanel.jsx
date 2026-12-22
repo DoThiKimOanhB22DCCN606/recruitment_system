@@ -15,7 +15,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Tooltip,
   Typography,
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
@@ -35,9 +34,15 @@ const STATUS_LABELS = {
   WITHDRAWN: { label: 'Đã rút hồ sơ', color: 'default' },
 };
 
+const UNSCORED_REASONS = {
+  CV_MISSING: 'CV đã nộp không còn tồn tại',
+  CV_UNREADABLE: 'Không đọc được nội dung CV (ảnh chụp hoặc bản scan)',
+};
+
 /**
- * AI ranking of a job's applicants by how well their profile matches the job description.
- * Scores come from the fine-tuned CV–JD bi-encoder (ATS → /ats/matches → AI matching service).
+ * AI ranking of a job's applicants by how well the CV each one submitted matches the job description.
+ * Scores come from the fine-tuned CV–JD bi-encoder (ATS → /ats/matches → AI matching service). Applicants
+ * whose CV cannot be scored are listed last with the reason.
  */
 export default function AiRankingPanel({ jobId, stages = [] }) {
   const [ranking, setRanking] = useState([]);
@@ -98,10 +103,9 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
     <Paper variant="outlined" sx={{ p: 2, mb: 3, borderRadius: 2 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
         <Box>
-          <Typography variant="h6" fontWeight={700}>Xếp hạng ứng viên bằng AI</Typography>
+          <Typography variant="h6" fontWeight={700}>Xếp hạng ứng viên theo độ phù hợp</Typography>
           <Typography variant="body2" color="text.secondary">
-            Mức độ phù hợp giữa hồ sơ ứng viên và mô tả công việc, tính bằng mô hình AI đã fine-tune trên dữ liệu CV–JD.
-            Đây là gợi ý tham khảo, không thay thế đánh giá của nhà tuyển dụng.
+            So sánh CV ứng viên đã nộp với tin tuyển dụng. Kết quả chỉ để tham khảo.
           </Typography>
         </Box>
         <Button size="small" startIcon={<RefreshIcon />} onClick={load} disabled={loading}>
@@ -112,7 +116,7 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
       {loading && (
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ py: 3, justifyContent: 'center' }}>
           <CircularProgress size={22} />
-          <Typography color="text.secondary">Đang chấm điểm từng hồ sơ…</Typography>
+          <Typography color="text.secondary">Đang so sánh CV của từng ứng viên…</Typography>
         </Stack>
       )}
 
@@ -129,16 +133,17 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
               <TableRow>
                 <TableCell width={48}>#</TableCell>
                 <TableCell>Ứng viên</TableCell>
-                <TableCell>Mức độ phù hợp</TableCell>
-                <TableCell width={200}>Điểm phù hợp</TableCell>
+                <TableCell>Đánh giá</TableCell>
+                <TableCell width={200}>Độ phù hợp</TableCell>
                 <TableCell>Bước hiện tại</TableCell>
                 <TableCell>Trạng thái</TableCell>
                 <TableCell align="right">Giải thích</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {ranking.map(({ application, percentage, level, score }, index) => {
+              {ranking.map(({ application, percentage, level, score, unscoredReason }, index) => {
                 if (!application) return null;
+                const unscored = Boolean(unscoredReason) || score == null;
                 const relevance = matchRelevance(level);
                 const status = STATUS_LABELS[application.status] || { label: application.status, color: 'default' };
                 const value = Math.max(0, Math.min(100, Number(percentage) || 0));
@@ -157,10 +162,16 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Chip size="small" label={relevance.label} color={relevance.color} />
+                      {unscored
+                        ? <Chip size="small" variant="outlined" label="Chưa chấm điểm" />
+                        : <Chip size="small" label={relevance.label} color={relevance.color} />}
                     </TableCell>
                     <TableCell>
-                      <Tooltip title={`Độ tương đồng cosine: ${Number(score).toFixed(3)}`}>
+                      {unscored ? (
+                        <Typography variant="body2" color="text.secondary">
+                          {UNSCORED_REASONS[unscoredReason] || 'Không thể chấm điểm CV này'}
+                        </Typography>
+                      ) : (
                         <Stack direction="row" spacing={1} alignItems="center">
                           <LinearProgress
                             variant="determinate"
@@ -172,7 +183,7 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
                             {formatMatchPercentage(percentage)}
                           </Typography>
                         </Stack>
-                      </Tooltip>
+                      )}
                     </TableCell>
                     <TableCell>{getAtsStageLabel(stageName(application))}</TableCell>
                     <TableCell>
@@ -182,6 +193,7 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
                       <Button
                         size="small"
                         onClick={() => toggleExplanation(application.id)}
+                        disabled={unscored}
                         endIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                         aria-expanded={expanded}
                         sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
@@ -196,7 +208,7 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
                         {explanation?.loading && (
                           <Stack direction="row" spacing={1.5} alignItems="center" sx={{ py: 2 }}>
                             <CircularProgress size={18} />
-                            <Typography variant="body2" color="text.secondary">Đang phân tích hồ sơ…</Typography>
+                            <Typography variant="body2" color="text.secondary">Đang tải phần giải thích…</Typography>
                           </Stack>
                         )}
                         {explanation?.error && (

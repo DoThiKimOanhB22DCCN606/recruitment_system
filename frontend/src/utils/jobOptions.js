@@ -6,11 +6,11 @@ export const EMPLOYMENT_TYPES = [
 ];
 
 export const EXPERIENCE_LEVELS = [
-  { value: 'INTERN', label: 'Intern' },
+  { value: 'INTERN', label: 'Thực tập sinh' },
   { value: 'JUNIOR', label: 'Junior' },
   { value: 'MID', label: 'Middle' },
   { value: 'SENIOR', label: 'Senior' },
-  { value: 'LEAD', label: 'Lead' },
+  { value: 'LEAD', label: 'Trưởng nhóm' },
 ];
 
 export const WORK_TYPES = [

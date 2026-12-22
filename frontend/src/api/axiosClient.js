@@ -62,6 +62,7 @@ function createClient(baseURL = '') {
       const apiError = new Error(message);
       apiError.status = errorToReport.response?.status;
       apiError.code = errorToReport.code;
+      apiError.details = errorToReport.response?.data?.details || [];
       return Promise.reject(apiError);
     }
   );

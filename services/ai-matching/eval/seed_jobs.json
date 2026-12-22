@@ -1,0 +1,290 @@
+[
+ {
+  "id": 1,
+  "title": "Senior Java Developer",
+  "level": "SENIOR",
+  "skills": [
+   "Java",
+   "Spring Boot"
+  ],
+  "text": "Senior Java Developer. Java, Spring Boot. 5+ years experience in Java. We are looking for a Senior Java Developer"
+ },
+ {
+  "id": 2,
+  "title": "Product Manager",
+  "level": "MID",
+  "skills": [
+   "Product Management",
+   "Agile"
+  ],
+  "text": "Product Manager. Product Management, Agile. Experience in fintech. Lead our mobile banking app team"
+ },
+ {
+  "id": 3,
+  "title": "UX/UI Designer",
+  "level": "JUNIOR",
+  "skills": [
+   "Figma",
+   "UI Design"
+  ],
+  "text": "UX/UI Designer. Figma, UI Design. Portfolio required. Design next-gen energy dashboards"
+ },
+ {
+  "id": 91001,
+  "title": "Junior Java Developer",
+  "level": "JUNIOR",
+  "skills": [
+   "Java",
+   "Spring Boot",
+   "PostgreSQL"
+  ],
+  "text": "Junior Java Developer. Java, Spring Boot, PostgreSQL. Java, Spring Boot, REST APIs, SQL and basic testing experience. Build and maintain recruitment platform services with an experienced engineering team"
+ },
+ {
+  "id": 91004,
+  "title": "Frontend React Developer",
+  "level": "MID",
+  "skills": [
+   "React",
+   "JavaScript",
+   "TypeScript"
+  ],
+  "text": "Frontend React Developer. React, JavaScript, TypeScript. React, JavaScript or TypeScript, REST APIs, and responsive UI experience. Create accessible user experiences for the recruitment portal"
+ },
+ {
+  "id": 91101,
+  "title": "Java Spring Boot Developer",
+  "level": "MID",
+  "skills": [
+   "Java",
+   "Spring Boot",
+   "PostgreSQL",
+   "Docker",
+   "Kafka"
+  ],
+  "text": "Java Spring Boot Developer. Java, Spring Boot, PostgreSQL, Docker, Kafka. Java, Spring Boot, PostgreSQL, Docker and REST API design. Kafka is a plus. Develop and operate microservices for our HR platform with a cross-functional squad"
+ },
+ {
+  "id": 91102,
+  "title": "Backend Engineer (Node.js)",
+  "level": "MID",
+  "skills": [
+   "Node.js",
+   "Express",
+   "MongoDB",
+   "REST API"
+  ],
+  "text": "Backend Engineer (Node.js). Node.js, Express, MongoDB, REST API. Node.js, Express, MongoDB, REST APIs and automated testing. Build APIs and integrations that power our customer-facing products"
+ },
+ {
+  "id": 91103,
+  "title": "QA Automation Engineer",
+  "level": "MID",
+  "skills": [
+   "Selenium",
+   "Java",
+   "Postman",
+   "CI/CD"
+  ],
+  "text": "QA Automation Engineer. Selenium, Java, Postman, CI/CD. Selenium, Java or Python test frameworks, Postman, API testing and CI/CD pipelines. Own test automation and release quality for web and API products"
+ },
+ {
+  "id": 91104,
+  "title": "DevOps Engineer",
+  "level": "SENIOR",
+  "skills": [
+   "Docker",
+   "Kubernetes",
+   "AWS",
+   "Terraform",
+   "CI/CD"
+  ],
+  "text": "DevOps Engineer. Docker, Kubernetes, AWS, Terraform, CI/CD. Docker, Kubernetes, AWS, Terraform, CI/CD and Linux administration. 5+ years of experience. Run our cloud infrastructure and make deployments fast and safe"
+ },
+ {
+  "id": 91105,
+  "title": "UI/UX Designer",
+  "level": "MID",
+  "skills": [
+   "Figma",
+   "User Research",
+   "Prototyping"
+  ],
+  "text": "UI/UX Designer. Figma, User Research, Prototyping. Figma, user research, wireframing, prototyping and design systems. Design intuitive flows for recruiters and candidates, from research to high-fidelity prototypes"
+ },
+ {
+  "id": 91106,
+  "title": "Lập trình viên Java (Junior)",
+  "level": "JUNIOR",
+  "skills": [
+   "Java",
+   "Spring Boot",
+   "MySQL"
+  ],
+  "text": "Lập trình viên Java (Junior). Java, Spring Boot, MySQL. Có kiến thức Java, Spring Boot, MySQL hoặc PostgreSQL, REST API. Ưu tiên ứng viên đã thực tập. Tham gia phát triển hệ thống quản lý tuyển dụng cùng đội ngũ kỹ sư giàu kinh nghiệm"
+ },
+ {
+  "id": 91107,
+  "title": "Senior Java Backend Engineer",
+  "level": "SENIOR",
+  "skills": [
+   "Java",
+   "Spring",
+   "Microservices",
+   "Kafka",
+   "PostgreSQL"
+  ],
+  "text": "Senior Java Backend Engineer. Java, Spring, Microservices, Kafka, PostgreSQL. Java, Spring, microservices, Kafka, PostgreSQL and system design. 5+ years building backend systems. Lead the design of high-throughput payment services"
+ },
+ {
+  "id": 91108,
+  "title": "Data Engineer",
+  "level": "MID",
+  "skills": [
+   "Python",
+   "Airflow",
+   "Spark",
+   "SQL"
+  ],
+  "text": "Data Engineer. Python, Airflow, Spark, SQL. Python, Airflow, Spark, SQL and data warehouse modelling. Build reliable data pipelines for risk and finance analytics"
+ },
+ {
+  "id": 91109,
+  "title": "Data Analyst",
+  "level": "JUNIOR",
+  "skills": [
+   "SQL",
+   "Excel",
+   "Power BI",
+   "Python"
+  ],
+  "text": "Data Analyst. SQL, Excel, Power BI, Python. SQL, Excel, Power BI or Tableau, and basic Python. Turn product and transaction data into insights for business teams"
+ },
+ {
+  "id": 91110,
+  "title": "Mobile Developer (React Native)",
+  "level": "MID",
+  "skills": [
+   "React Native",
+   "JavaScript",
+   "TypeScript"
+  ],
+  "text": "Mobile Developer (React Native). React Native, JavaScript, TypeScript. React Native, JavaScript or TypeScript, mobile app publishing and REST APIs. Ship our consumer wallet app on iOS and Android"
+ },
+ {
+  "id": 91111,
+  "title": "Business Analyst",
+  "level": "MID",
+  "skills": [
+   "Requirements Analysis",
+   "BPMN",
+   "SQL",
+   "Jira"
+  ],
+  "text": "Business Analyst. Requirements Analysis, BPMN, SQL, Jira. Requirements analysis, user stories, BPMN, SQL and Jira. Banking domain knowledge is a plus. Translate business needs into clear requirements for payment products"
+ },
+ {
+  "id": 91112,
+  "title": "Chuyên viên kinh doanh phần mềm B2B",
+  "level": "MID",
+  "skills": [
+   "B2B Sales",
+   "CRM",
+   "Negotiation"
+  ],
+  "text": "Chuyên viên kinh doanh phần mềm B2B. B2B Sales, CRM, Negotiation. Kinh nghiệm bán hàng B2B, đàm phán, quản lý khách hàng trên CRM. Ưu tiên lĩnh vực phần mềm. Phát triển khách hàng doanh nghiệp cho giải pháp thanh toán số"
+ },
+ {
+  "id": 91113,
+  "title": "Kotlin Backend Developer",
+  "level": "MID",
+  "skills": [
+   "Kotlin",
+   "Spring",
+   "MySQL",
+   "RabbitMQ"
+  ],
+  "text": "Kotlin Backend Developer. Kotlin, Spring, MySQL, RabbitMQ. Kotlin, Spring, MySQL, RabbitMQ and microservices. Build lending services on a modern Kotlin and Spring stack"
+ },
+ {
+  "id": 91114,
+  "title": "Frontend Developer (Vue.js)",
+  "level": "JUNIOR",
+  "skills": [
+   "Vue.js",
+   "JavaScript",
+   "HTML",
+   "CSS"
+  ],
+  "text": "Frontend Developer (Vue.js). Vue.js, JavaScript, HTML, CSS. Vue.js, JavaScript, HTML, CSS and responsive design. Build dashboards and client web apps"
+ },
+ {
+  "id": 91115,
+  "title": "Senior Frontend Engineer (React)",
+  "level": "SENIOR",
+  "skills": [
+   "React",
+   "TypeScript",
+   "Redux",
+   "Next.js"
+  ],
+  "text": "Senior Frontend Engineer (React). React, TypeScript, Redux, Next.js. React, TypeScript, Redux, Next.js, testing and mentoring. 5+ years of frontend experience. Lead frontend architecture for our product studio"
+ },
+ {
+  "id": 91116,
+  "title": "Lập trình viên Frontend React",
+  "level": "MID",
+  "skills": [
+   "React",
+   "JavaScript",
+   "TypeScript"
+  ],
+  "text": "Lập trình viên Frontend React. React, JavaScript, TypeScript. Thành thạo React, JavaScript, TypeScript, HTML, CSS. Biết làm việc với REST API. Xây dựng giao diện web cho các sản phẩm thương mại điện tử"
+ },
+ {
+  "id": 91117,
+  "title": "Graphic Designer",
+  "level": "MID",
+  "skills": [
+   "Photoshop",
+   "Illustrator",
+   "Branding"
+  ],
+  "text": "Graphic Designer. Photoshop, Illustrator, Branding. Photoshop, Illustrator, branding, typography and print layout. Create brand and marketing visuals for our clients"
+ },
+ {
+  "id": 91118,
+  "title": "Digital Marketing Executive",
+  "level": "JUNIOR",
+  "skills": [
+   "SEO",
+   "Google Ads",
+   "Content Marketing"
+  ],
+  "text": "Digital Marketing Executive. SEO, Google Ads, Content Marketing. SEO, Google Ads, Facebook Ads, content marketing and analytics. Plan and run digital campaigns for client brands"
+ },
+ {
+  "id": 91119,
+  "title": "Machine Learning Engineer",
+  "level": "MID",
+  "skills": [
+   "Python",
+   "PyTorch",
+   "NLP",
+   "SQL"
+  ],
+  "text": "Machine Learning Engineer. Python, PyTorch, NLP, SQL. Python, PyTorch, NLP, transformers and SQL. Build NLP models that match candidates to jobs"
+ },
+ {
+  "id": 91120,
+  "title": "Fresher Software Engineer",
+  "level": "INTERN",
+  "skills": [
+   "Java",
+   "OOP",
+   "SQL",
+   "Git"
+  ],
+  "text": "Fresher Software Engineer. Java, OOP, SQL, Git. Computer science degree, Java or C#, OOP, SQL and Git basics. Graduate programme with mentoring on real client projects"
+ }
+]

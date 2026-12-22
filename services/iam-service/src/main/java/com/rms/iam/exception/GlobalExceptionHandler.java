@@ -63,6 +63,21 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(apiError, HttpStatus.BAD_REQUEST);
     }
 
+    // Keep the status of ResponseStatusException (e.g. 404 from internal lookups) so callers can
+    // tell "not found" apart from a server failure instead of receiving a blanket 500.
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<ApiError> handleResponseStatusException(
+            org.springframework.web.server.ResponseStatusException ex, HttpServletRequest request) {
+        String traceId = request.getHeader("X-Correlation-Id");
+        if (traceId == null) {
+            traceId = request.getHeader("traceId");
+        }
+        HttpStatus status = HttpStatus.resolve(ex.getStatusCode().value());
+        String code = status == HttpStatus.NOT_FOUND ? "ERR_RESOURCE_NOT_FOUND" : "ERR_" + ex.getStatusCode().value();
+        ApiError apiError = new ApiError(code, ex.getReason(), null, traceId);
+        return new ResponseEntity<>(apiError, ex.getStatusCode());
+    }
+
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(Exception.class)

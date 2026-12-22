@@ -7,6 +7,7 @@ import java.util.UUID;
 public class UserDto {
     private UUID id;
     private String email;
+    private String fullName;
     private Role role;
     private UserStatus status;
     private UUID tenantId;
@@ -16,6 +17,9 @@ public class UserDto {
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+
+    public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
 
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }

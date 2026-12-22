@@ -20,6 +20,13 @@ import { dateFormatError, formatDate, formatDateInput, parseDateInput } from '..
 import CalendarDateField from '../../components/common/CalendarDateField';
 import EligibleApplicationPicker, { useEligibleApplications } from '../../components/ats/EligibleApplicationPicker';
 
+const ACTIVE_OFFER_STATUSES = ['DRAFT', 'SENT', 'ACCEPTED'];
+const OFFER_STATUS_NOTES = {
+  DRAFT: 'Đã có bản nháp',
+  SENT: 'Đã gửi thư mời',
+  ACCEPTED: 'Đã chấp nhận',
+};
+
 function validateOffer(formData, draft) {
   const errors = {};
   const today = parseDateInput(formatDate(new Date()));
@@ -92,8 +99,26 @@ function OfferForm({ draft }) {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [applicationId, setApplicationId] = useState(searchParams.get('applicationId') || '');
-  const eligible = useEligibleApplications('offered', !draft);
+  const eligibleAll = useEligibleApplications('offered', !draft);
+  // The offer service allows only one draft/sent/accepted offer per application. Candidates that
+  // already have one stay selectable, labelled, so the user can jump to that offer instead.
+  const offers = useQuery({
+    queryKey: ['offers'],
+    queryFn: () => offerApi.getOffers(),
+    enabled: !draft,
+    staleTime: 0,
+  });
+  const offerList = Array.isArray(offers.data) ? offers.data : offers.data?.content || [];
+  const activeOfferByApplication = new Map(offerList
+    .filter((offer) => ACTIVE_OFFER_STATUSES.includes(offer.status))
+    .map((offer) => [offer.applicationId, offer]));
+  const eligible = { ...eligibleAll, isPending: eligibleAll.isPending || offers.isPending };
   const application = eligible.data?.find((item) => item.id === applicationId);
+  const existingOffer = application ? activeOfferByApplication.get(application.id) : undefined;
+  const optionNote = (item) => {
+    const offer = activeOfferByApplication.get(item.id);
+    return offer ? OFFER_STATUS_NOTES[offer.status] : '';
+  };
 
   const [formData, setFormData] = useState({
     proposedSalary: formatMoney(draft?.proposedSalary),
@@ -118,7 +143,7 @@ function OfferForm({ draft }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (loading || (!draft && (!application || eligible.isError))) return;
+    if (loading || (!draft && (!application || eligible.isError || existingOffer))) return;
     setSubmitted(true);
     setError(null);
     if (Object.keys(validateOffer(formData, draft)).length > 0) return;
@@ -145,7 +170,9 @@ function OfferForm({ draft }) {
       } else if (err.status === 403) {
         setError('Hệ thống từ chối lưu lời mời. Vui lòng kiểm tra trạng thái hồ sơ và thử lại.');
       } else if (err.status === 409) {
-        setError('Không thể lưu lời mời. Vui lòng kiểm tra xem hồ sơ đã có lời mời đang hiệu lực hay chưa.');
+        setError('Hồ sơ này đã có một lời mời nhận việc đang hiệu lực (bản nháp, đã gửi hoặc đã được chấp nhận). '
+          + 'Mỗi hồ sơ chỉ có một lời mời hiệu lực — hãy xem hoặc chỉnh sửa lời mời đó trong danh sách thư mời.');
+        offers.refetch();
       } else {
         setError('Không thể lưu lời mời nhận việc. Vui lòng kiểm tra thông tin và thử lại.');
       }
@@ -162,12 +189,12 @@ function OfferForm({ draft }) {
         startIcon={<ArrowBackIcon />}
         sx={{ mb: 2 }}
       >
-        Quay lại danh sách Offer
+        Quay lại danh sách thư mời
       </Button>
 
       <Paper elevation={2} sx={{ p: 4, borderRadius: 2 }}>
         <Typography variant="h5" fontWeight={700} gutterBottom>
-          {draft ? 'Chỉnh sửa lời mời nhận việc' : 'Tạo bản nháp Thư mời nhận việc (Draft Offer)'}
+          {draft ? 'Chỉnh sửa thư mời nhận việc' : 'Soạn thư mời nhận việc'}
         </Typography>
 
         {error && (
@@ -184,8 +211,27 @@ function OfferForm({ draft }) {
                 value={application}
                 onChange={setApplicationId}
                 stageLabel="Lời mời nhận việc"
+                optionNote={optionNote}
                 disabled={loading}
               />
+            )}
+
+            {!draft && existingOffer?.status === 'DRAFT' && (
+              <Alert severity="info" action={
+                <Button color="inherit" size="small" component={RouterLink}
+                  to={`/employer/offers/${existingOffer.id}/edit`}>
+                  Mở bản nháp
+                </Button>
+              }>
+                Ứng viên này đã có bản nháp thư mời. Mỗi hồ sơ chỉ có một thư mời hiệu lực — hãy chỉnh sửa bản nháp đó.
+              </Alert>
+            )}
+            {!draft && existingOffer && existingOffer.status !== 'DRAFT' && (
+              <Alert severity="warning">
+                {existingOffer.status === 'SENT'
+                  ? 'Thư mời cho ứng viên này đã được gửi và đang chờ phản hồi, nên không thể tạo thư mời mới.'
+                  : 'Ứng viên này đã chấp nhận thư mời, nên không thể tạo thư mời mới.'}
+              </Alert>
             )}
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -257,10 +303,10 @@ function OfferForm({ draft }) {
               type="submit"
               variant="contained"
               size="large"
-              disabled={loading || (!draft && (!application || eligible.isError))}
+              disabled={loading || (!draft && (!application || eligible.isError || Boolean(existingOffer)))}
               sx={{ mt: 2, py: 1.2, fontWeight: 700 }}
             >
-              {loading ? 'Đang lưu...' : draft ? 'Lưu thay đổi' : 'Tạo bản nháp Offer'}
+              {loading ? 'Đang lưu...' : draft ? 'Lưu thay đổi' : 'Lưu bản nháp'}
             </Button>
           </Stack>
         </Box>

@@ -1,4 +1,4 @@
-import { Alert, Autocomplete, Button, TextField } from '@mui/material';
+import { Alert, Autocomplete, Box, Button, TextField, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { atsApi } from '../../api/atsApi';
 import { jobApi } from '../../api/jobApi';
@@ -46,10 +46,25 @@ export function useEligibleApplications(stageName, enabled = true) {
   });
 }
 
-export default function EligibleApplicationPicker({ query, value, onChange, stageLabel, disabled }) {
+export default function EligibleApplicationPicker({ query, value, onChange, stageLabel, disabled, optionNote }) {
   const options = query.data ?? [];
+  const emptyMessage = `Chưa có hồ sơ đang ở giai đoạn ${stageLabel}.`;
   const optionLabel = (item) =>
     `${item.candidateName || item.candidateEmail || 'Ứng viên chưa có tên'} — ${item.jobTitle}`;
+  const renderOption = optionNote
+    ? (props, item) => {
+      const { key, ...rest } = props;
+      const note = optionNote(item);
+      return (
+        <li key={key} {...rest}>
+          <Box sx={{ display: 'flex', width: '100%', justifyContent: 'space-between', gap: 2 }}>
+            <span>{optionLabel(item)}</span>
+            {note && <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>{note}</Typography>}
+          </Box>
+        </li>
+      );
+    }
+    : undefined;
 
   return (
     <>
@@ -65,11 +80,12 @@ export default function EligibleApplicationPicker({ query, value, onChange, stag
         value={value ?? null}
         onChange={(_, item) => onChange(item?.id ?? '')}
         getOptionLabel={optionLabel}
+        renderOption={renderOption}
         getOptionKey={(item) => item.id}
         isOptionEqualToValue={(option, item) => option.id === item.id}
         loading={query.isPending}
         loadingText="Đang tải danh sách ứng viên…"
-        noOptionsText="Không tìm thấy ứng viên phù hợp."
+        noOptionsText={options.length === 0 ? emptyMessage : 'Không tìm thấy ứng viên phù hợp.'}
         disabled={disabled || query.isError}
         renderInput={(params) => (
           <TextField
@@ -77,7 +93,7 @@ export default function EligibleApplicationPicker({ query, value, onChange, stag
             label="Chọn ứng viên"
             required
             helperText={query.isSuccess && options.length === 0
-              ? `Chưa có hồ sơ đang ở giai đoạn ${stageLabel}.`
+              ? emptyMessage
               : `Chọn hồ sơ đang ở giai đoạn ${stageLabel}.`}
           />
         )}

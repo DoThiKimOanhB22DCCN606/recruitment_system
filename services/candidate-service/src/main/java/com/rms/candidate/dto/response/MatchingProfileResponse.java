@@ -1,16 +1,14 @@
 package com.rms.candidate.dto.response;
 
-import java.util.List;
+/** Types shared by the AI matching responses. */
+public final class MatchingProfileResponse {
 
-/**
- * Structured view of the text the AI matching model scores, used to explain a match.
- *
- * <p>{@code sections} are in the exact order and form used by the matching text: joining their
- * {@code text} with ". " gives {@code CandidateService#getMatchingText}.
- *
- * @param experienceYears total years of work experience, with overlapping periods merged
- */
-public record MatchingProfileResponse(List<Section> sections, List<String> skills, double experienceYears) {
+    private MatchingProfileResponse() {
+    }
 
+    /**
+     * One part of the text the AI model reads, e.g. key "skills", label "Kỹ năng". Sections are sent in the
+     * order the model reads them; joining their texts with ". " gives the matching text.
+     */
     public record Section(String key, String label, String text) {}
 }
