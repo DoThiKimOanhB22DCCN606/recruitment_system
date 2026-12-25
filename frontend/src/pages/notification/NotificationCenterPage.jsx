@@ -1,13 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { formatDateTime } from '../../utils/dates';
 import {
-  Container,
   Typography,
   Paper,
   List,
   ListItem,
-  ListItemText,
-  ListItemIcon,
   Button,
   Stack,
   Box,
@@ -66,18 +63,19 @@ export default function NotificationCenterPage() {
   };
 
   return (
-    <Container maxWidth="md" disableGutters sx={{ ml: 0 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}
+        justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} sx={{ mb: 2 }}>
         <Typography variant="h5" fontWeight={700}>
           Trung tâm thông báo
         </Typography>
-        {notifications.length > 0 && (
+        {notifications.some(item => !item.read) && (
           <Button
             variant="outlined"
             startIcon={<DoneAllIcon />}
             onClick={handleMarkAllRead}
           >
-            Đánh dấu đã đọc tất cả
+            Đánh dấu tất cả là đã đọc
           </Button>
         )}
       </Stack>
@@ -103,47 +101,45 @@ export default function NotificationCenterPage() {
                     bgcolor: item.read ? 'inherit' : 'brand.unreadBg',
                     borderLeft: 3,
                     borderLeftColor: item.read ? 'transparent' : 'primary.main',
-                    px: 3,
+                    display: 'grid',
+                    gridTemplateColumns: { xs: 'auto minmax(0, 1fr) auto', md: 'auto minmax(0, 1fr) 150px 40px' },
+                    alignItems: 'start',
+                    columnGap: { xs: 1, sm: 2 },
+                    rowGap: 0.75,
+                    px: { xs: 1.5, sm: 2.5 },
                     py: 2,
                   }}
-                  secondaryAction={
-                    !item.read && (
-                      <IconButton
-                        edge="end"
-                        title="Đánh dấu đã đọc"
-                        onClick={() => handleMarkRead(item.id)}
-                      >
-                        <CheckCircleIcon color="primary" />
-                      </IconButton>
-                    )
-                  }
                 >
-                  <ListItemIcon>
-                    <NotificationsActiveIcon color={item.read ? 'disabled' : 'primary'} />
-                  </ListItemIcon>
-                  <ListItemText
-                    secondaryTypographyProps={{ component: 'div' }}
-                    primary={
-                      <Typography variant="subtitle2" fontWeight={item.read ? 400 : 700}>
-                        {item.title}
-                      </Typography>
-                    }
-                    secondary={
-                      <>
-                        <Typography variant="body2" color="text.secondary" sx={{ my: 0.5 }}>
-                          {item.message}
-                        </Typography>
-                        {item.entityType === 'COMPANY_REGISTRATION' && (
-                          <Button component={RouterLink} to="/admin/tenants" size="small" sx={{ mt: 0.5 }}>
-                            Xem đăng ký doanh nghiệp
-                          </Button>
-                        )}
-                        <Typography variant="caption" color="text.secondary">
-                          {item.createdAt ? formatDateTime(item.createdAt, true) : 'Vừa xong'}
-                        </Typography>
-                      </>
-                    }
-                  />
+                  <NotificationsActiveIcon color={item.read ? 'disabled' : 'primary'} sx={{ mt: 0.25 }} />
+                  <Box sx={{ overflowWrap: 'anywhere' }}>
+                    <Typography variant="subtitle1" fontWeight={item.read ? 500 : 700} sx={{ lineHeight: 1.5 }}>
+                      {item.title}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, maxWidth: '90ch', whiteSpace: 'pre-line' }}>
+                      {item.message}
+                    </Typography>
+                    {item.entityType === 'COMPANY_REGISTRATION' && (
+                      <Button component={RouterLink} to="/admin/tenants" size="small" sx={{ mt: 0.5, px: 0 }}>
+                        Xem đăng ký doanh nghiệp
+                      </Button>
+                    )}
+                  </Box>
+                  <Typography variant="body2" color="text.secondary" sx={{
+                    gridColumn: { xs: '2 / -1', md: 3 }, textAlign: { xs: 'left', md: 'right' },
+                    whiteSpace: { md: 'nowrap' }, mt: { md: 0.25 },
+                  }}>
+                    {item.createdAt ? formatDateTime(item.createdAt, true) : 'Vừa xong'}
+                  </Typography>
+                  {!item.read && (
+                    <IconButton
+                      title="Đánh dấu đã đọc"
+                      aria-label={`Đánh dấu đã đọc: ${item.title}`}
+                      sx={{ gridRow: 1, gridColumn: '-2', mt: -1, justifySelf: 'end' }}
+                      onClick={() => handleMarkRead(item.id)}
+                    >
+                      <CheckCircleIcon color="primary" />
+                    </IconButton>
+                  )}
                 </ListItem>
                 {idx < notifications.length - 1 && <Divider />}
               </React.Fragment>
@@ -151,6 +147,6 @@ export default function NotificationCenterPage() {
           </List>
         </Paper>
       )}
-    </Container>
+    </Box>
   );
 }

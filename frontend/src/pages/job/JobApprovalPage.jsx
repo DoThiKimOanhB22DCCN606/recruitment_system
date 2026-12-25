@@ -10,13 +10,73 @@ import StatusChip from '../../components/common/StatusChip';
 import PageHeader from '../../components/common/PageHeader';
 import SectionCard from '../../components/common/SectionCard';
 
-/**
- * Admin view: lists jobs pending approval and lets the admin approve/reject.
- * In production this would call GET /jobs?status=PENDING_APPROVAL; here we
- * filter client-side over the general listing endpoint for simplicity.
- */
+import FormattedText from '../../components/common/FormattedText';
+import { EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, WORK_TYPES, getJobOptionLabel } from '../../utils/jobOptions';
+import { formatDate, formatSalaryRange } from '../../utils/jobFormat';
+
+function JobPreview({ jobId, onClose }) {
+  const { data: job, isLoading, isError, refetch } = useQuery({
+    queryKey: ['employer-job-preview', jobId],
+    queryFn: () => jobApi.getEmployerById(jobId),
+    enabled: jobId != null,
+    staleTime: 0,
+  });
+
+  return (
+    <Dialog open={jobId != null} onClose={onClose} fullWidth maxWidth="md" aria-labelledby="job-preview-title">
+      <DialogTitle id="job-preview-title">Chi tiết tin tuyển dụng</DialogTitle>
+      <DialogContent dividers sx={{ overflowWrap: 'anywhere' }}>
+        {isLoading ? <LoadingState label="Đang tải tin tuyển dụng…" /> : isError ? (
+          <Alert severity="error" action={<Button color="inherit" onClick={() => refetch()}>Thử lại</Button>}>
+            Không thể tải chi tiết tin tuyển dụng.
+          </Alert>
+        ) : job && (
+          <Stack spacing={2.5}>
+            <Box>
+              <Typography variant="h6" fontWeight={700}>{job.title}</Typography>
+              <Typography color="text.secondary">{job.companyName}</Typography>
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 1.5 }}>
+              {[
+                ['Địa điểm', job.location],
+                ['Mức lương', formatSalaryRange(job.salaryMin, job.salaryMax, job.salaryCurrency)],
+                ['Số lượng tuyển', job.vacancies],
+                ['Hạn tuyển', job.expiresAt ? formatDate(job.expiresAt) : 'Chưa đặt'],
+                ['Loại hình', getJobOptionLabel(EMPLOYMENT_TYPES, job.employmentType)],
+                ['Hình thức làm việc', getJobOptionLabel(WORK_TYPES, job.workType)],
+                ['Cấp bậc', getJobOptionLabel(EXPERIENCE_LEVELS, job.experienceLevel)],
+                ['Lĩnh vực', job.categoryName],
+                ['Kỹ năng', job.skills?.join(', ')],
+              ].map(([label, value]) => value != null && value !== '' && (
+                <Box key={label}>
+                  <Typography variant="body2" color="text.secondary">{label}</Typography>
+                  <Typography fontWeight={600}>{value}</Typography>
+                </Box>
+              ))}
+            </Box>
+            {[
+              ['Mô tả công việc', job.description],
+              ['Yêu cầu ứng viên', job.requirements],
+              ['Quyền lợi', job.benefits],
+            ].map(([label, content]) => content && (
+              <Box key={label}>
+                <Typography fontWeight={700} sx={{ mb: 1 }}>{label}</Typography>
+                <FormattedText text={content} />
+              </Box>
+            ))}
+          </Stack>
+        )}
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onClose}>Đóng</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
 export default function JobApprovalPage() {
   const queryClient = useQueryClient();
+  const [previewId, setPreviewId] = useState(null);
   const [rejectedJob, setRejectedJob] = useState(null);
   const [reason, setReason] = useState('');
   const { data, isLoading, isError } = useQuery({
@@ -75,11 +135,19 @@ export default function JobApprovalPage() {
         </TableHead>
         <TableBody>
           {pending.map((job) => (
-            <TableRow key={job.id} hover>
-              <TableCell>{job.title}</TableCell>
+            <TableRow key={job.id} hover onClick={() => setPreviewId(job.id)} sx={{ cursor: 'pointer' }}>
+              <TableCell>
+                <Button variant="text" color="inherit" sx={{ textTransform: 'none', textAlign: 'left', p: 0 }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setPreviewId(job.id);
+                  }}>
+                  {job.title}
+                </Button>
+              </TableCell>
               <TableCell>{job.location}</TableCell>
               <TableCell><StatusChip status={job.status} /></TableCell>
-              <TableCell align="right">
+              <TableCell align="right" sx={{ cursor: 'default' }} onClick={(event) => event.stopPropagation()}>
                 <Stack direction="row" spacing={1} justifyContent="flex-end">
                   <Button size="small" variant="contained" color="success"
                     disabled={decide.isPending || reject.isPending}
@@ -103,6 +171,8 @@ export default function JobApprovalPage() {
         </TableBody>
       </Table>
       </SectionCard>
+
+      <JobPreview jobId={previewId} onClose={() => setPreviewId(null)} />
 
       <Dialog open={Boolean(rejectedJob)} onClose={closeRejectDialog} fullWidth maxWidth="sm"
         aria-labelledby="reject-job-title">

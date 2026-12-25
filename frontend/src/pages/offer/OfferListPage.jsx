@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Container,
   Typography,
   Paper,
   Table,
@@ -119,11 +118,11 @@ function OfferFact({ label, value, emphasis }) {
   );
 }
 
-function CandidateOfferCard({ offer, onRespond }) {
+function CandidateOfferCard({ offer, acceptanceBlocked, onRespond }) {
   const pending = offer.status === 'SENT';
   const daysLeft = daysFromToday(offer.expiryDate);
   return (
-    <Card sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 2, border: '1px solid', borderColor: pending ? 'primary.light' : 'divider' }}>
+    <Card sx={{ overflowWrap: 'anywhere', p: { xs: 2, sm: 2.5 }, borderRadius: 2, border: '1px solid', borderColor: pending ? 'primary.light' : 'divider' }}>
       <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" gap={1.5}>
         <JobCompanyHeader job={{ tenantId: offer.tenantId, companyName: offer.companyName }}>
           <Typography variant="caption" color="text.secondary">Thư mời nhận việc</Typography>
@@ -140,14 +139,17 @@ function CandidateOfferCard({ offer, onRespond }) {
         <Box sx={{ flexShrink: 0 }}>{statusChip(offer.status)}</Box>
       </Stack>
 
-      <Stack direction="row" spacing={4} useFlexGap flexWrap="wrap" sx={{ mt: 2 }}>
+      <Box sx={{
+        display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' },
+        gap: { xs: 1, sm: 2 }, mt: 2,
+      }}>
         <OfferFact label="Mức lương đề xuất" value={`${formatSalary(offer.proposedSalary, offer.currency)} / tháng`} emphasis />
         <OfferFact label="Ngày bắt đầu" value={offer.startDate ? formatDate(offer.startDate) : 'Thoả thuận'} />
         <OfferFact
           label="Hạn phản hồi"
           value={offer.expiryDate ? `${formatDate(offer.expiryDate)}${pending ? ` (${deadlineText(offer.expiryDate).toLowerCase()})` : ''}` : 'Chưa đặt'}
         />
-      </Stack>
+      </Box>
 
       {offer.notes && (
         <Box sx={{ mt: 2, p: 1.5, borderRadius: 1.5, bgcolor: 'grey.50' }}>
@@ -161,15 +163,19 @@ function CandidateOfferCard({ offer, onRespond }) {
           <Divider sx={{ my: 2 }} />
           <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} gap={1.5}>
             <Typography variant="body2" color={daysLeft != null && daysLeft <= 2 ? 'warning.main' : 'text.secondary'}>
-              {daysLeft != null && daysLeft >= 0
+              {acceptanceBlocked
+                ? 'Bạn đã nhận lời mời làm việc khác của doanh nghiệp này.'
+                : daysLeft != null && daysLeft >= 0
                 ? `Vui lòng phản hồi trong ${daysLeft === 0 ? 'hôm nay' : `${daysLeft} ngày tới`}.`
                 : 'Thư mời đã quá hạn phản hồi.'}
             </Typography>
-            <Stack direction="row" spacing={1}>
+            <Stack direction="row" spacing={1} sx={{
+              flexShrink: 0, '& > button': { flex: { xs: 1, sm: '0 0 auto' }, whiteSpace: 'nowrap' },
+            }}>
               <Button variant="outlined" color="inherit" startIcon={<CancelIcon />} onClick={() => onRespond(offer, 'decline')}>
                 Từ chối
               </Button>
-              <Button variant="contained" color="success" startIcon={<CheckCircleIcon />} onClick={() => onRespond(offer, 'accept')}>
+              <Button variant="contained" color="success" disabled={acceptanceBlocked} startIcon={<CheckCircleIcon />} onClick={() => onRespond(offer, 'accept')}>
                 Nhận lời
               </Button>
             </Stack>
@@ -235,17 +241,27 @@ export default function OfferListPage() {
     }
   };
 
+  const acceptedTenants = new Set(offers.filter((offer) => offer.status === 'ACCEPTED').map((offer) => offer.tenantId));
+
   const handleRespond = async () => {
     if (!response) return;
     const accepting = response.action === 'accept';
     setResponding(true);
     try {
-      if (accepting) await offerApi.acceptOffer(response.offer.id);
-      else await offerApi.declineOffer(response.offer.id);
+      if (accepting) {
+        await offerApi.acceptOffer(response.offer.id);
+        setOffers(current => current.map(item => item.id === response.offer.id ? { ...item, status: 'ACCEPTED' } : item));
+      } else {
+        await offerApi.declineOffer(response.offer.id);
+      }
       setResponse(null);
       showToast(accepting ? 'Bạn đã nhận lời mời làm việc. Chúc mừng bạn!' : 'Bạn đã từ chối thư mời nhận việc.');
       await fetchOffers();
     } catch (err) {
+      if (accepting && err.status === 409) {
+        setResponse(null);
+        await fetchOffers();
+      }
       showToast(err.message || (accepting ? 'Không thể nhận lời mời làm việc.' : 'Không thể từ chối thư mời.'), 'error');
     } finally {
       setResponding(false);
@@ -257,8 +273,9 @@ export default function OfferListPage() {
   const visibleOffers = isEmployer ? offers.filter((item) => inTab(item, currentTab)) : offers;
 
   return (
-    <Container maxWidth="lg" disableGutters sx={{ ml: 0 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}
+        justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} sx={{ mb: 2 }}>
         <div>
           <Typography variant="h5" fontWeight={700}>
             Thư mời nhận việc
@@ -298,12 +315,17 @@ export default function OfferListPage() {
       ) : !isEmployer ? (
         <Stack spacing={1.5}>
           {offers.map((offer) => (
-            <CandidateOfferCard key={offer.id} offer={offer} onRespond={(item, action) => setResponse({ offer: item, action })} />
+            <CandidateOfferCard
+              key={offer.id}
+              offer={offer}
+              acceptanceBlocked={acceptedTenants.has(offer.tenantId)}
+              onRespond={(item, action) => setResponse({ offer: item, action })}
+            />
           ))}
         </Stack>
       ) : (
         <>
-          <Tabs value={tab} onChange={(_, value) => setTab(value)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
+          <Tabs value={tab} variant="scrollable" scrollButtons="auto" onChange={(_, value) => setTab(value)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
             {EMPLOYER_TABS.map((item) => (
               <Tab
                 key={item.value}
@@ -422,7 +444,7 @@ export default function OfferListPage() {
         <DialogContent>
           <Typography>
             {response?.action === 'accept'
-              ? `Bạn xác nhận nhận lời làm việc${response?.offer.jobTitle ? ` ở vị trí ${response.offer.jobTitle}` : ''}${response?.offer.companyName ? ` tại ${response.offer.companyName}` : ''}. Nhà tuyển dụng sẽ liên hệ để hướng dẫn các bước tiếp theo.`
+              ? `Bạn xác nhận nhận lời làm việc${response?.offer.jobTitle ? ` ở vị trí ${response.offer.jobTitle}` : ''}${response?.offer.companyName ? ` tại ${response.offer.companyName}` : ''}. Sau khi xác nhận, bạn sẽ không thể nhận lời mời khác của cùng doanh nghiệp.`
               : 'Nhà tuyển dụng sẽ được thông báo rằng bạn không nhận lời. Bạn không thể thay đổi quyết định sau khi từ chối.'}
           </Typography>
         </DialogContent>
@@ -445,6 +467,6 @@ export default function OfferListPage() {
         message={toast.message}
         onClose={closeToast}
       />
-    </Container>
+    </Box>
   );
 }

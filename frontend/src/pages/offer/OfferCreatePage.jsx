@@ -170,11 +170,11 @@ function OfferForm({ draft }) {
       } else if (err.status === 403) {
         setError('Hệ thống từ chối lưu lời mời. Vui lòng kiểm tra trạng thái hồ sơ và thử lại.');
       } else if (err.status === 409) {
-        setError('Hồ sơ này đã có một lời mời nhận việc đang hiệu lực (bản nháp, đã gửi hoặc đã được chấp nhận). '
+        setError('Hồ sơ này đã có một thư mời nhận việc đang hiệu lực (bản nháp, đã gửi hoặc đã được chấp nhận). '
           + 'Mỗi hồ sơ chỉ có một lời mời hiệu lực — hãy xem hoặc chỉnh sửa lời mời đó trong danh sách thư mời.');
         offers.refetch();
       } else {
-        setError('Không thể lưu lời mời nhận việc. Vui lòng kiểm tra thông tin và thử lại.');
+        setError('Không thể lưu thư mời nhận việc. Vui lòng kiểm tra thông tin và thử lại.');
       }
     } finally {
       setLoading(false);
@@ -210,7 +210,7 @@ function OfferForm({ draft }) {
                 query={eligible}
                 value={application}
                 onChange={setApplicationId}
-                stageLabel="Lời mời nhận việc"
+                stageLabel="Thư mời nhận việc"
                 optionNote={optionNote}
                 disabled={loading}
               />

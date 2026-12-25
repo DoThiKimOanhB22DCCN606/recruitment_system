@@ -27,6 +27,12 @@ public interface OfferRepository extends JpaRepository<Offer, UUID> {
     @Query("SELECT o FROM Offer o WHERE o.id = :id AND o.tenantId = :tenantId")
     Optional<Offer> findForUpdateByIdAndTenantId(@Param("id") UUID id, @Param("tenantId") UUID tenantId);
 
+    // Serialize responses across different offers for the same candidate and company.
+    @Query(value = "SELECT 1 FROM pg_advisory_xact_lock(:lockKey)", nativeQuery = true)
+    int lockCandidateResponse(@Param("lockKey") long lockKey);
+
+    boolean existsByCandidateIdAndTenantIdAndStatus(UUID candidateId, UUID tenantId, OfferStatus status);
+
     List<Offer> findAllByCandidateId(UUID candidateId);
     List<Offer> findAllByCandidateIdAndTenantId(UUID candidateId, UUID tenantId);
     List<Offer> findAllByApplicationIdAndTenantId(UUID applicationId, UUID tenantId);

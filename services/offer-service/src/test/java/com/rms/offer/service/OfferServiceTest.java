@@ -184,7 +184,7 @@ class OfferServiceTest {
         offer.setApplicationId(applicationId);
         offer.setCreatedBy(userId);
 
-        when(offerRepository.findByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
+        when(offerRepository.findForUpdateByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
         doNothing().when(atsServiceClient).hireApplication(applicationId, tenantId, userId);
 
         boolean result = offerService.acceptOffer(offerId, tenantId, candidateId);
@@ -198,6 +198,26 @@ class OfferServiceTest {
     }
 
     @Test
+    void cannotAcceptSecondPositionAtSameCompany() {
+        Offer offer = new Offer();
+        offer.setId(offerId);
+        offer.setTenantId(tenantId);
+        offer.setCandidateId(candidateId);
+        offer.setStatus(OfferStatus.SENT);
+        when(offerRepository.findById(offerId)).thenReturn(Optional.of(offer));
+        when(offerRepository.findForUpdateByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
+        when(offerRepository.existsByCandidateIdAndTenantIdAndStatus(candidateId, tenantId, OfferStatus.ACCEPTED))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> offerService.acceptOfferForCandidate(offerId, candidateId))
+                .isInstanceOf(RmsException.class)
+                .extracting(ex -> ((RmsException) ex).getErrorCode()).isEqualTo(ErrorCode.ERR_OFFER_ALREADY_EXISTS);
+        assertEquals(OfferStatus.SENT, offer.getStatus());
+        verify(offerRepository, never()).save(any());
+        verifyNoInteractions(atsServiceClient, offerEventPublisher, auditLogRepository);
+    }
+
+    @Test
     void acceptOfferForCandidate_DerivesTenantAfterCheckingOwnership() {
         Offer offer = new Offer();
         offer.setId(offerId);
@@ -208,7 +228,7 @@ class OfferServiceTest {
         offer.setCreatedBy(userId);
 
         when(offerRepository.findById(offerId)).thenReturn(Optional.of(offer));
-        when(offerRepository.findByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
+        when(offerRepository.findForUpdateByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
         doNothing().when(atsServiceClient).hireApplication(applicationId, tenantId, userId);
 
         assertTrue(offerService.acceptOfferForCandidate(offerId, candidateId));
@@ -231,7 +251,7 @@ class OfferServiceTest {
                 .isInstanceOf(OfferException.class)
                 .hasMessage("Offer not found.");
 
-        verify(offerRepository, never()).findByIdAndTenantId(any(), any());
+        verify(offerRepository, never()).findForUpdateByIdAndTenantId(any(), any());
     }
     
     @Test
@@ -243,7 +263,7 @@ class OfferServiceTest {
         offer.setApplicationId(applicationId);
         offer.setCreatedBy(userId);
 
-        when(offerRepository.findByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
+        when(offerRepository.findForUpdateByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
         doThrow(new RuntimeException("ATS unavailable")).when(atsServiceClient).hireApplication(applicationId, tenantId, userId);
 
         boolean result = offerService.acceptOffer(offerId, tenantId, candidateId);
@@ -260,7 +280,7 @@ class OfferServiceTest {
         offer.setCandidateId(candidateId);
         offer.setStatus(OfferStatus.DRAFT); // Only SENT can be declined
 
-        when(offerRepository.findByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
+        when(offerRepository.findForUpdateByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
 
         assertThrows(OfferException.class, () -> {
             offerService.declineOffer(offerId, tenantId, candidateId);
@@ -277,7 +297,7 @@ class OfferServiceTest {
         offer.setApplicationId(applicationId);
 
         when(offerRepository.findById(offerId)).thenReturn(Optional.of(offer));
-        when(offerRepository.findByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
+        when(offerRepository.findForUpdateByIdAndTenantId(offerId, tenantId)).thenReturn(Optional.of(offer));
 
         offerService.declineOfferForCandidate(offerId, candidateId);
 

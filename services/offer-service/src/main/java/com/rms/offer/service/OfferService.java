@@ -115,12 +115,20 @@ public class OfferService {
 
     @Transactional
     public boolean acceptOffer(UUID offerId, UUID tenantId, UUID userId) {
-        Offer offer = getOfferForTenant(offerId, tenantId);
+        Offer offer = getOfferForUpdate(offerId, tenantId);
         if (!offer.getCandidateId().equals(userId)) {
             throw new OfferException("Only the assigned candidate can accept this offer.");
         }
         if (offer.getStatus() != OfferStatus.SENT) {
             throw new OfferException("Only SENT offers can be accepted.");
+        }
+        long lockKey = tenantId.getMostSignificantBits() ^ tenantId.getLeastSignificantBits()
+                ^ userId.getMostSignificantBits() ^ userId.getLeastSignificantBits();
+        offerRepository.lockCandidateResponse(lockKey);
+        if (offerRepository.existsByCandidateIdAndTenantIdAndStatus(userId, tenantId, OfferStatus.ACCEPTED)) {
+            throw new com.rms.common.exception.RmsException(
+                    com.rms.common.exception.ErrorCode.ERR_OFFER_ALREADY_EXISTS,
+                    "Bạn đã nhận lời mời làm việc khác của doanh nghiệp này.");
         }
         String oldStatus = offer.getStatus().name();
         offer.setStatus(OfferStatus.ACCEPTED);
@@ -146,7 +154,7 @@ public class OfferService {
 
     @Transactional
     public void declineOffer(UUID offerId, UUID tenantId, UUID userId) {
-        Offer offer = getOfferForTenant(offerId, tenantId);
+        Offer offer = getOfferForUpdate(offerId, tenantId);
         if (!offer.getCandidateId().equals(userId)) {
             throw new OfferException("Only the assigned candidate can decline this offer.");
         }

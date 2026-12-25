@@ -97,26 +97,30 @@ export default function RecruiterInvitePage() {
   };
 
   return (
-    <Box sx={{ maxWidth: 1100 }}>
-      <Paper elevation={2} sx={{ p: { xs: 3, sm: 4 }, borderRadius: 2 }}>
+    <Box sx={{ width: '100%', minWidth: 0 }}>
+      <Paper elevation={2} sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ sm: 'center' }} spacing={2} sx={{ mb: 1 }}>
           <Stack direction="row" spacing={1.5} alignItems="center">
             <GroupAddOutlinedIcon color="primary" fontSize="large" />
             <Typography variant="h5" fontWeight={700}>Quản lý nhà tuyển dụng</Typography>
           </Stack>
-          <Button variant="contained" startIcon={<PersonAddAltOutlinedIcon />} onClick={openCreate}>Thêm chuyên viên</Button>
+          <Button variant="contained" sx={{ flexShrink: 0 }} startIcon={<PersonAddAltOutlinedIcon />} onClick={openCreate}>Thêm nhà tuyển dụng</Button>
         </Stack>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
           Chuyên viên tuyển dụng của doanh nghiệp bạn. Tài khoản mới dùng được ngay sau khi tạo.
         </Typography>
 
-                {success && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
+        {success && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess('')}>{success}</Alert>}
         {error && !dialogOpen && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
         {isError && <Alert severity="error" sx={{ mb: 2 }}>Không tải được danh sách chuyên viên tuyển dụng.</Alert>}
 
         {isLoading ? <Box sx={{ display: 'flex', justifyContent: 'center', p: 5 }}><CircularProgress /></Box> : (
           <TableContainer component={Paper} variant="outlined">
-            <Table>
+            <Table sx={{
+              minWidth: 620,
+              '& tbody td:not([colspan]):nth-of-type(-n+2)': { overflowWrap: 'anywhere' },
+              '& th:last-child, & td:last-child:not([colspan])': { width: 128, whiteSpace: 'nowrap' },
+            }}>
               <TableHead><TableRow>
                 <TableCell>Họ và tên</TableCell><TableCell>Email</TableCell>
                 <TableCell>Trạng thái</TableCell><TableCell align="right">Thao tác</TableCell>
@@ -143,7 +147,7 @@ export default function RecruiterInvitePage() {
       </Paper>
 
       <Dialog open={dialogOpen} onClose={() => !saveMutation.isPending && setDialogOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{editingRecruiter ? 'Sửa tài khoản chuyên viên' : 'Thêm chuyên viên tuyển dụng'}</DialogTitle>
+        <DialogTitle>{editingRecruiter ? 'Sửa tài khoản chuyên viên' : 'Thêm nhà tuyển dụng'}</DialogTitle>
         <Box component="form" onSubmit={handleSave}>
           <DialogContent>
             <Stack spacing={2} sx={{ pt: 1 }}>

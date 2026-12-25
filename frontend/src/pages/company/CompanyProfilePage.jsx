@@ -106,11 +106,11 @@ export default function CompanyProfilePage() {
   if (isError) return <ErrorState />;
 
   return (
-    <Card sx={{ maxWidth: 1200 }}>
+    <Card sx={{ width: '100%', minWidth: 0 }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-        <Stack direction="row" spacing={3} alignItems="center" sx={{ mb: 3 }}>
+        <Stack direction="row" spacing={{ xs: 1.5, sm: 3 }} alignItems="center" sx={{ mb: 3 }}>
           <Avatar src={logoObjectUrl || undefined} sx={{ width: 80, height: 80 }} variant="rounded" />
-          <Box>
+          <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
             <Typography variant="h5" fontWeight={700}>{profile.name || 'Hồ sơ doanh nghiệp'}</Typography>
             <Button size="small" startIcon={<UploadFileIcon />} disabled={logoMutation.isPending}
               onClick={() => fileInputRef.current.click()} sx={{ mt: 1 }}>
@@ -152,16 +152,16 @@ export default function CompanyProfilePage() {
           <Divider sx={{ my: 3 }} />
           <SectionHeader title="Địa chỉ" onAdd={() => locations.append({ address: '', city: '', country: 'Vietnam' })} />
           {locations.fields.map((f, idx) => (
-            <Grid container spacing={2} key={f.id} sx={{ mb: 1 }} alignItems="center">
+            <Grid container spacing={2} key={f.id} sx={{ mb: 2 }} alignItems="center">
               <Grid item xs={12} md={6}>
                 <Controller name={`locations.${idx}.address`} control={control}
                   render={({ field }) => <TextField {...field} fullWidth label="Địa chỉ" size="small" />} />
               </Grid>
-              <Grid item xs={12} md={4}>
+              <Grid item xs={10} md={5}>
                 <Controller name={`locations.${idx}.city`} control={control}
                   render={({ field }) => <TextField {...field} fullWidth label="Thành phố" size="small" />} />
               </Grid>
-              <Grid item xs={12} md={1}>
+              <Grid item xs={2} md={1} sx={{ textAlign: 'right' }}>
                 <IconButton onClick={() => locations.remove(idx)}><DeleteIcon fontSize="small" /></IconButton>
               </Grid>
             </Grid>
@@ -170,22 +170,22 @@ export default function CompanyProfilePage() {
           <Divider sx={{ my: 3 }} />
           <SectionHeader title="Mạng xã hội" onAdd={() => socialLinks.append({ platform: '', url: '' })} />
           {socialLinks.fields.map((f, idx) => (
-            <Grid container spacing={2} key={f.id} sx={{ mb: 1 }} alignItems="center">
+            <Grid container spacing={2} key={f.id} sx={{ mb: 2 }} alignItems="center">
               <Grid item xs={12} md={4}>
                 <Controller name={`socialLinks.${idx}.platform`} control={control}
                   render={({ field }) => <TextField {...field} fullWidth label="Nền tảng" size="small" />} />
               </Grid>
-              <Grid item xs={12} md={6}>
+              <Grid item xs={10} md={7}>
                 <Controller name={`socialLinks.${idx}.url`} control={control}
                   render={({ field }) => <TextField {...field} fullWidth label="URL" size="small" />} />
               </Grid>
-              <Grid item xs={12} md={1}>
+              <Grid item xs={2} md={1} sx={{ textAlign: 'right' }}>
                 <IconButton onClick={() => socialLinks.remove(idx)}><DeleteIcon fontSize="small" /></IconButton>
               </Grid>
             </Grid>
           ))}
 
-          <Button type="submit" variant="contained" size="large" sx={{ mt: 3 }}>
+          <Button type="submit" variant="contained" size="large" sx={{ mt: 3, width: { xs: '100%', sm: 'auto' } }}>
             Lưu hồ sơ doanh nghiệp
           </Button>
         </Box>
