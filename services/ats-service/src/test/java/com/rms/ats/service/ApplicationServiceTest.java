@@ -123,7 +123,7 @@ class ApplicationServiceTest {
     }
 
     @Test
-    void explainMatchCombinesModelSectionsWithSkillAndSeniorityRules() {
+    void explainMatchUsesSubmittedPdfAndFindsItsExplicitSkills() {
         UUID recruiterId = UUID.randomUUID();
         RequestContext.set(recruiterId, TENANT_ID, "RECRUITER");
         Application application = new Application();
@@ -154,6 +154,7 @@ class ApplicationServiceTest {
         assertThat(result.percentage()).isEqualTo(63.0);
         assertThat(result.sections()).extracting(InternalServiceClient.SectionContribution::contribution).containsExactly(20.0);
         assertThat(result.sections().get(0).jdMatch().text()).isEqualTo("Java, Spring Boot");
+        assertThat(result.source()).isEqualTo("CV_PDF");
         // "Spring Boot" is only in an unscored section (projects): the skill check still reads the whole CV.
         assertThat(result.skills().matched()).containsExactly("Java", "Spring Boot");
         assertThat(result.skills().missing()).isEmpty();
@@ -207,6 +208,23 @@ class ApplicationServiceTest {
         assertThat(ranked).extracting(ApplicationService.RankedApplication::unscoredReason)
                 .containsExactly(null, null, ApplicationService.UNSCORED_CV_MISSING, ApplicationService.UNSCORED_CV_UNREADABLE);
         assertThat(ranked.get(2).score()).isNull();
+    }
+
+    @Test
+    void rankingUsesSubmittedPdfTextWhenSectionsAreUnreadable() {
+        RequestContext.set(UUID.randomUUID(), TENANT_ID, "RECRUITER");
+        Application application = applicationWithCv(15L);
+        when(applications.findByJobIdAndTenantId(JOB_ID, TENANT_ID)).thenReturn(java.util.List.of(application));
+        when(internalClient.getJobDetails(JOB_NUMERIC_ID)).thenReturn(new InternalServiceClient.JobDetails(
+                JOB_NUMERIC_ID, TENANT_ID, "Java Dev", "", "", java.util.List.of(), "Java Dev", null));
+        when(internalClient.getCvMatchingProfile(15L)).thenReturn(new InternalServiceClient.CvMatchingProfile(
+                15L, "UNREADABLE", java.util.List.of(), java.util.List.of(), 0));
+        when(internalClient.getCvMatchingText(15L, application.getCandidateId()))
+                .thenReturn(new InternalServiceClient.CvMatchingText("Java developer", "READY"));
+        when(internalClient.match("Java developer", "Java Dev"))
+                .thenReturn(new InternalServiceClient.MatchResult(0.86, 78.0, 3, "Highly Relevant"));
+
+        assertThat(service.rankedApplications(JOB_ID).get(0).percentage()).isEqualTo(78.0);
     }
 
     @Test

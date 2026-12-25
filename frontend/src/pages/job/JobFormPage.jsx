@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom';
 import { useForm, Controller } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,9 +10,13 @@ import { formatMoney, formatMoneyInput, parseMoneyInput } from '../../utils/mone
 import { dateTimeFormatError, formatDateTimeInput, parseDateTimeInput, vietnamDateTime } from '../../utils/dates';
 import CalendarDateField from '../../components/common/CalendarDateField';
 
+import { companyApi } from '../../api/companyApi';
+import { useAuth } from '../../context/AuthContext';
+
 function getSaveErrorMessage(error) {
   if (error?.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
   if (error?.status === 403) return 'Bạn không có quyền lưu tin tuyển dụng này.';
+  if (error?.status === 409 && error.message?.startsWith('Tin tuyển dụng trùng')) return error.message;
   if (error?.status === 409) return 'Trạng thái tin đã thay đổi. Vui lòng mở lại tin trước khi chỉnh sửa.';
   if (error?.status === 400) return 'Thông tin tin tuyển dụng không hợp lệ. Vui lòng kiểm tra lại các trường đã nhập.';
   if (!error?.status) return 'Không thể kết nối để lưu tin tuyển dụng. Vui lòng thử lại.';
@@ -31,7 +35,23 @@ export default function JobFormPage() {
     enabled: isEdit,
   });
 
-  const { control, handleSubmit, reset } = useForm({
+  const { tenantId } = useAuth();
+  const { data: profile } = useQuery({
+    queryKey: ['company-profile', tenantId],
+    queryFn: companyApi.getProfile,
+    enabled: !isEdit && Boolean(tenantId),
+    retry: false,
+  });
+  const companyLocations = useMemo(() => [...new Set((profile?.locations || [])
+    .filter(item => item.address?.trim() || item.city?.trim())
+    .map(item => {
+      const address = item.address?.trim() || '';
+      const city = item.city?.trim() || '';
+      const includeCity = city && !address.toLowerCase().endsWith(city.toLowerCase());
+      return [address, includeCity && city].filter(Boolean).join(', ');
+    }))], [profile?.locations]);
+
+  const { control, handleSubmit, reset, getValues, getFieldState, setValue } = useForm({
     defaultValues: {
       title: '', description: '', requirements: '', benefits: '', location: '',
       salaryMin: '', salaryMax: '', salaryCurrency: 'VND',
@@ -53,6 +73,17 @@ export default function JobFormPage() {
       });
     }
   }, [existingJob, reset]);
+
+  useEffect(() => {
+    if (isEdit || getValues('location') || getFieldState('location').isTouched) return;
+    const headquarters = (profile?.locations || []).find(item => item.headquarters);
+    const address = headquarters
+      ? [headquarters.address?.trim() || '', headquarters.city?.trim() &&
+          !(headquarters.address || '').trim().toLowerCase().endsWith(headquarters.city.trim().toLowerCase())
+          ? headquarters.city.trim() : ''].filter(Boolean).join(', ')
+      : companyLocations[0];
+    if (address) setValue('location', address, { shouldValidate: true });
+  }, [profile, companyLocations, isEdit, getValues, getFieldState, setValue]);
 
   const saveMutation = useMutation({
     mutationFn: (payload) => (isEdit ? jobApi.update(id, payload) : jobApi.create(payload)),
@@ -144,8 +175,13 @@ export default function JobFormPage() {
                 <Controller name="location" control={control}
                   rules={{ validate: (value) => Boolean(value?.trim()) || 'Vui lòng nhập địa điểm làm việc.' }}
                   render={({ field, fieldState }) => (
-                    <TextField {...field} fullWidth label="Địa điểm" required
-                      error={!!fieldState.error} helperText={fieldState.error?.message} />
+                    companyLocations.length > 0 && !isEdit
+                      ? <TextField {...field} select fullWidth label="Địa điểm" required
+                          error={!!fieldState.error} helperText={fieldState.error?.message || 'Chọn địa điểm đã khai báo trong hồ sơ doanh nghiệp.'}>
+                          {companyLocations.map(location => <MenuItem key={location} value={location}>{location}</MenuItem>)}
+                        </TextField>
+                      : <TextField {...field} fullWidth label="Địa điểm" required
+                          error={!!fieldState.error} helperText={fieldState.error?.message} />
                   )} />
               </Grid>
               <Grid item xs={6} md={3}>

@@ -82,6 +82,16 @@ public class InternalServiceClient {
 
     public CvDetails getCv(UUID cvId, UUID candidateId) { return getCv(cvId.getLeastSignificantBits(), candidateId); }
 
+    public CvMatchingText getCvMatchingText(Long cvId, UUID candidateId) {
+        if (mock) return new CvMatchingText("Candidate CV " + cvId, "READY");
+        return restClient.get().uri(profileServiceUrl + "/internal/cvs/{cvId}/matching-text?candidateId={candidateId}",
+                        cvId, candidateId)
+                .header("X-Internal-Secret", internalSecret)
+                .retrieve().body(CvMatchingText.class);
+    }
+
+    public record CvMatchingText(String text, String status) {}
+
     public JobDetails getJobDetails(Long jobId) {
         if (mock) return new JobDetails(jobId,
                 UUID.fromString("00000000-0000-4000-8000-000000000100"), "Job " + jobId, "", "", java.util.List.of(),

@@ -70,6 +70,8 @@ public final class InterviewDtos {
             Instant updatedAt) {
     }
 
+    public record CandidateReply(@Size(max = 1000) String message, @NotNull Instant updatedAt) {}
+
     public record InterviewResponse(
             UUID id,
             UUID applicationId,
@@ -90,7 +92,8 @@ public final class InterviewDtos {
             Integer candidateSelectedSlotIndex,
             UUID createdBy,
             Instant createdAt,
-            Instant updatedAt) {
+            Instant updatedAt,
+            String candidateMessage) {
 
         public static InterviewResponse from(Interview interview) {
             return from(interview, null);
@@ -108,7 +111,7 @@ public final class InterviewDtos {
                             .map(slot -> new TimeSlotOption(slot.getDate(), slot.getStartTime(), slot.getEndTime()))
                             .toList(),
                     interview.getCandidateSelectedSlotIndex(), interview.getCreatedBy(),
-                    interview.getCreatedAt(), interview.getUpdatedAt());
+                    interview.getCreatedAt(), interview.getUpdatedAt(), interview.getCandidateMessage());
         }
     }
 

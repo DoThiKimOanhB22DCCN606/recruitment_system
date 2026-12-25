@@ -179,8 +179,52 @@ public class ApplicationService {
 
     /** The CV submitted with the application, as the AI model reads it; null when it no longer exists. */
     private InternalServiceClient.CvMatchingProfile cvMatchingProfile(Application application) {
-        return application.getCvId() == null ? null
-                : internalClient.getCvMatchingProfile(application.getCvId().getLeastSignificantBits());
+        if (application.getCvId() == null) return null;
+        long cvId = application.getCvId().getLeastSignificantBits();
+        var profile = internalClient.getCvMatchingProfile(cvId);
+        if (profile == null || profile.scorable()) return profile;
+        // Fall back to the submitted PDF's text layer if section parsing found no usable sections.
+        var raw = submittedCvText(cvId, application.getCandidateId());
+        if (raw == null || !"READY".equals(raw.status()) || raw.text() == null || raw.text().isBlank()) {
+            return profile;
+        }
+        var sections = cvSections(raw.text());
+        if (sections.isEmpty()) return profile;
+        return new InternalServiceClient.CvMatchingProfile(cvId, "OK", sections, List.of(), 0, raw.text());
+    }
+
+    private InternalServiceClient.CvMatchingText submittedCvText(long cvId, UUID candidateId) {
+        try {
+            return internalClient.getCvMatchingText(cvId, candidateId);
+        } catch (org.springframework.web.client.RestClientException e) {
+            return new InternalServiceClient.CvMatchingText(null, "UNAVAILABLE");
+        }
+    }
+
+    /** Split PDF text into contiguous blocks for explanations, preserving the input order. */
+    private static List<InternalServiceClient.ProfileSection> cvSections(String text) {
+        List<InternalServiceClient.ProfileSection> sections = new java.util.ArrayList<>();
+        // The AI endpoint accepts at most 20,000 characters. Reserve space for section separators.
+        String boundedText = text.length() > 19_900 ? text.substring(0, 19_900) : text;
+        String[] lines = boundedText.split("\\R+");
+        StringBuilder block = new StringBuilder();
+        for (String rawLine : lines) {
+            String line = rawLine.strip();
+            if (line.isEmpty()) continue;
+            if (block.length() > 0 && block.length() + line.length() > 600 && sections.size() < 39) {
+                addCvSection(sections, block.toString());
+                block.setLength(0);
+            }
+            if (block.length() > 0) block.append(' ');
+            block.append(line);
+        }
+        if (block.length() > 0) addCvSection(sections, block.toString());
+        return sections;
+    }
+
+    private static void addCvSection(List<InternalServiceClient.ProfileSection> sections, String text) {
+        int index = sections.size() + 1;
+        sections.add(new InternalServiceClient.ProfileSection("cvPart" + index, "Đoạn CV " + index, text));
     }
 
     /** The application's CV no longer exists. */
@@ -221,13 +265,14 @@ public class ApplicationService {
         return new MatchExplanation(application.getId(), explained.score(), explained.percentage(),
                 explained.level(), explained.label(), explained.sections(),
                 MatchExplanationRules.skillOverlap(job.skills(), cv.skills(), cv.skillMatchText()),
-                MatchExplanationRules.seniorityFit(job.experienceLevel(), cv.experienceYears()));
+                "cvPart1".equals(cv.sections().get(0).key()) ? null
+                        : MatchExplanationRules.seniorityFit(job.experienceLevel(), cv.experienceYears()), "CV_PDF");
     }
 
     public record MatchExplanation(UUID applicationId, double score, double percentage, int level, String label,
             List<InternalServiceClient.SectionContribution> sections,
             MatchExplanationRules.SkillOverlap skills,
-            MatchExplanationRules.SeniorityFit seniority) {}
+            MatchExplanationRules.SeniorityFit seniority, String source) {}
 
     private InternalServiceClient.JobDetails requireTenantJob(UUID jobId, UUID tenantId) {
         InternalServiceClient.JobDetails job = internalClient.getJobDetails(jobId.getLeastSignificantBits());

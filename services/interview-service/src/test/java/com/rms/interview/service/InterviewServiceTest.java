@@ -52,6 +52,51 @@ class InterviewServiceTest {
     }
 
     @Test
+    void candidateRequestsNewSlotsAndEmployerResponds() {
+        UUID tenant = UUID.randomUUID();
+        UUID creator = UUID.randomUUID();
+        UUID candidate = UUID.randomUUID();
+        Interview item = new Interview();
+        item.setId(UUID.randomUUID());
+        item.setApplicationId(UUID.randomUUID());
+        when(internalClient.getApplication(item.getApplicationId(), tenant)).thenReturn(
+                new InternalServiceClient.ApplicationDetails(item.getApplicationId(), tenant, 7L, candidate,
+                        1L, null, "ACTIVE", null, null, "An Nguyen", null));
+        when(internalClient.getJobDetails(7L)).thenReturn(
+                new InternalServiceClient.JobDetails(7L, 7L, tenant, creator, "Java Dev", "PUBLISHED", true));
+        item.setCreatedBy(creator);
+        item.setTenantId(tenant);
+        item.setCandidateId(candidate);
+        item.setScheduledDate(LocalDate.now().plusDays(2));
+        item.setStartTime(LocalTime.NOON);
+        item.getParticipantIds().add(creator);
+        when(repository.findForUpdate(item.getId())).thenReturn(Optional.of(item));
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        RequestContext.set(candidate, null, "CANDIDATE");
+        assertThatThrownBy(() -> service.candidateReply(item.getId(), "  ", item.getUpdatedAt(), false))
+                .hasMessageContaining("mô tả");
+        var reply = service.candidateReply(item.getId(), "  Chiều thứ ba  ", item.getUpdatedAt(), false);
+        assertThat(reply.status()).isEqualTo(InterviewStatus.RESCHEDULE_REQUESTED);
+        assertThat(reply.candidateMessage()).isEqualTo("Chiều thứ ba");
+        verify(notifications).publish(argThat(event -> creator.equals(event.recipientUserId())
+                && event.message().contains("An Nguyen") && event.message().contains("Java Dev")
+                && event.message().contains("Chiều thứ ba")));
+        RequestContext.set(creator, tenant, "HR_ADMIN");
+        var slot = new TimeSlotRequest(LocalDate.now().plusDays(5), LocalTime.NOON, LocalTime.of(13, 0));
+        var updated = service.update(item.getId(), new UpdateInterviewRequest(null, null, null, null,
+                null, null, null, null, null, null, List.of(slot), reply.updatedAt()));
+        assertThat(updated.status()).isEqualTo(InterviewStatus.AWAITING_CANDIDATE_SELECTION);
+        assertThat(updated.scheduledDate()).isNull();
+        RequestContext.set(candidate, null, "CANDIDATE");
+        assertThatThrownBy(() -> service.candidateReply(item.getId(), "  ", updated.updatedAt(), true))
+                .hasMessageContaining("l\u00fd do");
+        var declined = service.candidateReply(item.getId(), "Unavailable", updated.updatedAt(), true);
+        assertThat(declined.status()).isEqualTo(InterviewStatus.DECLINED);
+        assertThatThrownBy(() -> service.selectTimeSlot(item.getId(), 0, declined.updatedAt()))
+                .hasMessageContaining("ngừng nhận");
+    }
+
+    @Test
     void proposingSlotsUsesTheApplicationContextAndNotifiesTheCandidate() {
         UUID recruiterId = UUID.randomUUID();
         UUID tenantId = UUID.randomUUID();

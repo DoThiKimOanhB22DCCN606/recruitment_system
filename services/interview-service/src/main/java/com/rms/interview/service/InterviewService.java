@@ -145,12 +145,11 @@ public class InterviewService {
         return InterviewResponse.from(interview);
     }
 
-    @Transactional
-    public InterviewResponse selectTimeSlot(UUID interviewId, int slotIndex, Instant updatedAt) {
+    private Interview lockCandidateInterview(UUID interviewId) {
         String role = RequestContext.role().replaceFirst("(?i)^ROLE_", "");
         if (!"CANDIDATE".equalsIgnoreCase(role)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "ERR_INSUFFICIENT_PERMISSION",
-                    "Chỉ ứng viên được mời mới có thể chọn khung giờ phỏng vấn.");
+                    "Chỉ ứng viên được mời mới có thể phản hồi lịch phỏng vấn.");
         }
         Interview interview = repository.findForUpdate(interviewId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ERR_INTERVIEW_NOT_FOUND",
@@ -160,6 +159,74 @@ public class InterviewService {
             throw new ApiException(HttpStatus.NOT_FOUND, "ERR_INTERVIEW_NOT_FOUND",
                     "Không tìm thấy lịch phỏng vấn.");
         }
+        return interview;
+    }
+
+    @Transactional
+    public InterviewResponse candidateReply(UUID id, String message, Instant updatedAt, boolean decline) {
+        Interview interview = lockCandidateInterview(id);
+        checkVersion(interview, updatedAt);
+        LocalDateTime now = LocalDateTime.now();
+        boolean open = switch (interview.getStatus()) {
+            case SCHEDULED -> LocalDateTime.of(interview.getScheduledDate(), interview.getStartTime()).isAfter(now);
+            case AWAITING_CANDIDATE_SELECTION, RESCHEDULE_REQUESTED -> interview.getTimeSlots().stream()
+                    .anyMatch(slot -> LocalDateTime.of(slot.getDate(), slot.getStartTime()).isAfter(now));
+            default -> false;
+        };
+        if (!open || (!decline && interview.getStatus() == InterviewStatus.RESCHEDULE_REQUESTED)) {
+            throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_REPLY_CLOSED",
+                    "Lịch phỏng vấn này không còn nhận phản hồi.");
+        }
+        String note = message == null ? "" : message.strip();
+        if (note.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEW_MESSAGE_REQUIRED",
+                    decline ? "Vui lòng nhập lý do từ chối phỏng vấn."
+                            : "Vui lòng mô tả thời gian bạn có thể tham gia.");
+        }
+        interview.setCandidateMessage(note.isEmpty() ? null : note);
+        interview.setStatus(decline ? InterviewStatus.DECLINED : InterviewStatus.RESCHEDULE_REQUESTED);
+        interview.setUpdatedAt(Instant.now());
+        repository.save(interview);
+        InternalServiceClient.ApplicationDetails application = null;
+        try {
+            application = internalClient.getApplication(interview.getApplicationId(), interview.getTenantId());
+        } catch (RuntimeException ignored) {
+            // A reply notification should still be sent if application details are temporarily unavailable.
+        }
+        String candidate = application == null ? "Ứng viên"
+                : displayName(application.candidateName(), application.candidateEmail(), "Ứng viên");
+        String jobTitle = "vị trí tuyển dụng";
+        if (application != null && application.jobId() != null) {
+            try {
+                var job = internalClient.getJobDetails(application.jobId());
+                if (job != null && job.title() != null && !job.title().isBlank()) jobTitle = job.title().trim();
+            } catch (RuntimeException ignored) {
+                // Keep the notification useful even when the Job service is unavailable.
+            }
+        }
+        Set<UUID> recipients = new LinkedHashSet<>(interview.getParticipantIds());
+        recipients.add(interview.getCreatedBy());
+        String title = decline
+                ? candidate + " đã từ chối phỏng vấn"
+                : candidate + " đề nghị đổi lịch phỏng vấn";
+        String notificationMessage = decline
+                ? "Ứng viên " + candidate + " đã từ chối phỏng vấn cho vị trí \"" + jobTitle + "\"."
+                        + (note.isBlank() ? "" : " Lý do: \"" + note + "\".")
+                : "Ứng viên " + candidate + " đề nghị đổi lịch phỏng vấn cho vị trí \"" + jobTitle
+                        + "\" với lý do: \"" + note + "\".";
+        if (notificationMessage.length() > 1000) notificationMessage = notificationMessage.substring(0, 1000);
+        for (UUID recipient : recipients) {
+            if (recipient != null) notifications.publish(new NotificationEvent(interview.getTenantId(), recipient,
+                    decline ? "INTERVIEW_DECLINED" : "INTERVIEW_RESCHEDULE_REQUESTED", "INTERVIEW", id,
+                    title, notificationMessage));
+        }
+        return InterviewResponse.from(interview);
+    }
+
+    @Transactional
+    public InterviewResponse selectTimeSlot(UUID interviewId, int slotIndex, Instant updatedAt) {
+        Interview interview = lockCandidateInterview(interviewId);
+        UUID candidateId = RequestContext.userId();
         if (interview.getStatus() != InterviewStatus.AWAITING_CANDIDATE_SELECTION) {
             throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_SLOT_CLOSED",
                     "Lịch phỏng vấn này đã ngừng nhận lựa chọn khung giờ.");
@@ -250,6 +317,18 @@ public class InterviewService {
         checkVersion(interview, request.updatedAt());
 
         boolean awaitingSelection = interview.getStatus() == InterviewStatus.AWAITING_CANDIDATE_SELECTION;
+        if (interview.getStatus() == InterviewStatus.RESCHEDULE_REQUESTED) {
+            if (request.timeSlots() == null || request.timeSlots().isEmpty()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "ERR_INTERVIEW_SLOTS_REQUIRED",
+                        "Vui lòng gửi khung giờ mới cho ứng viên.");
+            }
+            awaitingSelection = true;
+            interview.setStatus(InterviewStatus.AWAITING_CANDIDATE_SELECTION);
+            interview.setScheduledDate(null);
+            interview.setStartTime(null);
+            interview.setCandidateSelectedSlotIndex(null);
+            interview.setCandidateMessage(null);
+        }
         if (awaitingSelection && request.timeSlots() != null) {
             validateTimeSlots(request.timeSlots());
             interview.getTimeSlots().clear();
@@ -338,6 +417,9 @@ public class InterviewService {
         if (interview.getStatus() == InterviewStatus.CANCELLED) {
             return InterviewResponse.from(interview);
         }
+        if (interview.getStatus() == InterviewStatus.DECLINED) {
+            throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_DECLINED", "Ứng viên đã từ chối phỏng vấn.");
+        }
         if (interview.getStatus() == InterviewStatus.COMPLETED) {
             throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_COMPLETED",
                     "Không thể hủy lịch phỏng vấn đã hoàn thành.");
@@ -404,7 +486,8 @@ public class InterviewService {
     }
 
     private void assertEditable(Interview interview) {
-        if (interview.getStatus() == InterviewStatus.AWAITING_CANDIDATE_SELECTION) return;
+        if (interview.getStatus() == InterviewStatus.AWAITING_CANDIDATE_SELECTION
+                || interview.getStatus() == InterviewStatus.RESCHEDULE_REQUESTED) return;
         if (interview.getStatus() != InterviewStatus.SCHEDULED) {
             throw new ApiException(HttpStatus.CONFLICT, "ERR_INTERVIEW_NOT_EDITABLE",
                     "Chỉ có thể chỉnh sửa lịch đang chờ chọn khung giờ hoặc đã lên lịch.");

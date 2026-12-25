@@ -56,6 +56,18 @@ public class InterviewController {
         return service.selectTimeSlot(id, request.slotIndex(), request.updatedAt());
     }
 
+    @PostMapping("/interviews/{id}/request-reschedule")
+    InterviewResponse requestReschedule(@PathVariable UUID id,
+            @Valid @RequestBody com.rms.interview.dto.InterviewDtos.CandidateReply reply) {
+        return service.candidateReply(id, reply.message(), reply.updatedAt(), false);
+    }
+
+    @PostMapping("/interviews/{id}/decline")
+    InterviewResponse decline(@PathVariable UUID id,
+            @Valid @RequestBody com.rms.interview.dto.InterviewDtos.CandidateReply reply) {
+        return service.candidateReply(id, reply.message(), reply.updatedAt(), true);
+    }
+
     @GetMapping("/interviews/{id}")
     InterviewResponse get(@PathVariable UUID id) {
         return service.get(id);

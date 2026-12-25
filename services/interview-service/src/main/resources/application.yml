@@ -35,6 +35,7 @@ app:
   internal:
     ats-service-url: ${ATS_SERVICE_URL:http://localhost:8084}
     user-service-url: ${USER_SERVICE_URL:http://localhost:8081}
+    job-service-url: ${JOB_SERVICE_URL:http://localhost:8083}
     mock-users: ${MOCK_INTERNAL_SERVICES:true}
   kafka:
     notification-topic: recruitment.notifications.v1

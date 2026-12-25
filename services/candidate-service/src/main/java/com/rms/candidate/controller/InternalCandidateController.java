@@ -43,4 +43,10 @@ public class InternalCandidateController {
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(candidateService.getCvFileForInternalDownload(cvId));
     }
+
+    @GetMapping({"/internal/cvs/{cvId}/matching-text", "/api/v1/internal/cvs/{cvId}/matching-text"})
+    public com.rms.candidate.dto.response.CvMatchingResponse cvMatchingText(@PathVariable Long cvId,
+            @org.springframework.web.bind.annotation.RequestParam java.util.UUID candidateId) {
+        return candidateService.getCvMatchingText(cvId, candidateId);
+    }
 }

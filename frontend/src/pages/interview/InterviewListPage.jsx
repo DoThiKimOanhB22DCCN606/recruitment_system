@@ -96,6 +96,13 @@ const interviewTableStyles = {
   },
 };
 
+function canReply(item) {
+  const future = (date, time) => date && time && Date.parse(`${date}T${time}+07:00`) > Date.now();
+  if (item.status === 'SCHEDULED') return future(item.scheduledDate, item.startTime);
+  return ['AWAITING_CANDIDATE_SELECTION', 'RESCHEDULE_REQUESTED'].includes(item.status)
+    && item.timeSlots?.some(slot => future(slot.date, slot.startTime));
+}
+
 export default function InterviewListPage() {
   const { hasRole, user } = useAuth();
   const isEmployer = hasRole(['HR_ADMIN', 'RECRUITER']);
@@ -104,6 +111,8 @@ export default function InterviewListPage() {
   const [interviews, setInterviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [reply, setReply] = useState(null);
+  const [sendingReply, setSendingReply] = useState(false);
   const [selectedSlots, setSelectedSlots] = useState({});
   const [toast, setToast] = useState({ open: false, severity: 'success', message: '' });
   const closeToast = () => setToast((current) => ({ ...current, open: false }));
@@ -280,7 +289,7 @@ export default function InterviewListPage() {
   useEffect(() => {
     if (!editingId || editDetails.data?.id !== editingId || editDetails.isFetching) return;
     const item = editDetails.data;
-    const awaitingSelection = item.status === 'AWAITING_CANDIDATE_SELECTION';
+    const awaitingSelection = ['AWAITING_CANDIDATE_SELECTION', 'RESCHEDULE_REQUESTED'].includes(item.status);
     const startTime = String(item.startTime || '').slice(0, 5);
     const legacyLink = /^https?:\/\//i.test(item.locationOrUrl || '');
     setEditForm({
@@ -290,7 +299,7 @@ export default function InterviewListPage() {
       location: item.location ?? (legacyLink ? '' : item.locationOrUrl || ''),
       meetingUrl: item.meetingUrl ?? (legacyLink ? item.locationOrUrl : ''),
       interviewerEmails: (item.interviewerEmails || []).join(', '),
-      slots: awaitingSelection ? item.timeSlots.map((slot) => ({
+      slots: item.status === 'RESCHEDULE_REQUESTED' ? [{ ...emptySlot }] : awaitingSelection ? item.timeSlots.map((slot) => ({
         date: formatDateInput(slot.date), startTime: slot.startTime.slice(0, 5), endTime: slot.endTime.slice(0, 5),
       })) : [{ date: formatDateInput(item.scheduledDate), startTime,
         endTime: startTime ? timeOf(minutesOf(startTime) + item.durationMinutes) : '' }],
@@ -337,6 +346,29 @@ export default function InterviewListPage() {
     }
   };
 
+  const submitReply = async () => {
+    if (!reply || sendingReply || !reply.message.trim()) return;
+    setSendingReply(true);
+    try {
+      const send = reply.decline ? interviewApi.decline : interviewApi.requestReschedule;
+      await send(reply.item.id, { message: reply.message.trim(), updatedAt: reply.item.updatedAt });
+      setSelectedSlots(current => ({ ...current, [reply.item.id]: '' }));
+      showToast(reply.decline ? 'Bạn đã từ chối phỏng vấn.' : 'Đã gửi đề nghị đổi lịch cho nhà tuyển dụng.');
+      setReply(null);
+      fetchInterviews();
+    } catch (err) {
+      if (err.status === 409) {
+        setReply(null);
+        fetchInterviews();
+        showToast('Lịch đã thay đổi hoặc đã quá giờ. Vui lòng kiểm tra lại.', 'error');
+      } else {
+        setReply(current => ({ ...current, error: err.message || 'Không thể gửi phản hồi. Vui lòng thử lại.' }));
+      }
+    } finally {
+      setSendingReply(false);
+    }
+  };
+
   const handleSelectTimeSlot = async (interview) => {
     const slotIndex = selectedSlots[interview.id];
     if (slotIndex === undefined || slotIndex === '') return;
@@ -361,6 +393,10 @@ export default function InterviewListPage() {
         return <Chip label="Đang chờ" color="warning" size="small" />;
       case 'COMPLETED':
         return <Chip label="Đã hoàn thành" color="success" size="small" />;
+      case 'RESCHEDULE_REQUESTED':
+        return <Chip label="Đề nghị đổi lịch" color="warning" size="small" />;
+      case 'DECLINED':
+        return <Chip label="Ứng viên đã từ chối" color="error" size="small" />;
       case 'CANCELLED':
         return <Chip label="Đã hủy" color="error" size="small" />;
       default:
@@ -459,12 +495,27 @@ export default function InterviewListPage() {
                     ? 'Theo khung giờ'
                     : `${item.durationMinutes || 60} phút`}</TableCell>
                   <TableCell data-label="Địa điểm / link">{item.location || item.locationOrUrl || 'Chưa có địa điểm'}</TableCell>
-                  <TableCell data-label="Trạng thái">{getStatusChip(item.status)}</TableCell>
+                  <TableCell data-label="Trạng thái">
+                    {getStatusChip(item.status)}
+                  </TableCell>
                   <TableCell data-label="Hành động" align="center">
                     <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap"
                       justifyContent={{ xs: 'flex-start', md: 'center' }}
                       sx={{ '& .MuiButton-root': { whiteSpace: 'nowrap', minWidth: 0 } }}>
-                      {(item.meetingUrl || /^https?:\/\//i.test(item.locationOrUrl || '')) && (
+                      {!isEmployer && canReply(item) && (
+                        <>
+                          {item.status !== 'RESCHEDULE_REQUESTED' && (
+                            <Button size="small" variant="outlined" onClick={() => setReply({ item, decline: false, message: '' })}>
+                              Đề nghị đổi lịch
+                            </Button>
+                          )}
+                          <Button size="small" color="error" variant="outlined"
+                            onClick={() => setReply({ item, decline: true, message: '' })}>
+                            Từ chối
+                          </Button>
+                        </>
+                      )}
+                      {item.status === 'SCHEDULED' && (item.meetingUrl || /^https?:\/\//i.test(item.locationOrUrl || '')) && (
                         <Button
                           size="small"
                           variant="outlined"
@@ -475,9 +526,9 @@ export default function InterviewListPage() {
                           Vào phòng họp
                         </Button>
                       )}
-                      {isEmployer && ['SCHEDULED', 'AWAITING_CANDIDATE_SELECTION'].includes(item.status) && (
+                      {isEmployer && ['SCHEDULED', 'AWAITING_CANDIDATE_SELECTION', 'RESCHEDULE_REQUESTED'].includes(item.status) && (
                           <Button size="small" variant="outlined" startIcon={<EditIcon />} onClick={() => openEditInterview(item)}>
-                            Sửa
+                            {item.status === 'RESCHEDULE_REQUESTED' ? 'Gửi khung giờ mới' : 'Sửa'}
                           </Button>
                       )}
                       {isEmployer && item.status === 'SCHEDULED' && (
@@ -546,6 +597,29 @@ export default function InterviewListPage() {
           </Table>
         </Paper>
       )}
+
+      <Dialog open={Boolean(reply)} onClose={() => !sendingReply && setReply(null)} fullWidth maxWidth="sm">
+        <DialogTitle>{reply?.decline ? 'Từ chối phỏng vấn' : 'Đề nghị đổi lịch phỏng vấn'}</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ mb: 2 }}>
+            {reply?.decline ? 'Bạn có chắc muốn từ chối buổi phỏng vấn này? Hồ sơ ứng tuyển vẫn được giữ lại.'
+              : 'Bạn có thể tham gia vào thời gian nào? Người tạo lịch và người phỏng vấn sẽ nhận mô tả này trong thông báo.'}
+          </Typography>
+          <TextField fullWidth multiline minRows={3} required
+            label={reply?.decline ? 'Lý do từ chối *' : 'Mô tả thời gian mong muốn *'}
+            value={reply?.message || ''} disabled={sendingReply} inputProps={{ maxLength: 1000 }}
+            helperText={`${reply?.message.length || 0}/1000 ký tự`}
+            onChange={event => setReply({ ...reply, message: event.target.value, error: '' })} />
+          {reply?.error && <Alert severity="error">{reply.error}</Alert>}
+        </DialogContent>
+        <DialogActions>
+          <Button disabled={sendingReply} onClick={() => setReply(null)}>Hủy</Button>
+          <Button variant="contained" color={reply?.decline ? 'error' : 'primary'}
+            disabled={sendingReply || !reply || !reply.message.trim()} onClick={submitReply}>
+            {sendingReply ? 'Đang gửi…' : reply?.decline ? 'Xác nhận từ chối' : 'Gửi đề nghị'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <Dialog open={Boolean(editingInterview)} onClose={() => !savingInterview && closeEditInterview()} maxWidth="md" fullWidth>
         <DialogTitle>Sửa lịch phỏng vấn</DialogTitle>

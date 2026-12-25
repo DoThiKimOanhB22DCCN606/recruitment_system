@@ -350,6 +350,7 @@ services:
       DEV_MODE: "false"
       MOCK_INTERNAL_SERVICES: "false"
       ATS_SERVICE_URL: http://rms-ats:8084
+      JOB_SERVICE_URL: http://rms-job:8083
       USER_SERVICE_URL: http://rms-iam:8081
       INTERNAL_SECRET: ${INTERNAL_SECRET:-uuid-internal-secret}
     depends_on:

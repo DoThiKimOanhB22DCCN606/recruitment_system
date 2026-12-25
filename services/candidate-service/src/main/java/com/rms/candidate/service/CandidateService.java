@@ -45,6 +45,8 @@ public interface CandidateService {
     com.rms.candidate.service.impl.CandidateServiceImpl.RecommendationExplanation explainRecommendation(UUID userUuid, Long jobId);
     byte[] getCvFileForInternalDownload(Long cvId);
 
+    com.rms.candidate.dto.response.CvMatchingResponse getCvMatchingText(Long cvId, UUID candidateId);
+
     com.rms.candidate.dto.response.CandidateExportResponse exportData(UUID userUuid);
 
     void deleteAccount(UUID userUuid);

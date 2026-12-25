@@ -101,6 +101,10 @@ public class NotificationService {
                         ? "Nhà tuyển dụng đã đề xuất các khung giờ phỏng vấn. Vui lòng vào mục Lịch phỏng vấn để chọn một khung phù hợp."
                         : original.getMessage());
             }
+            case "INTERVIEW_DECLINED", "INTERVIEW_RESCHEDULE_REQUESTED" -> {
+                localized.setTitle(original.getTitle());
+                localized.setMessage(original.getMessage());
+            }
             case "INTERVIEW_SLOT_SELECTED" -> {
                 localized.setTitle(original.getTitle() == null || original.getTitle().isBlank()
                         ? "Ứng viên đã chọn khung giờ phỏng vấn" : original.getTitle());

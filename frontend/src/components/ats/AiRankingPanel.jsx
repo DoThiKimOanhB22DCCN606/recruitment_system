@@ -15,6 +15,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
@@ -105,7 +106,7 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
         <Box>
           <Typography variant="h6" fontWeight={700}>Xếp hạng ứng viên theo độ phù hợp</Typography>
           <Typography variant="body2" color="text.secondary">
-            So sánh CV ứng viên đã nộp với tin tuyển dụng. Kết quả chỉ để tham khảo.
+            So sánh CV PDF ứng viên đã nộp với tin tuyển dụng. Kết quả chỉ để tham khảo.
           </Typography>
         </Box>
         <Button size="small" startIcon={<RefreshIcon />} onClick={load} disabled={loading}>
@@ -143,7 +144,7 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
             <TableBody>
               {ranking.map(({ application, percentage, level, score, unscoredReason }, index) => {
                 if (!application) return null;
-                const unscored = Boolean(unscoredReason) || score == null;
+                const unscored = Boolean(unscoredReason) || score == null || percentage == null || level == null;
                 const relevance = matchRelevance(level);
                 const status = STATUS_LABELS[application.status] || { label: application.status, color: 'default' };
                 const value = Math.max(0, Math.min(100, Number(percentage) || 0));
@@ -152,7 +153,7 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
                 return (
                   <React.Fragment key={application.id}>
                   <TableRow hover sx={expanded ? { '& > td': { borderBottom: 'none' } } : undefined}>
-                    <TableCell>{index + 1}</TableCell>
+                    <TableCell>{!unscored ? index + 1 : '—'}</TableCell>
                     <TableCell>
                       <Typography variant="body2" fontWeight={600}>
                         {application.candidateName || application.candidateEmail || 'Ứng viên'}
@@ -172,17 +173,19 @@ export default function AiRankingPanel({ jobId, stages = [] }) {
                           {UNSCORED_REASONS[unscoredReason] || 'Không thể chấm điểm CV này'}
                         </Typography>
                       ) : (
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <LinearProgress
-                            variant="determinate"
-                            value={value}
-                            color={relevance.color === 'default' ? 'inherit' : relevance.color}
-                            sx={{ flex: 1, height: 8, borderRadius: 4 }}
-                          />
-                          <Typography variant="body2" fontWeight={700} sx={{ minWidth: 48, textAlign: 'right' }}>
-                            {formatMatchPercentage(percentage)}
-                          </Typography>
-                        </Stack>
+                        <Tooltip title={`Cosine: ${Number(score).toFixed(3)}`}>
+                          <Stack direction="row" spacing={1} alignItems="center">
+                            <LinearProgress
+                              variant="determinate"
+                              value={value}
+                              color={relevance.color === 'default' ? 'inherit' : relevance.color}
+                              sx={{ flex: 1, height: 8, borderRadius: 4 }}
+                            />
+                            <Typography variant="body2" fontWeight={700} sx={{ minWidth: 48, textAlign: 'right' }}>
+                              {formatMatchPercentage(percentage)}
+                            </Typography>
+                          </Stack>
+                        </Tooltip>
                       )}
                     </TableCell>
                     <TableCell>{getAtsStageLabel(stageName(application))}</TableCell>

@@ -168,6 +168,7 @@ function ChecklistRow({ icon, title, children }) {
  */
 export default function MatchExplanation({ explanation, audience = 'recruiter' }) {
   const copy = COPY[audience] || COPY.recruiter;
+  const fromPdf = explanation.source === 'CV_PDF';
   const [showTechnical, setShowTechnical] = useState(false);
   const [showMinor, setShowMinor] = useState(false);
   const sections = [...(explanation.sections || [])].sort((a, b) => b.contribution - a.contribution);
@@ -184,7 +185,7 @@ export default function MatchExplanation({ explanation, audience = 'recruiter' }
 
   const summary = [
     totalSkills > 0 && `Đáp ứng ${matched.length}/${totalSkills} kỹ năng yêu cầu`,
-    seniority.fit === 'FIT' && seniority.jobLevel ? `Kinh nghiệm phù hợp cấp ${levelLabel(seniority.jobLevel)}` : seniorityView.short,
+    explanation.seniority && (seniority.fit === 'FIT' && seniority.jobLevel ? `Kinh nghiệm phù hợp cấp ${levelLabel(seniority.jobLevel)}` : seniorityView.short),
     strengths.length > 0 && `Điểm mạnh: ${strengths.join(', ')}`,
   ].filter(Boolean).join(' · ');
 
@@ -199,7 +200,7 @@ export default function MatchExplanation({ explanation, audience = 'recruiter' }
       <Typography variant="body2" fontWeight={600}>{summary}</Typography>
 
       <Stack spacing={1.75}>
-        <ChecklistRow icon={skillIcon} title="Kỹ năng yêu cầu">
+        <ChecklistRow icon={skillIcon} title={fromPdf ? "Kỹ năng yêu cầu trong CV PDF đã nộp" : "Kỹ năng yêu cầu"}>
           {totalSkills === 0 ? (
             <Typography variant="body2" color="text.secondary">Tin tuyển dụng không liệt kê kỹ năng.</Typography>
           ) : (
@@ -227,13 +228,13 @@ export default function MatchExplanation({ explanation, audience = 'recruiter' }
           )}
         </ChecklistRow>
 
-        <ChecklistRow icon={seniorityView.icon} title="Kinh nghiệm">
+        {explanation.seniority && <ChecklistRow icon={seniorityView.icon} title="Kinh nghiệm">
           <Typography variant="body2" color="text.secondary">
             {seniorityView.short}
             {seniority.jobLevel ? `: tin tuyển cấp ${levelLabel(seniority.jobLevel)} (${seniority.expectedRange} năm), ` : ': '}
             {copy.who.toLowerCase()} khoảng {years(seniority.candidateYears)} năm.
           </Typography>
-        </ChecklistRow>
+        </ChecklistRow>}
 
         <ChecklistRow
           icon={strengths.length > 0 ? <CheckCircleIcon fontSize="small" color="success" /> : <HelpOutlineIcon fontSize="small" color="disabled" />}

@@ -5,6 +5,7 @@ import com.rms.job.document.JobDocument;
 import com.rms.job.dto.request.*;
 import com.rms.job.dto.response.*;
 import com.rms.job.entity.*;
+import com.rms.job.exception.DuplicateJobException;
 import com.rms.job.exception.InvalidStatusTransitionException;
 import com.rms.job.exception.ResourceNotFoundException;
 import com.rms.job.messaging.JobEventPublisher;
@@ -43,6 +44,10 @@ public class JobServiceImpl implements JobService {
     private final com.rms.job.client.AtsClient atsClient;
     private final TenantClient tenantClient;
     private final com.fasterxml.jackson.databind.ObjectMapper objectMapper;
+
+    private static String normalizeField(String value) {
+        return value.replaceAll("(?U)\\s+", " ").trim().toLowerCase(java.util.Locale.ROOT);
+    }
 
     @Override
     public JobResponse createJob(JobCreateRequest request, UUID userId, UUID tenantId, String role) {
@@ -103,6 +108,11 @@ public class JobServiceImpl implements JobService {
             request.getTags().forEach(job::addTag);
         }
 
+        jobRepository.lockJobCreation(tenantId.getMostSignificantBits() ^ tenantId.getLeastSignificantBits());
+        jobRepository.findDuplicateJobId(tenantId, job.getVacancies(), normalizeField(job.getTitle()),
+                normalizeField(job.getLocation()), normalizeField(job.getDescription())).ifPresent(existingId -> {
+            throw new DuplicateJobException();
+        });
         Job saved = jobRepository.save(job);
         syncToElasticsearch(saved);
         recordHistory(saved.getId(), null, initialStatus, createdByLong, "Job created with initial status: " + initialStatus);

@@ -148,6 +148,23 @@ class JobServiceImplTest {
     }
 
     @Test
+    void duplicateDraftIsRejectedBeforeSavingOrCreatingPipeline() {
+        JobCreateRequest request = new JobCreateRequest();
+        request.setTitle(" Java   DEV ");
+        request.setDescription("Build\n APIs");
+        request.setLocation(" Hà Nội ");
+        request.setEmploymentType(Job.EmploymentType.FULL_TIME);
+        when(jobRepository.findDuplicateJobId(TENANT_ID, 1, "java dev", "hà nội", "build apis"))
+                .thenReturn(Optional.of(123L));
+
+        assertThatThrownBy(() -> jobService.createJob(request, RECRUITER_ID, TENANT_ID, "RECRUITER"))
+                .isInstanceOf(com.rms.job.exception.DuplicateJobException.class)
+                .hasMessage("Tin tuyển dụng trùng với tin đã có của doanh nghiệp");
+        verify(jobRepository, never()).save(any(Job.class));
+        verifyNoInteractions(atsClient, jobEventPublisher);
+    }
+
+    @Test
     void createJobFailsWhenSalaryMinExceedsSalaryMax() {
         JobCreateRequest request = new JobCreateRequest();
         request.setTitle("QA Engineer");

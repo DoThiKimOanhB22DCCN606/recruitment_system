@@ -53,6 +53,8 @@ public class Interview {
     @Enumerated(EnumType.STRING)
     private InterviewStatus status = InterviewStatus.SCHEDULED;
     private Integer candidateSelectedSlotIndex;
+    @Column(length = 1000)
+    private String candidateMessage;
     private UUID createdBy;
     private Instant createdAt = Instant.now();
     private Instant updatedAt = Instant.now();

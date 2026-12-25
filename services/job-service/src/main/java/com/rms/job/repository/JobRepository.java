@@ -13,6 +13,22 @@ import java.util.List;
 
 public interface JobRepository extends JpaRepository<Job, Long> {
 
+    // Serialize concurrent creates for one employer until the draft is committed.
+    @Query(value = "SELECT 1 FROM pg_advisory_xact_lock(:lockKey)", nativeQuery = true)
+    int lockJobCreation(@Param("lockKey") long lockKey);
+
+    @Query(value = """
+        SELECT id FROM jobs
+        WHERE tenant_id = :tenantId AND status <> 'CLOSED' AND vacancies = :vacancies
+          AND lower(trim(regexp_replace(title, '[[:space:]]+', ' ', 'g'))) = :title
+          AND lower(trim(regexp_replace(location, '[[:space:]]+', ' ', 'g'))) = :location
+          AND lower(trim(regexp_replace(description, '[[:space:]]+', ' ', 'g'))) = :description
+        ORDER BY id DESC LIMIT 1
+        """, nativeQuery = true)
+    java.util.Optional<Long> findDuplicateJobId(@Param("tenantId") java.util.UUID tenantId,
+            @Param("vacancies") int vacancies, @Param("title") String title,
+            @Param("location") String location, @Param("description") String description);
+
     List<Job> findByTenantId(java.util.UUID tenantId);
     Page<Job> findByTenantId(java.util.UUID tenantId, Pageable pageable);
     Page<Job> findByTenantIdAndStatus(java.util.UUID tenantId, JobStatus status, Pageable pageable);

@@ -32,6 +32,9 @@ public class CandidateCv {
     @Column(name = "content_type")
     private String contentType;
 
+    @Column(name = "extracted_text", columnDefinition = "TEXT")
+    private String extractedText;
+
     @Column(name = "is_default")
     private boolean isDefault;
 

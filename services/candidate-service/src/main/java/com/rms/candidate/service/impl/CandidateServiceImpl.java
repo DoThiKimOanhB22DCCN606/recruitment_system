@@ -658,6 +658,29 @@ public class CandidateServiceImpl implements CandidateService {
     }
 
     @Override
+    public com.rms.candidate.dto.response.CvMatchingResponse getCvMatchingText(Long cvId, UUID candidateId) {
+        CandidateCv cv = cvRepository.findById(cvId)
+                .filter(found -> candidateId.equals(found.getCandidate().getUserUuid()))
+                .orElseThrow(() -> new ResourceNotFoundException("CV not found for this candidate"));
+        String text = cv.getExtractedText();
+        if (text == null) {
+            byte[] pdf = minioStorageService.downloadCv(cv.getObjectKey());
+            try {
+                text = com.rms.candidate.service.PdfExtractionService.extractText(pdf);
+            } catch (java.io.IOException e) {
+                log.warn("PDF text extraction failed for CV {}", cvId);
+                return new com.rms.candidate.dto.response.CvMatchingResponse(null, "UNREADABLE");
+            }
+            // A blank value records a successfully parsed PDF without a text layer.
+            cv.setExtractedText(text);
+            cvRepository.save(cv);
+        }
+        return text.isBlank()
+                ? new com.rms.candidate.dto.response.CvMatchingResponse(null, "NO_TEXT")
+                : new com.rms.candidate.dto.response.CvMatchingResponse(text, "READY");
+    }
+
+    @Override
     public int notifyExpiringOpenToWorkStatuses() {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime windowStart = now;
