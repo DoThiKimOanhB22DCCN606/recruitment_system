@@ -1,0 +1,290 @@
+[
+ {
+  "id": 1,
+  "title": "Senior Java Developer",
+  "level": "SENIOR",
+  "skills": [
+   "Java",
+   "Spring Boot"
+  ],
+  "text": "Senior Java Developer. Java, Spring Boot. 5+ years experience in Java. We are looking for a Senior Java Developer"
+ },
+ {
+  "id": 2,
+  "title": "Product Manager",
+  "level": "MID",
+  "skills": [
+   "Product Management",
+   "Agile"
+  ],
+  "text": "Product Manager. Product Management, Agile. Experience in fintech. Lead our mobile banking app team"
+ },
+ {
+  "id": 3,
+  "title": "UX/UI Designer",
+  "level": "JUNIOR",
+  "skills": [
+   "Figma",
+   "UI Design"
+  ],
+  "text": "UX/UI Designer. Figma, UI Design. Portfolio required. Design next-gen energy dashboards"
+ },
+ {
+  "id": 91001,
+  "title": "Junior Java Developer",
+  "level": "JUNIOR",
+  "skills": [
+   "Java",
+   "Spring Boot",
+   "PostgreSQL"
+  ],
+  "text": "Junior Java Developer. Java, Spring Boot, PostgreSQL. Bắt buộc: - Từ 1 năm kinh nghiệm Java, Spring Boot, REST API, SQL - Hiểu OOP, sử dụng Git theo quy trình pull request - Có kinh nghiệm viết unit test (JUnit hoặc tương đương) Ưu tiên: - Đã làm việc với PostgreSQL, Docker - Đọc hiểu tài liệu kỹ thuật tiếng Anh. Bạn sẽ tham gia squad Tuyển dụng, phát triển các dịch vụ backend cho nền tảng quản lý tuyển dụng đang phục vụ hơn 300 doanh nghiệp. - Phát triển và bảo trì REST API bằng Java, Spring Boot - Viết unit test, integration test cho các tính năng mới - Tham gia code review và thiết kế cơ sở dữ liệu cùng các bạn senior - Phối hợp với frontend và QA để hoàn thành sprint 2 tuần - Theo dõi và xử lý lỗi trên môi trường production"
+ },
+ {
+  "id": 91004,
+  "title": "Frontend React Developer",
+  "level": "MID",
+  "skills": [
+   "React",
+   "JavaScript",
+   "TypeScript"
+  ],
+  "text": "Frontend React Developer. React, JavaScript, TypeScript. Bắt buộc: - Từ 2 năm kinh nghiệm React, JavaScript hoặc TypeScript, REST API - Thành thạo HTML, CSS và làm giao diện responsive - Sử dụng Git theo quy trình pull request Ưu tiên: - Kinh nghiệm viết test với Jest, React Testing Library - Quan tâm đến accessibility và hiệu năng web. Bạn sẽ phát triển cổng tuyển dụng dành cho ứng viên và nhà tuyển dụng, với hơn 50.000 lượt truy cập mỗi tháng. - Xây dựng màn hình mới bằng React và TypeScript - Kết nối REST API, quản lý state và xử lý lỗi - Đảm bảo giao diện responsive và đạt chuẩn accessibility - Cùng designer hoàn thiện design system nội bộ"
+ },
+ {
+  "id": 91101,
+  "title": "Java Spring Boot Developer",
+  "level": "MID",
+  "skills": [
+   "Java",
+   "Spring Boot",
+   "PostgreSQL",
+   "Docker",
+   "Kafka"
+  ],
+  "text": "Java Spring Boot Developer. Java, Spring Boot, PostgreSQL, Docker, Kafka. Bắt buộc: - Từ 3 năm kinh nghiệm Java, Spring Boot, PostgreSQL, Docker và thiết kế REST API - Hiểu microservices và cách các dịch vụ giao tiếp với nhau Ưu tiên: - Đã làm việc với Kafka hoặc RabbitMQ - Kinh nghiệm xây dựng CI/CD. Bạn sẽ thuộc squad Nhân sự, phát triển các microservice quản lý hồ sơ nhân viên, chấm công và tính lương. - Phát triển microservice bằng Java, Spring Boot - Thiết kế API và cơ sở dữ liệu PostgreSQL - Đóng gói và triển khai dịch vụ với Docker - Xử lý luồng sự kiện giữa các dịch vụ qua Kafka - Trực hỗ trợ production theo lịch luân phiên"
+ },
+ {
+  "id": 91102,
+  "title": "Backend Engineer (Node.js)",
+  "level": "MID",
+  "skills": [
+   "Node.js",
+   "Express",
+   "MongoDB",
+   "REST API"
+  ],
+  "text": "Backend Engineer (Node.js). Node.js, Express, MongoDB, REST API. Bắt buộc: - Từ 2 năm kinh nghiệm Node.js, Express, MongoDB, REST API - Có kinh nghiệm viết test tự động Ưu tiên: - Kinh nghiệm tích hợp cổng thanh toán - Biết TypeScript. Bạn sẽ xây dựng API và các tích hợp với ngân hàng, bảo hiểm và cổng thanh toán cho sản phẩm tính lương. - Phát triển API bằng Node.js, Express - Thiết kế schema và tối ưu truy vấn MongoDB - Viết test tự động cho API và các tích hợp - Giám sát và xử lý sự cố tích hợp với đối tác"
+ },
+ {
+  "id": 91103,
+  "title": "QA Automation Engineer",
+  "level": "MID",
+  "skills": [
+   "Selenium",
+   "Java",
+   "Postman",
+   "CI/CD"
+  ],
+  "text": "QA Automation Engineer. Selenium, Java, Postman, CI/CD. Bắt buộc: - Từ 2 năm kinh nghiệm kiểm thử tự động với Selenium, Java hoặc Python, Postman - Kinh nghiệm kiểm thử API và tích hợp test vào CI/CD Ưu tiên: - Có chứng chỉ ISTQB - Kinh nghiệm kiểm thử hiệu năng. Bạn sẽ chịu trách nhiệm chất lượng phát hành cho các sản phẩm web và API của công ty. - Xây dựng và duy trì bộ test tự động cho web và API - Tích hợp test vào pipeline CI/CD - Viết test case, kiểm thử hồi quy trước mỗi đợt phát hành - Báo cáo và theo dõi lỗi cùng đội phát triển"
+ },
+ {
+  "id": 91104,
+  "title": "DevOps Engineer",
+  "level": "SENIOR",
+  "skills": [
+   "Docker",
+   "Kubernetes",
+   "AWS",
+   "Terraform",
+   "CI/CD"
+  ],
+  "text": "DevOps Engineer. Docker, Kubernetes, AWS, Terraform, CI/CD. Bắt buộc: - Từ 5 năm kinh nghiệm DevOps với Docker, Kubernetes, AWS, Terraform, CI/CD - Thành thạo quản trị Linux Ưu tiên: - Có chứng chỉ AWS hoặc CKA - Kinh nghiệm với Prometheus, Grafana. Bạn sẽ vận hành hạ tầng cloud và giúp các đội phát hành nhanh, an toàn hơn. - Quản lý hạ tầng AWS bằng Terraform - Vận hành cụm Kubernetes cho hơn 40 dịch vụ - Xây dựng và tối ưu pipeline CI/CD - Thiết lập giám sát, cảnh báo và quy trình xử lý sự cố"
+ },
+ {
+  "id": 91105,
+  "title": "UI/UX Designer",
+  "level": "MID",
+  "skills": [
+   "Figma",
+   "User Research",
+   "Prototyping"
+  ],
+  "text": "UI/UX Designer. Figma, User Research, Prototyping. Bắt buộc: - Từ 2 năm kinh nghiệm UI/UX với Figma, user research, wireframing, prototyping - Có portfolio thể hiện quy trình thiết kế Ưu tiên: - Kinh nghiệm xây dựng design system - Hiểu cơ bản HTML, CSS. Bạn sẽ thiết kế trải nghiệm cho nhà tuyển dụng và ứng viên, từ nghiên cứu người dùng đến prototype hoàn chỉnh. - Phỏng vấn, khảo sát người dùng để tìm vấn đề cần giải quyết - Vẽ wireframe, user flow và prototype trên Figma - Duy trì và mở rộng design system - Làm việc với developer để sản phẩm ra mắt đúng thiết kế"
+ },
+ {
+  "id": 91106,
+  "title": "Lập trình viên Java (Junior)",
+  "level": "JUNIOR",
+  "skills": [
+   "Java",
+   "Spring Boot",
+   "MySQL"
+  ],
+  "text": "Lập trình viên Java (Junior). Java, Spring Boot, MySQL. Bắt buộc: - Có kiến thức Java, Spring Boot, MySQL hoặc PostgreSQL, REST API - Nắm vững OOP và cấu trúc dữ liệu cơ bản Ưu tiên: - Đã thực tập hoặc tham gia dự án thực tế - Đọc hiểu tài liệu tiếng Anh. Tham gia phát triển hệ thống quản lý tuyển dụng cùng đội ngũ kỹ sư giàu kinh nghiệm, có mentor kèm trong 3 tháng đầu. - Phát triển tính năng mới cho hệ thống backend - Viết API và truy vấn cơ sở dữ liệu - Sửa lỗi, viết unit test theo hướng dẫn của mentor - Tham gia daily meeting và các buổi chia sẻ kỹ thuật"
+ },
+ {
+  "id": 91107,
+  "title": "Senior Java Backend Engineer",
+  "level": "SENIOR",
+  "skills": [
+   "Java",
+   "Spring",
+   "Microservices",
+   "Kafka",
+   "PostgreSQL"
+  ],
+  "text": "Senior Java Backend Engineer. Java, Spring, Microservices, Kafka, PostgreSQL. Bắt buộc: - Từ 5 năm xây dựng hệ thống backend với Java, Spring, microservices, Kafka, PostgreSQL - Kinh nghiệm system design cho hệ thống tải cao Ưu tiên: - Đã làm trong lĩnh vực thanh toán, ngân hàng - Kinh nghiệm dẫn dắt nhóm. Bạn sẽ dẫn dắt thiết kế các dịch vụ thanh toán xử lý hàng nghìn giao dịch mỗi giây. - Thiết kế kiến trúc dịch vụ thanh toán và đối soát - Đảm bảo nhất quán dữ liệu, chống trùng giao dịch - Review code và hướng dẫn các kỹ sư trong nhóm - Phối hợp với đội bảo mật và vận hành khi phát hành"
+ },
+ {
+  "id": 91108,
+  "title": "Data Engineer",
+  "level": "MID",
+  "skills": [
+   "Python",
+   "Airflow",
+   "Spark",
+   "SQL"
+  ],
+  "text": "Data Engineer. Python, Airflow, Spark, SQL. Bắt buộc: - Từ 2 năm kinh nghiệm Data Engineer với Python, Airflow, Spark, SQL - Hiểu mô hình hoá data warehouse Ưu tiên: - Kinh nghiệm với dữ liệu giao dịch tài chính - Biết dbt hoặc Kafka. Bạn sẽ xây dựng pipeline dữ liệu tin cậy phục vụ phân tích rủi ro và tài chính. - Phát triển pipeline batch với Airflow và Spark - Mô hình hoá dữ liệu trong data warehouse - Đảm bảo chất lượng và độ đầy đủ của dữ liệu - Phối hợp với đội Data Science và Phân tích"
+ },
+ {
+  "id": 91109,
+  "title": "Data Analyst",
+  "level": "JUNIOR",
+  "skills": [
+   "SQL",
+   "Excel",
+   "Power BI",
+   "Python"
+  ],
+  "text": "Data Analyst. SQL, Excel, Power BI, Python. Bắt buộc: - Từ 1 năm kinh nghiệm phân tích dữ liệu với SQL, Excel, Power BI hoặc Tableau - Biết Python cơ bản Ưu tiên: - Kinh nghiệm trong lĩnh vực tài chính, ngân hàng. Bạn sẽ biến dữ liệu sản phẩm và giao dịch thành báo cáo, insight cho các phòng ban kinh doanh. - Xây dựng dashboard trên Power BI - Viết truy vấn SQL để trích xuất và tổng hợp dữ liệu - Phân tích chỉ số kinh doanh hằng tuần, hằng tháng - Hỗ trợ các phòng ban trả lời câu hỏi bằng dữ liệu"
+ },
+ {
+  "id": 91110,
+  "title": "Mobile Developer (React Native)",
+  "level": "MID",
+  "skills": [
+   "React Native",
+   "JavaScript",
+   "TypeScript"
+  ],
+  "text": "Mobile Developer (React Native). React Native, JavaScript, TypeScript. Bắt buộc: - Từ 2 năm kinh nghiệm React Native, JavaScript hoặc TypeScript, REST API - Đã phát hành ứng dụng lên App Store, Google Play Ưu tiên: - Kinh nghiệm phát triển native iOS hoặc Android - Hiểu về bảo mật ứng dụng mobile. Bạn sẽ phát triển ứng dụng ví điện tử trên iOS và Android với hơn 2 triệu người dùng. - Phát triển tính năng mới bằng React Native - Tối ưu hiệu năng và trải nghiệm trên nhiều thiết bị - Phát hành ứng dụng lên App Store và Google Play - Cùng đội backend thiết kế API"
+ },
+ {
+  "id": 91111,
+  "title": "Business Analyst",
+  "level": "MID",
+  "skills": [
+   "Requirements Analysis",
+   "BPMN",
+   "SQL",
+   "Jira"
+  ],
+  "text": "Business Analyst. Requirements Analysis, BPMN, SQL, Jira. Bắt buộc: - Từ 2 năm kinh nghiệm phân tích nghiệp vụ, viết user story, BPMN, SQL, Jira - Giao tiếp và viết tài liệu tốt Ưu tiên: - Hiểu nghiệp vụ ngân hàng, thanh toán - Có chứng chỉ CCBA hoặc tương đương. Bạn sẽ chuyển nhu cầu kinh doanh thành yêu cầu rõ ràng cho các sản phẩm thanh toán. - Làm việc với các phòng ban để thu thập yêu cầu - Viết user story và tiêu chí nghiệm thu - Vẽ mô hình quy trình nghiệp vụ bằng BPMN - Hỗ trợ đội phát triển và QA trong suốt sprint"
+ },
+ {
+  "id": 91112,
+  "title": "Chuyên viên kinh doanh phần mềm B2B",
+  "level": "MID",
+  "skills": [
+   "B2B Sales",
+   "CRM",
+   "Negotiation"
+  ],
+  "text": "Chuyên viên kinh doanh phần mềm B2B. B2B Sales, CRM, Negotiation. Bắt buộc: - Từ 2 năm kinh nghiệm bán hàng B2B, đàm phán, quản lý khách hàng trên CRM - Giao tiếp và thuyết trình tốt Ưu tiên: - Kinh nghiệm bán phần mềm hoặc dịch vụ tài chính. Phát triển khách hàng doanh nghiệp cho giải pháp thanh toán số tại khu vực Đồng bằng sông Cửu Long. - Tìm kiếm và tiếp cận doanh nghiệp vừa và nhỏ - Tư vấn, demo giải pháp và đàm phán hợp đồng - Quản lý pipeline khách hàng trên CRM - Chăm sóc khách hàng sau bán và mở rộng hợp đồng"
+ },
+ {
+  "id": 91113,
+  "title": "Kotlin Backend Developer",
+  "level": "MID",
+  "skills": [
+   "Kotlin",
+   "Spring",
+   "MySQL",
+   "RabbitMQ"
+  ],
+  "text": "Kotlin Backend Developer. Kotlin, Spring, MySQL, RabbitMQ. Bắt buộc: - Từ 2 năm kinh nghiệm Kotlin, Spring, MySQL, RabbitMQ, microservices Ưu tiên: - Kinh nghiệm với Java - Hiểu nghiệp vụ cho vay tiêu dùng. Bạn sẽ xây dựng các dịch vụ cho vay trên nền tảng Kotlin và Spring. - Phát triển dịch vụ xét duyệt và giải ngân khoản vay - Thiết kế cơ sở dữ liệu MySQL, tối ưu truy vấn - Xử lý tác vụ bất đồng bộ qua RabbitMQ - Viết test và tài liệu kỹ thuật"
+ },
+ {
+  "id": 91114,
+  "title": "Frontend Developer (Vue.js)",
+  "level": "JUNIOR",
+  "skills": [
+   "Vue.js",
+   "JavaScript",
+   "HTML",
+   "CSS"
+  ],
+  "text": "Frontend Developer (Vue.js). Vue.js, JavaScript, HTML, CSS. Bắt buộc: - Từ 1 năm kinh nghiệm Vue.js, JavaScript, HTML, CSS, responsive design Ưu tiên: - Biết Nuxt.js hoặc TypeScript - Có sản phẩm cá nhân hoặc portfolio. Bạn sẽ xây dựng dashboard và ứng dụng web cho khách hàng của studio. - Phát triển giao diện bằng Vue.js theo thiết kế Figma - Kết nối API và xử lý dữ liệu hiển thị - Đảm bảo giao diện chạy tốt trên nhiều trình duyệt, thiết bị - Phối hợp với designer và backend trong từng dự án"
+ },
+ {
+  "id": 91115,
+  "title": "Senior Frontend Engineer (React)",
+  "level": "SENIOR",
+  "skills": [
+   "React",
+   "TypeScript",
+   "Redux",
+   "Next.js"
+  ],
+  "text": "Senior Frontend Engineer (React). React, TypeScript, Redux, Next.js. Bắt buộc: - Từ 5 năm kinh nghiệm frontend với React, TypeScript, Redux, Next.js - Kinh nghiệm viết test và hướng dẫn thành viên khác Ưu tiên: - Kinh nghiệm xây dựng design system - Giao tiếp tiếng Anh với khách hàng. Bạn sẽ dẫn dắt kiến trúc frontend cho các sản phẩm của studio. - Định hướng kiến trúc và công nghệ frontend cho các dự án - Xây dựng thư viện component dùng chung - Review code, hướng dẫn developer trong nhóm - Cải thiện hiệu năng và chất lượng test"
+ },
+ {
+  "id": 91116,
+  "title": "Lập trình viên Frontend React",
+  "level": "MID",
+  "skills": [
+   "React",
+   "JavaScript",
+   "TypeScript"
+  ],
+  "text": "Lập trình viên Frontend React. React, JavaScript, TypeScript. Bắt buộc: - Thành thạo React, JavaScript, TypeScript, HTML, CSS - Biết làm việc với REST API Ưu tiên: - Kinh nghiệm dự án thương mại điện tử - Biết Next.js. Xây dựng giao diện web cho các sản phẩm thương mại điện tử của khách hàng. - Phát triển trang sản phẩm, giỏ hàng, thanh toán bằng React - Tối ưu tốc độ tải trang và SEO - Kết nối REST API và quản lý trạng thái ứng dụng - Tham gia ước lượng và lập kế hoạch sprint"
+ },
+ {
+  "id": 91117,
+  "title": "Graphic Designer",
+  "level": "MID",
+  "skills": [
+   "Photoshop",
+   "Illustrator",
+   "Branding"
+  ],
+  "text": "Graphic Designer. Photoshop, Illustrator, Branding. Bắt buộc: - Từ 2 năm kinh nghiệm thiết kế với Photoshop, Illustrator, branding, typography - Có portfolio các dự án đã thực hiện Ưu tiên: - Biết dựng video ngắn hoặc motion graphic. Bạn sẽ tạo hình ảnh thương hiệu và ấn phẩm marketing cho khách hàng của studio. - Thiết kế bộ nhận diện thương hiệu, logo - Thiết kế ấn phẩm in ấn và hình ảnh mạng xã hội - Cùng đội marketing lên ý tưởng chiến dịch - Chuẩn bị file in và làm việc với nhà in"
+ },
+ {
+  "id": 91118,
+  "title": "Digital Marketing Executive",
+  "level": "JUNIOR",
+  "skills": [
+   "SEO",
+   "Google Ads",
+   "Content Marketing"
+  ],
+  "text": "Digital Marketing Executive. SEO, Google Ads, Content Marketing. Bắt buộc: - Từ 1 năm kinh nghiệm SEO, Google Ads, Facebook Ads, content marketing - Biết sử dụng Google Analytics Ưu tiên: - Kinh nghiệm làm việc tại agency. Bạn sẽ lên kế hoạch và chạy các chiến dịch digital cho thương hiệu của khách hàng. - Lập kế hoạch và tối ưu quảng cáo Google, Facebook - Tối ưu SEO cho website khách hàng - Theo dõi và báo cáo hiệu quả chiến dịch hằng tuần - Phối hợp với content writer và designer"
+ },
+ {
+  "id": 91119,
+  "title": "Machine Learning Engineer",
+  "level": "MID",
+  "skills": [
+   "Python",
+   "PyTorch",
+   "NLP",
+   "SQL"
+  ],
+  "text": "Machine Learning Engineer. Python, PyTorch, NLP, SQL. Bắt buộc: - Từ 2 năm kinh nghiệm Python, PyTorch, NLP, transformers, SQL Ưu tiên: - Kinh nghiệm xử lý dữ liệu tiếng Việt - Có bài báo hoặc dự án nghiên cứu. Bạn sẽ xây dựng các mô hình NLP giúp ghép nối ứng viên với việc làm phù hợp. - Huấn luyện và đánh giá mô hình xử lý ngôn ngữ tự nhiên - Xây dựng pipeline dữ liệu huấn luyện - Đưa mô hình vào production và theo dõi chất lượng - Nghiên cứu, thử nghiệm phương pháp mới"
+ },
+ {
+  "id": 91120,
+  "title": "Fresher Software Engineer",
+  "level": "INTERN",
+  "skills": [
+   "Java",
+   "OOP",
+   "SQL",
+   "Git"
+  ],
+  "text": "Fresher Software Engineer. Java, OOP, SQL, Git. Bắt buộc: - Tốt nghiệp ngành CNTT, nắm vững Java hoặc C#, OOP, SQL, Git cơ bản - Tinh thần học hỏi, chủ động Ưu tiên: - Có đồ án hoặc dự án cá nhân. Chương trình Fresher 6 tháng, làm việc trên dự án thật của khách hàng cùng mentor. - Học quy trình phát triển phần mềm chuyên nghiệp - Phát triển tính năng dưới sự hướng dẫn của mentor - Viết test và sửa lỗi - Trình bày kết quả khi kết thúc chương trình"
+ }
+]

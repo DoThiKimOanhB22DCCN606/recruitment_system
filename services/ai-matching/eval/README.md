@@ -1,3 +1,10 @@
+# Evaluation
+
+**Base model vs. E9:** the official comparison runs on public data (TalentCLEF 2026 and HZeroxium/cv-job).
+Run `python eval/benchmark.py`, `python eval/benchmark_hybrid.py` (E9 combined with TF-IDF), then
+`python eval/benchmark_charts.py`; results are in
+[benchmark/ket-qua.md](benchmark/ket-qua.md). The rest of this page is about the seeded CVs and jobs.
+
 # Seed evaluation (CV input)
 
 `eval_seed.py` scores the 21 seeded CV PDFs (`infra/minio/cvs/`) against the 25 published seed jobs

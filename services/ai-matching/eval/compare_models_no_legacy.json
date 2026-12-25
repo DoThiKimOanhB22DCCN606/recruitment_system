@@ -1,0 +1,532 @@
+{
+ "jobs_file": "seed_jobs_current.json",
+ "skipped_jobs": [
+  1,
+  2,
+  3
+ ],
+ "base_revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+ "labels": "DRAFT",
+ "results": {
+  "OG": {
+   "ndcg10": 0.9679803118306894,
+   "ndcg3": 0.9427024766103057,
+   "p5": 0.4190476190476189,
+   "mrr": 1.0,
+   "auc_per_cv": 0.9927269153275345,
+   "auc_pooled": 0.9899688689034936,
+   "spearman_per_job": 0.6321730102163735,
+   "macro_f1": 0.6726521525953638,
+   "leak": 0.1517195767195767,
+   "hidden": 0.0,
+   "shown": 4.571428571428571,
+   "mean_cosine_by_grade": [
+    0.3470474238689719,
+    0.5356097899377346,
+    0.6533719185859926,
+    0.7607174449496799
+   ],
+   "confusion": [
+    [
+     354,
+     17,
+     2,
+     0
+    ],
+    [
+     12,
+     18,
+     10,
+     0
+    ],
+    [
+     0,
+     10,
+     17,
+     4
+    ],
+    [
+     0,
+     0,
+     4,
+     14
+    ]
+   ],
+   "thresholds_all_data": [
+    0.49826815110795636,
+    0.615648552775383,
+    0.7183564042343813
+   ]
+  },
+  "FT": {
+   "ndcg10": 0.9730638883663913,
+   "ndcg3": 0.9544540291983561,
+   "p5": 0.4190476190476189,
+   "mrr": 1.0,
+   "auc_per_cv": 0.9891002014841023,
+   "auc_pooled": 0.9731679596778179,
+   "spearman_per_job": 0.6218188584233605,
+   "macro_f1": 0.6375664982045486,
+   "leak": 0.2552068302068302,
+   "hidden": 0.044444444444444446,
+   "shown": 5.0,
+   "mean_cosine_by_grade": [
+    0.5882110749109182,
+    0.7355592846870422,
+    0.8033144281756494,
+    0.8748122519916959
+   ],
+   "confusion": [
+    [
+     341,
+     30,
+     2,
+     0
+    ],
+    [
+     12,
+     24,
+     4,
+     0
+    ],
+    [
+     4,
+     9,
+     13,
+     5
+    ],
+    [
+     0,
+     0,
+     6,
+     12
+    ]
+   ],
+   "thresholds_all_data": [
+    0.7131582358304192,
+    0.8064549553628061,
+    0.864765405070548
+   ]
+  },
+  "TF-IDF": {
+   "ndcg10": 0.9705709129436438,
+   "ndcg3": 0.9630574395955582,
+   "p5": 0.44761904761904747,
+   "mrr": 1.0,
+   "auc_per_cv": 0.9958489974937343,
+   "auc_pooled": 0.9854721549636803,
+   "spearman_per_job": 0.6039922406816982,
+   "macro_f1": 0.652916537413946,
+   "leak": 0.20515873015873012,
+   "hidden": 0.015873015873015872,
+   "shown": 4.428571428571429,
+   "mean_cosine_by_grade": [
+    0.006674069961979533,
+    0.025419354370253878,
+    0.05862184454673886,
+    0.11762494606216599
+   ],
+   "confusion": [
+    [
+     348,
+     25,
+     0,
+     0
+    ],
+    [
+     19,
+     15,
+     6,
+     0
+    ],
+    [
+     2,
+     6,
+     19,
+     4
+    ],
+    [
+     0,
+     1,
+     5,
+     12
+    ]
+   ],
+   "thresholds_all_data": [
+    0.020817137325545357,
+    0.04683855898247705,
+    0.08847283363356777
+   ]
+  }
+ },
+ "deltas": {
+  "FT-OG": {
+   "ndcg10": {
+    "delta": 0.005083576535701763,
+    "ci95": [
+     -0.008049967149240224,
+     0.02097429714280663
+    ],
+    "better_same_worse": [
+     4,
+     9,
+     8
+    ]
+   },
+   "ndcg3": {
+    "delta": 0.011751552588050475,
+    "ci95": [
+     -0.014984104720291828,
+     0.0460963731064074
+    ],
+    "better_same_worse": [
+     3,
+     14,
+     4
+    ]
+   },
+   "p5": {
+    "delta": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "better_same_worse": [
+     0,
+     21,
+     0
+    ]
+   },
+   "mrr": {
+    "delta": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "better_same_worse": [
+     0,
+     21,
+     0
+    ]
+   },
+   "auc_per_cv": {
+    "delta": -0.003626713843432108,
+    "ci95": [
+     -0.009238925487092344,
+     0.0005602240896358577
+    ],
+    "better_same_worse": [
+     1,
+     17,
+     3
+    ]
+   },
+   "leak": {
+    "delta": 0.10348725348725349,
+    "ci95": [
+     0.007738902179691655,
+     0.19986141975308638
+    ]
+   },
+   "hidden": {
+    "delta": 0.044444444444444446,
+    "ci95": [
+     0.0,
+     0.11746031746031746
+    ]
+   },
+   "shown": {
+    "delta": 0.42857142857142855,
+    "ci95": [
+     -0.3684210526315789,
+     1.0434782608695652
+    ]
+   },
+   "macro_f1": {
+    "delta": -0.035085654390815235,
+    "ci95": [
+     -0.11859525383648789,
+     0.053876524806652115
+    ]
+   },
+   "auc_pooled": {
+    "delta": -0.016800909225675675,
+    "ci95": [
+     -0.03846484759095387,
+     -0.0003910652395376339
+    ]
+   },
+   "spearman_per_job": {
+    "delta": -0.010354151793013022,
+    "ci95": [
+     -0.05597602734093064,
+     0.014265671214817284
+    ]
+   }
+  },
+  "FT-TF-IDF": {
+   "ndcg10": {
+    "delta": 0.0024929754227474695,
+    "ci95": [
+     -0.01626398790935632,
+     0.0189520383995731
+    ],
+    "better_same_worse": [
+     9,
+     7,
+     5
+    ]
+   },
+   "ndcg3": {
+    "delta": -0.00860341039720226,
+    "ci95": [
+     -0.04155335417163374,
+     0.01756150134372592
+    ],
+    "better_same_worse": [
+     6,
+     11,
+     4
+    ]
+   },
+   "p5": {
+    "delta": -0.02857142857142857,
+    "ci95": [
+     -0.0761904761904762,
+     0.0
+    ],
+    "better_same_worse": [
+     0,
+     19,
+     2
+    ]
+   },
+   "mrr": {
+    "delta": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "better_same_worse": [
+     0,
+     21,
+     0
+    ]
+   },
+   "auc_per_cv": {
+    "delta": -0.006748796009631926,
+    "ci95": [
+     -0.022911864364859518,
+     0.005267562530552382
+    ],
+    "better_same_worse": [
+     3,
+     14,
+     4
+    ]
+   },
+   "leak": {
+    "delta": 0.05004810004810004,
+    "ci95": [
+     -0.153018341307815,
+     0.24629823232323234
+    ]
+   },
+   "hidden": {
+    "delta": 0.02857142857142857,
+    "ci95": [
+     -0.02631578947368421,
+     0.10724637681159421
+    ]
+   },
+   "shown": {
+    "delta": 0.5714285714285714,
+    "ci95": [
+     -1.0526315789473684,
+     1.9130434782608696
+    ]
+   },
+   "macro_f1": {
+    "delta": -0.01535003920939737,
+    "ci95": [
+     -0.11175235811792507,
+     0.08345544079769725
+    ]
+   },
+   "auc_pooled": {
+    "delta": -0.012304195285862463,
+    "ci95": [
+     -0.04553521494235086,
+     0.009931552562062216
+    ]
+   },
+   "spearman_per_job": {
+    "delta": 0.017826617741662276,
+    "ci95": [
+     -0.032761274745379064,
+     0.0553532561221767
+    ]
+   }
+  }
+ },
+ "sensitivity": {
+  "adjacent families count as 0": {
+   "FT": 0.9798676195531222,
+   "OG": 0.9616612922637966,
+   "ci95": [
+    -0.0064354122579802775,
+    0.0588645583037306
+   ]
+  },
+  "seniority ignored (3 becomes 2)": {
+   "FT": 0.9707090200148049,
+   "OG": 0.9741029971169275,
+   "ci95": [
+    -0.014296859624329153,
+    0.007732073386116281
+   ]
+  }
+ },
+ "disagreements": [
+  {
+   "cv": "Quynh Vu (frontend_vue)",
+   "job": "Mobile Developer (React Native)",
+   "grade": 1,
+   "rank_OG": 17,
+   "rank_FT": 5
+  },
+  {
+   "cv": "Uyen Dinh (qa)",
+   "job": "Backend Engineer (Node.js)",
+   "grade": 0,
+   "rank_OG": 14,
+   "rank_FT": 2
+  },
+  {
+   "cv": "An Nguyen (java_backend)",
+   "job": "Data Engineer",
+   "grade": 0,
+   "rank_OG": 22,
+   "rank_FT": 11
+  },
+  {
+   "cv": "Hoa Tran (kotlin_backend)",
+   "job": "Frontend React Developer",
+   "grade": 0,
+   "rank_OG": 10,
+   "rank_FT": 21
+  },
+  {
+   "cv": "Uyen Dinh (qa)",
+   "job": "Data Analyst",
+   "grade": 0,
+   "rank_OG": 7,
+   "rank_FT": 17
+  },
+  {
+   "cv": "Tam Huynh (java_backend)",
+   "job": "Frontend React Developer",
+   "grade": 0,
+   "rank_OG": 11,
+   "rank_FT": 21
+  },
+  {
+   "cv": "Chi Pham (frontend_react)",
+   "job": "UI/UX Designer",
+   "grade": 0,
+   "rank_OG": 17,
+   "rank_FT": 8
+  },
+  {
+   "cv": "Xuan Mai (ba)",
+   "job": "DevOps Engineer",
+   "grade": 0,
+   "rank_OG": 19,
+   "rank_FT": 10
+  },
+  {
+   "cv": "Phuc Ngo (frontend_react)",
+   "job": "DevOps Engineer",
+   "grade": 0,
+   "rank_OG": 16,
+   "rank_FT": 7
+  },
+  {
+   "cv": "Giang Vo (java_backend)",
+   "job": "Frontend React Developer",
+   "grade": 0,
+   "rank_OG": 8,
+   "rank_FT": 17
+  },
+  {
+   "cv": "Yen Chau (uiux)",
+   "job": "Backend Engineer (Node.js)",
+   "grade": 0,
+   "rank_OG": 12,
+   "rank_FT": 3
+  },
+  {
+   "cv": "Khoa Dang (fresher_se)",
+   "job": "Data Engineer",
+   "grade": 0,
+   "rank_OG": 17,
+   "rank_FT": 8
+  },
+  {
+   "cv": "Uyen Dinh (qa)",
+   "job": "Machine Learning Engineer",
+   "grade": 0,
+   "rank_OG": 6,
+   "rank_FT": 14
+  },
+  {
+   "cv": "Quynh Vu (frontend_vue)",
+   "job": "DevOps Engineer",
+   "grade": 0,
+   "rank_OG": 21,
+   "rank_FT": 13
+  },
+  {
+   "cv": "Binh Le (java_backend)",
+   "job": "Frontend Developer (Vue.js)",
+   "grade": 0,
+   "rank_OG": 9,
+   "rank_FT": 17
+  },
+  {
+   "cv": "Xuan Mai (product)",
+   "job": "Machine Learning Engineer",
+   "grade": 0,
+   "rank_OG": 12,
+   "rank_FT": 4
+  },
+  {
+   "cv": "Oanh Ly (sales)",
+   "job": "UI/UX Designer",
+   "grade": 0,
+   "rank_OG": 22,
+   "rank_FT": 14
+  },
+  {
+   "cv": "Lan Phan (node_backend)",
+   "job": "Mobile Developer (React Native)",
+   "grade": 0,
+   "rank_OG": 13,
+   "rank_FT": 5
+  },
+  {
+   "cv": "Duc Ho (qa)",
+   "job": "Backend Engineer (Node.js)",
+   "grade": 0,
+   "rank_OG": 13,
+   "rank_FT": 5
+  },
+  {
+   "cv": "Khoa Dang (fresher_se)",
+   "job": "Chuyên viên kinh doanh phần mềm B2B",
+   "grade": 0,
+   "rank_OG": 11,
+   "rank_FT": 19
+  }
+ ]
+}
